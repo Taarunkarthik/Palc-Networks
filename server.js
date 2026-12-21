@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { randomUUID, randomInt } from "node:crypto";
 import PDFDocument from "pdfkit";
 import { modules, roles, outline } from "./course.js";
+import { workbook, performancePDF } from "./exports.js";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 function localAdminPassword() {
@@ -168,6 +169,16 @@ app.use("/api", (req, res, next) => {
   }
   if (path === "/logout" && req.method === "POST") return logout();
   if (id === "ADMIN") {
+    if (req.method === "GET" && path === "/performance.pdf") {
+      const trainee = typeof req.query.id === "string" && read(req.query.id);
+      if (!trainee) return fail("Unknown trainee.", 404);
+      return performancePDF(trainee, res);
+    }
+    if (req.method === "GET" && path === "/trainees.xlsx") {
+      return workbook(all()).then((data) =>
+        res.attachment("PalC-trainees.xlsx").send(data),
+      );
+    }
     if (path === "/state")
       return res.json({ admin: true, learners: all(), outline });
     if (path === "/unblock" && req.method === "POST") {
