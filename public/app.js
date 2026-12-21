@@ -192,27 +192,23 @@ const ring = (percent, caption) =>
   `<div class="meter"><svg viewBox="0 0 120 120"><defs><linearGradient id="spectrum"><stop stop-color="#617aff"/><stop offset=".55" stop-color="#48edca"/><stop offset="1" stop-color="#ffbc66"/></linearGradient></defs><circle cx="60" cy="60" r="51" pathLength="100"/><circle class="arc" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="${percent * 0.8} 100"/></svg><div><b>${percent}%</b><small>${caption}</small></div></div>`;
 function shell(content, section = "Training", isAdmin = false) {
   if (preview && !isAdmin) return previewShell(content);
-  const options = isAdmin
-    ? [
-        ["Overview", "layout-dashboard"],
-        ["Trainees", "users"],
-        ["Course editor", "book-open"],
-        ["Roles", "sliders-horizontal"],
-        ["Access", "shield-alert"],
-        ["Certificates", "award"],
-      ]
-    : [
-        ["Training", "layout-dashboard"],
-        ["Modules", "layers"],
-        ["Certificate", "award"],
-      ];
+  const options = [
+    ["Training", "layout-dashboard"],
+    ["Modules", "layers"],
+    ["Certificate", "award"],
+  ];
   const name = isAdmin ? identity.name : user.name;
-  paint(`<div class="workspace"><nav>${options.map(([name, ic]) => mini(name, ic, isAdmin ? "adminTab('" + name + "')" : name === "Training" ? "home()" : name === "Modules" ? "home('Modules')" : "certificate()", section === name)).join("")}<hr>${mini("Sign out", "log-out", "logout()")}</nav>
- <div class="workspaceBody"><header>${homeLogo(isAdmin)}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}${notificationButton()}${mini("Toggle light or dark mode", "sun-moon", "toggleTheme()")}${accountMenu(name, isAdmin)}</header>
+  const navigation = isAdmin
+    ? adminSidebar(section)
+    : `<nav>${options.map(([name, ic]) => mini(name, ic, name === "Training" ? "home()" : name === "Modules" ? "home('Modules')" : "certificate()", section === name)).join("")}<hr>${mini("Sign out", "log-out", "logout()")}</nav>`;
+  paint(`<div class="workspace">${navigation}
+ <div class="workspaceBody"><header>${isAdmin ? `<button class="railOpen" aria-label="Open navigation" onclick="openDrawer()">${icon("menu")}</button>` : ""}${homeLogo(isAdmin)}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}${notificationButton()}${mini("Toggle light or dark mode", "sun-moon", "toggleTheme()")}${accountMenu(name, isAdmin)}</header>
  <div class="wrap">${content}</div></div></div>`);
 }
 function action() {
   if (user.revoked) return "Certificate revoked. Contact your administrator.";
+  if (user.completed && !user.feedback)
+    return btn("Rate training to unlock certificate", "feedbackForm()", "star");
   if (user.completed)
     return (
       '<a class="button" href="/api/certificate">Download certificate ' +
@@ -234,7 +230,7 @@ function action() {
 }
 function certificate() {
   shell(
-    `<article class="card result">${icon("award")}<h2>${user.revoked ? "Certificate revoked" : user.completed ? "Certificate of completion" : "Your certificate"}</h2><p>${user.completed ? esc(user.name) + " · " + date(user.completed) : current() ? "Pass all assignments and submit your training to earn your certificate." : "You passed every assignment. Submit your training to receive your certificate."}</p>${action()}${user.completed ? feedbackAction() : ""}</article>`,
+    `<article class="card result">${icon("award")}<h2>${user.revoked ? "Certificate revoked" : user.completed ? "Certificate of completion" : "Your certificate"}</h2><p>${user.completed ? esc(user.name) + " · " + date(user.completed) : current() ? "Pass all assignments and submit your training to earn your certificate." : "You passed every assignment. Submit your training, then rate it to download your certificate."}</p>${action()}${user.completed && user.feedback ? feedbackAction() : ""}</article>`,
     "Certificate",
   );
 }
@@ -250,7 +246,7 @@ function home(section = "Training") {
     `<div class="title"><div><small class="tag">Employee onboarding</small><h1>${section === "Modules" ? "Training modules" : "Welcome, " + esc(u.name.split(" ")[0])}</h1></div><span class="pill">${icon("calendar-days")} ${u.completed ? "Submitted " + date(u.completed) : "Due " + date(u.deadline)}</span></div>
  ${
    section === "Training"
-     ? `<div class="feature"><section class="hero card" ${art(u.module)}><small class="tag">${current() ? "Module 0" + (u.module + 1) + " &nbsp; / &nbsp; Segment " + (u.segment + 1) + " of " + outline[u.module].lessons.length : "Course complete"}</small><h2>${esc(current()?.name || "") || "All modules passed"}</h2><p>${current() ? esc(outline[u.module].title) : "Your next step is on the certificate page."}</p>${action()}</section>
+     ? `<div class="feature"><section class="hero card" ${art(u.module)}><small class="tag">${current() ? "Module 0" + (u.module + 1) + " &nbsp; / &nbsp; Segment " + (u.segment + 1) + " of " + outline[u.module].lessons.length : "Course complete"}</small><h2>${esc(current()?.name || "") || "All modules passed"}</h2><p>${current() ? esc(outline[u.module].title) : u.completed && !u.feedback ? "A rating is required before you can download your certificate." : "Your next step is on the certificate page."}</p>${action()}</section>
  <section class="card progress"><h3>Learning progress</h3>${ring(progress(u), "Completed")}<small>${doneCount(u)} of ${total()} assignments passed</small></section></div>`
      : ""
  }

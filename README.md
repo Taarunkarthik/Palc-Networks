@@ -37,19 +37,21 @@ Use the sun or moon icon to switch themes. The profile menu lets you change your
 
 ## Explore the dashboard
 
-A fresh demo has **4 completed trainees**, **6 still training** and **2 blocked accounts**. Here are four places to start.
+A fresh demo has **4 completed trainees**, **6 still training** and **2 blocked accounts**. The sidebar shows the current trainee count and how many accounts need restoring.
+
+Press **Ctrl + K** (or **⌘ + K** on Mac), type part of a page name and press **Enter** to open the first match. Use the arrow to collapse the sidebar into icons. The browser remembers your choice. On smaller screens, open the menu in the header.
 
 | Open | Try this |
 | --- | --- |
 | **Trainees → Kabir Singh** | Expand a module to see segment marks and attempts. Download his performance report as a PDF or export the whole cohort to Excel. |
 | **Account access → Nisha Menon** | Review the two full-screen exits and see how an admin restores access. |
 | **Roles & difficulty** | Set experience ranges for a role. In **Course editor**, preview a segment and try the puzzle with that profile. Practice leaves trainee records untouched. |
-| **Certificates → Preview** | Compare four templates with the same recipient details. Save a different design to update future downloads while keeping the certificate ID. |
+| **Certificates → Preview** | Check the name, completion date and IDs in the standard cream-and-gold certificate, then download the PDF. |
 
 <details>
-<summary><strong>See the certificate picker</strong></summary>
+<summary><strong>See the certificate preview</strong></summary>
 
-![A completed trainee’s certificate beside four personalized template thumbnails](docs/certificates.png)
+![A completed trainee’s certificate in the admin preview](docs/certificates.png)
 
 </details>
 
@@ -61,9 +63,16 @@ For Excel templates, course publishing, question banks and account management, s
 2. Open the first segment. Play the slides, listen to the notes or read at your own pace. Start the puzzle when you’re ready for full screen.
 3. Pick any tile. After the assignment, switch to the admin window and open the trainee’s report to compare the trainee’s pass or retry message with the detailed marks.
 4. Open **My profile** to verify an email address for password recovery and deadline reminders. In the local demo, look in `local-mail/` for test messages. Check the bell for deadline and account updates.
+5. After passing every assignment, select **Submit training**. Choose a rating, add an optional comment and select **Send feedback**. The **Download certificate** button then appears.
 
 > [!TIP]
 > If the connection drops during a puzzle, stay in full screen and keep the tab open. The portal checks saved answers and retries pending submissions when you reconnect. Closing the tab can lose unconfirmed answers.
+
+### Feedback and certificates
+
+Submitting the course records completion and issues the certificate. **Trainees must give a 1–5 star rating before downloading it.** Closing the form or refreshing the page keeps the download locked. Return to **Certificate** and select **Rate training to unlock certificate** to finish. Admins can see who submitted each rating.
+
+Admins can preview and download certificates while feedback is pending. Every PDF uses the same cream-and-gold design. Local PDFs omit the QR code by default. Set `PUBLIC_URL` to a reachable portal address to include a verification link in the QR code.
 
 ## Admin workflows
 
@@ -74,7 +83,7 @@ For Excel templates, course publishing, question banks and account management, s
 | Help a trainee resume | Open their report. Extend an expired deadline or use **Add questions** to replenish a depleted bank between attempts. |
 | Update an active course | Check question coverage for first attempts and retakes before publishing. Use **Migrate course** on an unfinished enrollment to review which passes carry over. Finish any active puzzle first. |
 | Review engagement | Check the notification bell for completions and feedback. Search the activity log by account and open the **Feedback** sheet in the Excel export for ratings. |
-| Replace a certificate | Revoke it in the trainee’s report, then reissue it. The original QR code stops validating. The replacement keeps the completion date and design with a new ID and QR code. |
+| Replace a certificate | Revoke it in the trainee’s report, then reissue it. The replacement keeps the completion date and receives a new ID. Existing verification links for the original stop validating. |
 
 See the [recovery and migration guide](docs/admin-guide.md#helping-a-trainee-resume) for progress rules. The [operations guide](docs/operations.md) covers email delivery, backups and setting `PUBLIC_URL` so certificate QR codes work on other devices.
 
@@ -85,7 +94,7 @@ The seven-day deadline starts when a trainee begins training. The default course
 1. **Choose any tile.** Each tile reveals one question with four choices. Role and experience determine which scenarios appear.
 2. **Pass the segment.** Eight consecutive correct answers finish the puzzle early. Otherwise, continue through all 16 tiles and answer at least 12 correctly to meet the 70% threshold. Only admins see marks.
 3. **Unlock the next module.** Pass all five segments. A failed assignment restarts the module with fresh questions from the available bank.
-4. **Submit the course.** After the final assignment, submit to receive a PDF certificate. Designs rotate automatically. The 100% seal refers to completion.
+4. **Submit the course.** Submit the completed course, then [rate the training to unlock the PDF](#feedback-and-certificates).
 
 | Default experience | Difficulty | Example task |
 | --- | --- | --- |
@@ -115,7 +124,7 @@ Run these from the repository root. Stop the server with **Ctrl+C** before manag
 | `npm run demo` | Add missing sample IDs and start the portal. Existing records keep their progress. |
 | `npm start` | Start the portal with the current database, without adding samples. |
 | `npm run seed` | Run [seed-demo.js](seed-demo.js) without starting the server. |
-| `npm run seed:clear` | Remove marked sample trainees, including edits to those records, and their associated logins and template choices. |
+| `npm run seed:clear` | Remove marked sample trainees, including edits to those records, and their associated logins and certificate records. |
 
 To reset the demo dates and progress, run `npm run seed:clear` followed by `npm run demo`. To start without samples after clearing, run `npm start`.
 

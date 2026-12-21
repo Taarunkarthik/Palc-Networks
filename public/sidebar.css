@@ -1,0 +1,352 @@
+#adminRail {
+  --wash: #ffffff10;
+  --edge: #ffffff29;
+  --shine: #ffffff26;
+  width: 238px;
+  padding: 11px;
+  gap: 6px;
+  max-height: calc(100dvh - 32px);
+  left: max(16px, 50vw - 790px);
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  flex-direction: column;
+  border: 1px solid var(--edge);
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse at 5% 0%, #86afff35, transparent 43%),
+    radial-gradient(ellipse at 100% 100%, #8369ff32, transparent 48%), #202433a6;
+  backdrop-filter: blur(28px) saturate(150%);
+  box-shadow:
+    inset 0 1px 1px #ffffff20,
+    0 18px 50px #05082138;
+  transition: width 0.42s cubic-bezier(0.2, 0.85, 0.2, 1);
+  z-index: 8;
+}
+[data-theme="light"] #adminRail {
+  --wash: #25488e0c;
+  --edge: #778abd42;
+  --shine: white;
+  background: linear-gradient(150deg, #d1e4ffcd, #ffffffbd 48%, #e2dcffdb);
+  box-shadow: 0 12px 42px #34477520;
+}
+#adminRail button,
+.railFind,
+.railOpen {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: 41px;
+  justify-content: start;
+  padding: 0 11px;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--ink);
+  border-radius: 22px;
+}
+#adminRail button:hover {
+  background: var(--wash);
+  transform: none;
+}
+#adminRail svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  stroke-width: 1.75;
+  transition: transform 0.2s;
+}
+#adminRail button:hover > svg {
+  transform: scale(1.13);
+}
+#adminRail .railToggle,
+#adminRail .railClose {
+  position: absolute;
+  right: -13px;
+  top: 24px;
+  background: white;
+  color: #202439;
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  z-index: 2;
+  box-shadow: 0 3px 14px #10142542;
+}
+.railScroll {
+  overflow: auto;
+  scrollbar-width: none;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.railGroup > small,
+.railEmpty {
+  display: block;
+  margin: 11px 11px 5px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  font-weight: 800;
+  text-transform: uppercase;
+  height: 16px;
+}
+.railGroup:has(.railLink) {
+  padding: 1px;
+}
+.railGroup:not(:has(.railLink:not([hidden]))),
+#adminRail [hidden],
+.railOpen,
+.railShade,
+#adminRail :is(.railClose, .railSearch) {
+  display: none;
+}
+#adminRail .railLink {
+  isolation: isolate;
+}
+.railMarker {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 23px;
+  border: 1px solid var(--shine);
+  background: linear-gradient(175deg, var(--shine), var(--wash));
+  box-shadow:
+    inset 0 1px 2px #ffffff30,
+    0 4px 9px #11163815;
+}
+.railLink b,
+.railFind kbd {
+  margin-left: auto;
+  font: 700 11px Manrope;
+  padding: 2px 6px;
+  border-radius: 12px;
+  background: var(--wash);
+}
+.railLink[aria-label="Account access"] b {
+  background: #ff7555;
+  color: #261810;
+}
+#adminRail .railBrand,
+#adminRail .railProfile {
+  height: 52px;
+  padding: 0 5px;
+  text-align: left;
+  line-height: 1.4;
+  font-size: 14px;
+}
+.railBrand i,
+.railProfile i {
+  width: 33px;
+  height: 33px;
+  flex: none;
+  background: linear-gradient(145deg, #619aff, #6045d2);
+  border-radius: 50%;
+  box-shadow: 0 3px 13px #537aff52;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  color: white;
+}
+.railBrand i {
+  background: #101425 url(/palc-logo-white.svg) 3px center/90px auto no-repeat;
+}
+#adminRail button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.2s;
+}
+#adminRail button small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 550;
+}
+.railProfile svg {
+  margin-left: auto;
+}
+.railFind {
+  display: flex;
+  align-items: center;
+  background: var(--wash);
+  margin: 4px 0;
+  height: 37px;
+  color: var(--muted);
+  gap: 7px;
+}
+.railFind:focus-within {
+  outline: 2px solid #7697ff;
+}
+#adminRail .railFind input {
+  flex: 1;
+  padding: 0;
+  background: none;
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 13px;
+  color: var(--ink);
+}
+.railFind input::placeholder {
+  color: var(--muted);
+}
+.railFoot {
+  border-top: 1px solid var(--edge);
+  padding-top: 5px;
+}
+.railMode i {
+  margin-left: auto;
+  width: 32px;
+  padding: 3px;
+  background: #8691a7;
+  border-radius: 20px;
+}
+.railMode i:after {
+  content: "";
+  display: block;
+  background: white;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  transition: transform 0.25s;
+}
+[data-theme="dark"] .railMode i {
+  background: #5575ff;
+}
+[data-theme="dark"] .railMode i:after {
+  transform: translateX(13px);
+}
+.railTip {
+  position: absolute;
+  left: calc(100% + 12px);
+  transform: translateY(-50%);
+  background: #fafaff;
+  color: #171a31;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px #14163530;
+  pointer-events: none;
+}
+#adminRail:not(.compact) .railTip {
+  display: none;
+}
+@media (min-width: 1081px) {
+  .workspace:has(#adminRail) {
+    max-width: 1612px;
+    padding-inline: 280px 28px;
+    transition: padding-left 0.42s cubic-bezier(0.2, 0.85, 0.2, 1);
+  }
+  .workspace:has(#adminRail.compact) {
+    padding-left: 114px;
+  }
+  #adminRail.compact {
+    width: 68px;
+  }
+  #adminRail.compact .railToggle svg {
+    rotate: 180deg;
+  }
+  #adminRail.compact :is(.railFind, .railMode i, .railProfile svg) {
+    display: none;
+  }
+  #adminRail.compact button span {
+    opacity: 0;
+    width: 0;
+  }
+  #adminRail.compact .railSearch {
+    display: flex;
+  }
+  #adminRail.compact .railGroup small {
+    font-size: 0;
+    background: var(--edge);
+    height: 1px;
+    margin: 12px;
+  }
+  #adminRail.compact .railLink b {
+    position: absolute;
+    right: 7px;
+    top: 6px;
+    width: 9px;
+    height: 9px;
+    font-size: 0;
+    padding: 0;
+    background: #ff835f;
+    border: 1px solid var(--bg);
+  }
+}
+@media (max-width: 1080px) {
+  #adminRail {
+    left: 18px;
+    visibility: hidden;
+    transform: translate(-125%, -50%);
+    transition:
+      transform 0.32s,
+      visibility 0.32s;
+  }
+  #adminRail.opened {
+    visibility: visible;
+    transform: translate(0, -50%);
+  }
+  #adminRail .railClose {
+    display: flex;
+  }
+  #adminRail :is(.railToggle, .railTip) {
+    display: none;
+  }
+  .railOpen {
+    display: grid;
+    place-content: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    background: var(--wash, #7182b51c);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .workspace:has(#adminRail) header {
+    gap: clamp(4px, 1.5vw, 12px);
+  }
+  .railShade:has(+ .opened) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #06091c66;
+    z-index: 7;
+  }
+  body:has(#adminRail.opened) {
+    overflow: hidden;
+  }
+  .workspace:has(#adminRail) {
+    padding: 0 3vw 88px;
+  }
+}
+@media (max-height: 680px) {
+  #adminRail {
+    gap: 1px;
+    padding-block: 5px;
+  }
+  #adminRail button:is(.railLink, .railMode),
+  #adminRail .railFind {
+    height: 35px;
+  }
+  #adminRail .railBrand,
+  #adminRail .railProfile {
+    height: 42px;
+  }
+}
+
+@media (max-width: 480px) {
+  .workspace:has(#adminRail) header .divider {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .workspace:has(#adminRail)
+    header
+    .mini[aria-label="Toggle light or dark mode"] {
+    display: none;
+  }
+}
+.workspace header .railOpen { color: var(--ink); }

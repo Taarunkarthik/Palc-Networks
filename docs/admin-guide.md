@@ -7,7 +7,7 @@
 - **Administrators** is available to the original `ADMIN` account. Create a named login for each administrator and save the generated password from the one-time display. Named administrators can manage courses and trainees. Only the owner can create administrators, disable or enable them, and reset their passwords. Disabling an account or resetting a password closes that account’s sessions.
 - **Notifications** opens the bell inbox for the signed-in account. Opening it marks the displayed updates and earlier entries as read. Admins receive notices for training completions, blocked accounts, question shortages, certificate changes and feedback. Trainees receive deadline, access and enrollment updates.
 - In **Trainees**, select individual checkboxes or **Select filtered**. Choose **Manage selected** to review all selected people, including those hidden by a later filter. Apply an extension, restore blocked accounts, change roles or remove trainees. Review the names before entering `REMOVE` for permanent deletion. If anyone is ineligible, the whole batch stays unchanged.
-- Under **Certificates**, open a trainee’s report to revoke a certificate. The old QR lookup stops validating and the download disappears. Reissuing creates a fresh ID and QR code while keeping the original design and completion date. Copies already saved on another device cannot be recalled.
+- Under **Certificates**, open a trainee’s report to revoke a certificate. The old QR lookup stops validating and the download disappears. Reissuing creates a fresh ID while keeping the original completion date. Copies already saved on another device cannot be recalled.
 
 ## Helping a trainee resume
 
@@ -66,7 +66,7 @@ The five default roles have tailored work examples. Other roles use their title 
 
 ### Certificate preview
 
-In Certificates, select Preview beside a completed trainee or use Preview certificate in the trainee report. Choose a thumbnail to see that trainee’s PDF. Close to discard changes or select Save template to update future downloads for that certificate. Previously downloaded copies stay unchanged. Download saved PDF always uses the saved template.
+In Certificates, select Preview beside a completed trainee or use Preview certificate in the trainee report. Every trainee uses the same cream-and-gold design. Select Download PDF to save a copy. Earlier downloads stay unchanged. Admin previews and downloads remain available while trainee feedback is pending.
 
 
 ### Account menu

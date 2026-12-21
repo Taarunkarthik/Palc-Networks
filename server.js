@@ -30,7 +30,6 @@ const adminRecord = (u) => ({
   supplements: undefined,
   enrolledVersion: versionOf(u),
   latestVersion: course.latest(),
-  certificateTemplate: u.cert ? certificates.current(u.cert) : undefined,
   structure: course.forUser(u).structure,
 });
 db.exec("CREATE TABLE IF NOT EXISTS learners(id TEXT PRIMARY KEY, data TEXT)");
@@ -366,29 +365,9 @@ app.use("/api", async (req, res, next) => {
     if (path === "/certificate" && req.method === "GET") {
       const trainee = typeof req.query.id === "string" && read(req.query.id);
       if (!trainee?.cert) return fail("No certificate issued.", 404);
-      if (req.query.preview !== undefined) {
-        if (
-          typeof req.query.preview !== "string" ||
-          !/^[1-4]$/.test(req.query.preview)
-        )
-          return fail("Invalid certificate template.");
-        return certificates.preview(trainee, res, Number(req.query.preview));
-      }
+      if (req.query.preview !== undefined)
+        return certificates.preview(trainee, res);
       return certificates.download(trainee, res);
-    }
-    if (path === "/certificate" && req.method === "POST") {
-      const trainee = typeof b.id === "string" && read(b.id);
-      if (!trainee?.cert || b.cert !== trainee.cert)
-        return fail("Certificate unavailable. Refresh the dashboard.", 404);
-      if (![1, 2, 3, 4].includes(b.template))
-        return fail("Choose a certificate template.");
-      if (certificates.current(trainee.cert) !== b.previous)
-        return fail(
-          "Template changed. Refresh the dashboard and try again.",
-          409,
-        );
-      certificates.set(trainee.cert, b.template);
-      return res.json({ template: b.template });
     }
     if (path === "/material") return course.file(req, res);
     if (path === "/course" || path === "/course/template")
@@ -477,8 +456,14 @@ app.use("/api", async (req, res, next) => {
       idleMs: tools.idleMs,
     });
   if (path === "/state") return state();
-  if (path === "/certificate" && req.method === "GET" && u.cert)
+  if (path === "/certificate" && req.method === "GET" && u.cert) {
+    if (!u.feedback)
+      return fail(
+        "Rate your training before downloading your certificate.",
+        403,
+      );
     return certificates.download(u, res);
+  }
   if (req.method !== "POST") return fail("Unavailable.");
   if (path === "/enroll" && !u.deadline) {
     u.version = course.latest();
@@ -509,20 +494,21 @@ app.use("/api", async (req, res, next) => {
   if (path === "/answer" && b.request && u.lastRequest?.id === b.request)
     return res.json({ user: view(u), result: u.lastRequest.result });
   if (u.deadline && Date.now() >= u.deadline && !u.completed)
-    return res
-      .status(409)
-      .json({
-        expired: true,
-        deadline: u.deadline,
-        error: "Training deadline passed. Your progress is saved.",
-      });
+    return res.status(409).json({
+      expired: true,
+      deadline: u.deadline,
+      error: "Training deadline passed. Your progress is saved.",
+    });
   if (!u.deadline || u.completed)
     return fail("This course is not open for submissions.");
   if (path === "/submit" && u.module === modules.length) {
     u.completed = Date.now();
     u.cert = certificates.issue(u.completed);
     tools.broadcast(u.name + " completed training.");
-    tools.notify(id, "Your certificate is ready.");
+    tools.notify(
+      id,
+      "Training submitted. Rate your training to unlock your certificate download.",
+    );
     save(u);
     return state();
   }

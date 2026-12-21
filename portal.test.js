@@ -50,6 +50,7 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
       EMPLOYEE_DB: directory,
       SMTP_URL: "",
       DB_FILE: file,
+      PUBLIC_URL: "https://training.example.org",
       PORT: "0",
       ADMIN_PASSWORD: password,
     },
@@ -118,7 +119,13 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
   await user("confirm-email", { code: code("Verify your") });
   assert.equal(emails().filter((s) => s.includes("24 hours")).length, 1);
   await user("feedback", { rating: 5, comment: "Good" }, 400);
-  await done("feedback", { rating: 5, comment: "Clear examples" });
+  await done("certificate", undefined, 403);
+  await done("feedback", { rating: 0, comment: "Missing rating" }, 400);
+  await done("certificate", undefined, 403);
+  const preview = await admin("certificate?id=DEMO02&preview=1");
+  assert.equal(preview.subarray(0, 4).toString(), "%PDF");
+  await done("feedback", { rating: 5, comment: "" });
+  assert.equal((await done("state")).user.feedback.rating, 5);
   await done("feedback", { rating: 4, comment: "Again" }, 400);
   await user("extend", { id: "DEMO01", days: 5 }, 403);
   await admin("extend", { id: "DEMO02", days: 3 }, 400);

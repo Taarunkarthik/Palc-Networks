@@ -107,14 +107,12 @@ function extendDeadline() {
 }
 const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 function feedbackAction() {
-  return user.feedback
-    ? `<p>Thank you for your rating · ${stars(user.feedback.rating)}</p>`
-    : btn("Rate training", "feedbackForm()", "star", "light");
+  return `<p>Thank you for your rating · ${stars(user.feedback.rating)}</p>`;
 }
 function feedbackForm() {
   featureForm(
     "How was your training?",
-    `<p>Share your experience with the administrator. Your name is shown with your feedback.</p>
+    `<p>Choose a rating to unlock your certificate download. Written comments are optional. Your name is shown with your feedback.</p>
  <label>Rating<span><select name="rating" required><option value="">Choose a rating</option>${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${stars(n)} · ${n} / 5</option>`).join("")}</select></span></label>
  <label>What worked well? What could improve?<textarea rows="4" maxlength="1500" name="comment" placeholder="Optional feedback"></textarea></label>`,
     "Send feedback",

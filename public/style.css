@@ -1648,8 +1648,7 @@ article {
   border-radius: 6px;
   overflow: hidden;
 }
-.certLayout canvas,
-.certStyles span {
+.certLayout canvas {
   display: block;
   width: 100%;
   aspect-ratio: 842/595;
@@ -1659,54 +1658,10 @@ article {
   gap: 10px;
   overflow-wrap: anywhere;
 }
-.certStyles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 6px 0;
-}
-.certStyles button {
-  display: grid;
-  gap: 6px;
-  padding: 5px;
-  border: 2px solid transparent;
-  background: #282e44;
-  color: #ced7ee;
-  font-size: 11px;
-  border-radius: 9px;
-  justify-items: center;
-  white-space: normal;
-  min-width: 0;
-}
-.certStyles button[aria-pressed="true"] {
-  border-color: #65e2cd;
-  color: #7ef5de;
-  background: #183941;
-}
-.certControls .button,
-.certControls button {
-  justify-content: center;
-}
-.certSave:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
 @media (max-width: 760px) {
   .certLayout {
     grid-template-columns: 1fr;
     gap: 12px;
-  }
-  .certStyles {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .certStyles button {
-    font-size: 10px;
-    padding: 3px;
-  }
-}
-@media (max-width: 480px) {
-  .certStyles {
-    grid-template-columns: 1fr 1fr;
   }
 }
 .account {

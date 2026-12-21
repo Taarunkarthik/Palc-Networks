@@ -545,8 +545,6 @@ function roleForm(id) {
 async function previewCertificate(id) {
   const u = learners.find((x) => x.id === id);
   if (!u?.cert) return;
-  const saved = u.certificateTemplate;
-  const labels = ["Signature", "Classic", "Diagonal", "Wave"];
   const dialog = managementDialog(
     "Certificate preview",
     `
@@ -554,101 +552,48 @@ async function previewCertificate(id) {
  <div class="certStage" aria-live="polite">Loading preview…</div>
  <div class="certControls">
  <strong>${esc(u.name)}</strong><small>${esc(u.cert)}</small>
- <div class="certStyles" role="group" aria-label="Choose template">
- ${labels.map((label, i) => `<button type="button" disabled aria-pressed="${saved === i + 1}"><span></span>${label}${saved === i + 1 ? " · Current" : ""}</button>`).join("")}
- </div>
- <button class="certSave" disabled>Save template</button>
- <a class="button light" href="/api/certificate?id=${encodeURIComponent(id)}" download>Download saved PDF</a>
+ <a class="button light" href="/api/certificate?id=${encodeURIComponent(id)}" download>Download PDF</a>
  </div></div>`,
     true,
   );
   dialog.classList.add("certificateViewer");
   const stage = dialog.querySelector(".certStage"),
-    save = dialog.querySelector(".certSave"),
-    choices = [...dialog.querySelectorAll(".certStyles button")],
     error = dialog.querySelector(".formError");
-  let selected = saved,
-    saving = false;
   const controller = new AbortController();
   dialog.addEventListener("close", () => controller.abort());
-  const canvases = [];
-  function select(n) {
-    if (saving) return;
-    selected = n;
-    choices.forEach((b, i) => b.setAttribute("aria-pressed", i + 1 === n));
-    stage.replaceChildren(canvases[n]);
-    save.disabled = n === saved;
-  }
-  save.onclick = async () => {
-    saving = true;
-    save.disabled = true;
-    try {
-      const result = await api("certificate", {
-        id,
-        cert: u.cert,
-        template: selected,
-        previous: saved,
-      });
-      u.certificateTemplate = result.template;
-      dialog.close();
-      toast("Certificate template saved for " + u.name + ".");
-    } catch (e) {
-      error.textContent = e.message;
-      save.disabled = false;
-    } finally {
-      saving = false;
-    }
-  };
   try {
     const pdfjs = await import("/pdfjs/pdf.mjs");
     pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.mjs";
-    async function render(n) {
-      const response = await fetch(
-        "/api/certificate?id=" + encodeURIComponent(id) + "&preview=" + n,
-        { signal: controller.signal },
-      );
-      if (!response.ok)
-        throw Error("Certificate unavailable. Refresh the dashboard.");
-      const task = pdfjs.getDocument({
-        data: await response.arrayBuffer(),
-        standardFontDataUrl: "/pdf-fonts/",
-      });
-      try {
-        const page = await (await task.promise).getPage(1);
-        const viewport = page.getViewport({ scale: 2 });
-        const canvas = document.createElement("canvas");
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        canvas.setAttribute("role", "img");
-        canvas.setAttribute(
-          "aria-label",
-          labels[n - 1] + " certificate for " + u.name,
-        );
-        await page.render({ canvasContext: canvas.getContext("2d"), viewport })
-          .promise;
-        if (!dialog.open) return;
-        canvases[n] = canvas;
-        const thumbnail = document.createElement("canvas");
-        thumbnail.width = 240;
-        thumbnail.height = 170;
-        thumbnail.getContext("2d").drawImage(canvas, 0, 0, 240, 170);
-        const button = choices[n - 1];
-        button.firstElementChild.replaceWith(thumbnail);
-        button.onclick = () => select(n);
-        button.disabled = false;
-        if (n === saved) select(n);
-      } finally {
-        await task.destroy();
-      }
+
+    const response = await fetch(
+      "/api/certificate?id=" + encodeURIComponent(id) + "&preview=1",
+      { signal: controller.signal },
+    );
+    if (!response.ok)
+      throw Error("Certificate unavailable. Refresh the dashboard.");
+    const task = pdfjs.getDocument({
+      data: await response.arrayBuffer(),
+      standardFontDataUrl: "/pdf-fonts/",
+    });
+    try {
+      const page = await (await task.promise).getPage(1);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", "Certificate for " + u.name);
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport })
+        .promise;
+      if (!dialog.open) return;
+      stage.replaceChildren(canvas);
+    } finally {
+      await task.destroy();
     }
-    await render(saved);
-    if (dialog.open)
-      await Promise.all([1, 2, 3, 4].filter((n) => n !== saved).map(render));
   } catch (e) {
     if (!dialog.open) return;
-    if (!canvases[saved]) stage.textContent = "Preview unavailable";
-    error.textContent =
-      "Could not load all templates. Please reopen the preview.";
+    stage.textContent = "Preview unavailable";
+    error.textContent = "Please reopen the preview.";
     console.error(e);
   }
 }

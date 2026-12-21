@@ -287,7 +287,6 @@ export function operations({
           cert: u.cert,
           at: Date.now(),
           admin: id,
-          template: certificates.current(u.cert),
         };
         message =
           "Certificate " + u.cert + " was revoked. Contact your administrator.";
@@ -295,10 +294,13 @@ export function operations({
       } else if (b.action === "reissue" && u.revoked && !u.cert) {
         (u.previousCertificates ??= []).push(u.revoked);
         u.cert = certificates.issue(Date.now());
-        certificates.set(u.cert, u.revoked.template);
         delete u.revoked;
         message =
-          "Replacement certificate " + u.cert + " is ready for download.";
+          "Replacement certificate " +
+          u.cert +
+          (u.feedback
+            ? " is ready for download."
+            : " issued. Rate your training to unlock the download.");
       } else throw Error("Check the current certificate status.");
     } else throw Error("Unknown action.");
     u.updatedAt = Date.now();
