@@ -1,0 +1,17 @@
+{
+  "name": "palc-training",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "express": "^5.3.0",
+    "lucide": "^1.94.0",
+    "pdfkit": "^0.21.0"
+  }
+}

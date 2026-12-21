@@ -1,0 +1,260 @@
+import express from "express";
+import { DatabaseSync } from "node:sqlite";
+import { randomUUID, randomInt } from "node:crypto";
+import PDFDocument from "pdfkit";
+import { modules, roles, outline } from "./course.js";
+
+const app = express();
+const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite");
+db.exec("CREATE TABLE IF NOT EXISTS learners(id TEXT PRIMARY KEY, data TEXT)");
+const save = (u) =>
+  db
+    .prepare("INSERT OR REPLACE INTO learners VALUES (?,?)")
+    .run(u.id, JSON.stringify(u));
+const read = (id) =>
+  JSON.parse(
+    db.prepare("SELECT data FROM learners WHERE id=?").get(id)?.data || "null",
+  );
+const all = () =>
+  db
+    .prepare("SELECT data FROM learners")
+    .all()
+    .map((row) => JSON.parse(row.data));
+const sessions = new Map();
+const week = 7 * 24 * 3600000;
+const demo = ["DEMO01", "DEMO02", "ADMIN"];
+function shuffle(items) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+function view(u) {
+  const { history, active, ...profile } = u;
+  return {
+    ...profile,
+    active: active && {
+      tiles: active.tiles.map((t) =>
+        t.answer != null ? null : { question: t.question, options: t.options },
+      ),
+      exits: active.exits.length,
+    },
+  };
+}
+function newAttempt(u) {
+  const lesson = modules[u.module].lessons[u.segment];
+  const used = new Set(
+    u.history
+      .filter((a) => a.module === u.module && a.segment === u.segment)
+      .flatMap((a) => a.tiles.map((t) => t.id)),
+  );
+  const tiles = [];
+  const experienced = u.years >= 3;
+  const context = roles[u.role][Number(experienced)];
+  const intro = experienced
+    ? "You’re leading " + context + "."
+    : "You’re helping with " + context + ".";
+  for (const [i, topic] of lesson.topics.entries()) {
+    const available = shuffle(
+      topic.cases.map((v, j) => j).filter((j) => !used.has(i + "-" + j)),
+    );
+    if (available.length < 4) return null;
+    for (const j of available.slice(0, 4)) {
+      const options = shuffle(lesson.topics.map((t) => t.label));
+      const situation = topic.cases[j];
+      const prompt =
+        u.module === 0 && u.segment === 0
+          ? "You need help with " + situation + "."
+          : (experienced ? "Your team flags " : "You encounter ") +
+            situation +
+            ".";
+      tiles.push({
+        id: i + "-" + j,
+        question: intro + " " + prompt + " " + lesson.prompt,
+        options,
+        correct: options.indexOf(topic.label),
+      });
+    }
+  }
+  return {
+    module: u.module,
+    segment: u.segment,
+    started: Date.now(),
+    exits: [],
+    tiles: shuffle(tiles),
+    streak: 0,
+    best: 0,
+    correct: 0,
+    count: 0,
+  };
+}
+function finish(u, result) {
+  u.history.push({ ...u.active, result, ended: Date.now() });
+  u.active = null;
+  if (result === "retry") {
+    u.segment = 0;
+    u.round++;
+  }
+  if (result === "passed" && ++u.segment === modules[u.module].lessons.length) {
+    u.module++;
+    u.segment = 0;
+    u.round = 1;
+  }
+}
+app.use(express.json({ limit: "8kb" }));
+app.use("/api", (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method === "POST" && !req.is("application/json"))
+    return res.sendStatus(415);
+  const key = req.headers.cookie?.match(/(?:^|; *)session=([a-f0-9-]+)/)?.[1];
+  const id = sessions.get(key);
+  const { path, body: b } = req;
+  const fail = (error, status = 400) => res.status(status).json({ error });
+  if (path === "/login" && req.method === "POST") {
+    const name = String(b.id).trim().toUpperCase();
+    // Local demo adapter. Replace with the company's identity provider before hosting.
+    if (!demo.includes(name) || b.password !== "demo")
+      return fail("Check your demo ID and password.");
+    const token = randomUUID();
+    sessions.delete(key);
+    sessions.set(token, name);
+    res.cookie("session", token, { httpOnly: true, sameSite: "strict" });
+    return res.json({ ok: true });
+  }
+  if (!id) return fail("Please sign in.", 401);
+  function logout() {
+    sessions.delete(key);
+    res.clearCookie("session");
+    return res.json({ logout: true });
+  }
+  if (path === "/logout" && req.method === "POST") return logout();
+  if (id === "ADMIN") {
+    if (path === "/state")
+      return res.json({ admin: true, learners: all(), outline });
+    return fail("Administrator access only supports reviewing records.", 403);
+  }
+  const u = read(id) || {
+    id,
+    module: 0,
+    segment: 0,
+    round: 1,
+    history: [],
+    active: null,
+  };
+  const state = () =>
+    res.json({ user: view(u), outline, roles: Object.keys(roles) });
+  if (path === "/state") return state();
+  if (path === "/certificate" && u.cert) {
+    const pdf = new PDFDocument({ layout: "landscape", size: "A4" });
+    res.attachment("Training-certificate.pdf");
+    pdf.pipe(res);
+    pdf.rect(25, 25, 792, 545).lineWidth(2).stroke("#126856");
+    for (const [y, size, word] of [
+      [80, 14, "PALC NETWORKS   /   SAMPLE COURSE"],
+      [140, 40, "Certificate of completion"],
+      [225, 30, u.name],
+      [300, 18, "Successfully completed all six onboarding modules"],
+      [345, 16, u.role],
+      [410, 14, new Date(u.completed).toDateString()],
+      [490, 11, "Certificate ID   " + u.cert],
+    ]) {
+      pdf
+        .font("Helvetica")
+        .fontSize(size)
+        .fillColor("#12443a")
+        .text(word, 60, y, { width: 720, align: "center" });
+    }
+    pdf.end();
+    return;
+  }
+  if (req.method !== "POST") return fail("Unavailable.");
+  if (path === "/enroll" && !u.deadline) {
+    if (
+      !Object.hasOwn(roles, b.role) ||
+      typeof b.name !== "string" ||
+      !b.name.trim() ||
+      b.name.length > 50 ||
+      !Number.isInteger(b.years) ||
+      b.years < 0 ||
+      b.years > 80
+    )
+      return fail("Check your profile details.");
+    Object.assign(u, {
+      name: b.name.trim(),
+      role: b.role,
+      years: b.years,
+      deadline: Date.now() + week,
+    });
+    save(u);
+    return state();
+  }
+  if (!u.deadline || Date.now() > u.deadline || u.completed)
+    return fail("This course is not open for submissions.");
+  if (path === "/submit" && u.module === modules.length) {
+    u.completed = Date.now();
+    u.cert = randomUUID();
+    save(u);
+    return state();
+  }
+  if (u.module >= modules.length) return fail("All modules passed.");
+  if (path === "/start") {
+    if (!u.active) u.active = newAttempt(u);
+    u.shortage = !u.active;
+    save(u);
+    if (u.shortage)
+      return fail(
+        "More questions are needed. The administrator dashboard has been flagged.",
+      );
+    return state();
+  }
+  const a = u.active;
+  if (!a) return fail("No assessment in progress.");
+  if (path === "/exit") {
+    a.exits.push(Date.now());
+    if (a.exits.length >= 3) {
+      finish(u, "interrupted");
+      save(u);
+      for (const [k, v] of sessions) if (v === id) sessions.delete(k);
+      return logout();
+    }
+    save(u);
+    return state();
+  }
+  if (path === "/answer") {
+    const t = a.tiles[b.tile];
+    if (
+      !Number.isInteger(b.tile) ||
+      !t ||
+      t.answer != null ||
+      !Number.isInteger(b.answer) ||
+      b.answer < 0 ||
+      b.answer > 3
+    )
+      return fail("Select an unanswered tile and one option.");
+    t.answer = b.answer;
+    t.order = ++a.count;
+    if (t.correct === t.answer) {
+      a.streak++;
+      a.correct++;
+    } else a.streak = 0;
+    a.best = Math.max(a.best, a.streak);
+    let result;
+    if (a.streak === 8 || a.count === 16) {
+      result = a.streak === 8 || a.correct >= 12 ? "passed" : "retry";
+      finish(u, result);
+    }
+    save(u);
+    return res.json({ user: view(u), result });
+  }
+  return fail("Unknown action.");
+});
+app.use("/icons", express.static("node_modules/lucide/dist/umd"));
+app.use(
+  "/fonts",
+  express.static("node_modules/@fontsource-variable/manrope/files"),
+);
+app.use(express.static("public"));
+app.listen(Number(process.env.PORT || 3180), "127.0.0.1", () =>
+  console.log("Training portal ready"),
+);
