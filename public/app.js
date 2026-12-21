@@ -142,10 +142,12 @@ async function startCourse(e) {
   await api("enroll", b);
   home();
 }
-const total = () => outline.reduce((n, m) => n + m.lessons.length, 0);
+const total = (u) =>
+  (u?.structure || outline).reduce((n, m) => n + m.lessons.length, 0);
 const doneCount = (u) =>
-  outline.slice(0, u.module).reduce((n, m) => n + m.lessons.length, 0) +
-  u.segment;
+  (u.structure || outline)
+    .slice(0, u.module)
+    .reduce((n, m) => n + m.lessons.length, 0) + u.segment;
 const progress = (u) => Math.round((100 * doneCount(u)) / total());
 const current = () => outline[user.module]?.lessons[user.segment];
 const photo = [
@@ -178,6 +180,7 @@ function shell(content, section = "Training", isAdmin = false) {
     ? [
         ["Overview", "layout-dashboard"],
         ["Trainees", "users"],
+        ["Course editor", "book-open"],
         ["Access", "shield-alert"],
         ["Certificates", "award"],
       ]
@@ -213,7 +216,7 @@ function action() {
 }
 function certificate() {
   shell(
-    `<article class="card result">${icon("award")}<h2>${user.completed ? "Certificate of completion" : "Your certificate"}</h2><p>${user.completed ? esc(user.name) + " · " + date(user.completed) : current() ? "Pass all 30 assignments and submit your training to earn your certificate." : "You passed every assignment. Submit your training to receive your certificate."}</p>${action()}</article>`,
+    `<article class="card result">${icon("award")}<h2>${user.completed ? "Certificate of completion" : "Your certificate"}</h2><p>${user.completed ? esc(user.name) + " · " + date(user.completed) : current() ? "Pass all assignments and submit your training to earn your certificate." : "You passed every assignment. Submit your training to receive your certificate."}</p>${action()}</article>`,
     "Certificate",
   );
 }
@@ -227,27 +230,27 @@ function home(section = "Training") {
     `<div class="title"><div><small class="tag">Employee onboarding</small><h1>${section === "Modules" ? "Training modules" : "Welcome, " + esc(u.name.split(" ")[0])}</h1></div><span class="pill">${icon("calendar-days")} ${u.completed ? "Submitted " + date(u.completed) : "Due " + date(u.deadline)}</span></div>
  ${
    section === "Training"
-     ? `<div class="feature"><section class="hero card" ${art(u.module)}><small class="tag">${current() ? "Module 0" + (u.module + 1) + " &nbsp; / &nbsp; Segment " + (u.segment + 1) + " of 5" : "Course complete"}</small><h2>${current()?.name || "All modules passed"}</h2><p>${current() ? outline[u.module].title : "Your next step is on the certificate page."}</p>${action()}</section>
+     ? `<div class="feature"><section class="hero card" ${art(u.module)}><small class="tag">${current() ? "Module 0" + (u.module + 1) + " &nbsp; / &nbsp; Segment " + (u.segment + 1) + " of " + outline[u.module].lessons.length : "Course complete"}</small><h2>${esc(current()?.name || "") || "All modules passed"}</h2><p>${current() ? esc(outline[u.module].title) : "Your next step is on the certificate page."}</p>${action()}</section>
  <section class="card progress"><h3>Learning progress</h3>${ring(progress(u), "Completed")}<small>${doneCount(u)} of ${total()} assignments passed</small></section></div>`
      : ""
  }
- <div class="title"><h3>Your learning path</h3><small>6 modules · 30 assignments</small></div>
+ <div class="title"><h3>Your learning path</h3><small>${outline.length} modules · ${total()} assignments</small></div>
  <div class="moduleList">${outline
    .map(
      (
        m,
        i,
-     ) => `<details class="card module" ${i === u.module ? "open" : ""}><summary><span class="symbol tone${i}">${icon(m.icon)}</span><div><small>Module 0${i + 1}</small><b>${m.title}</b></div><span class="spacer"></span><small>${i < u.module ? "Completed" : i === u.module ? u.segment + " / 5 passed" : "Locked"}</small>${icon("chevron-down")}</summary>
+     ) => `<details class="card module" ${i === u.module ? "open" : ""}><summary><span class="symbol tone${i}">${icon(m.icon)}</span><div><small>Module 0${i + 1}</small><b>${esc(m.title)}</b></div><span class="spacer"></span><small>${i < u.module ? "Completed" : i === u.module ? u.segment + " / " + m.lessons.length + " passed" : "Locked"}</small>${icon("chevron-down")}</summary>
  ${m.lessons
    .map((s, j) => {
      const live = i === u.module && j === u.segment,
        passed = i < u.module || (i === u.module && j < u.segment);
-     return `<button class="segment ${live ? "live" : ""}" ${live && u.deadline > Date.now() ? 'onclick="' + (u.active ? "rules()" : "lesson()") + '"' : "disabled"}>${icon(passed ? "circle-check" : live ? "circle-play" : "lock-keyhole")} ${j + 1}. ${s.name}<span class="spacer"></span><small>${passed ? "Passed" : live ? "Open lesson" : "Assignment " + (j + 1)}</small></button>`;
+     return `<button class="segment ${live ? "live" : ""}" ${live && u.deadline > Date.now() ? 'onclick="' + (u.active ? "rules()" : "lesson()") + '"' : "disabled"}>${icon(passed ? "circle-check" : live ? "circle-play" : "lock-keyhole")} ${j + 1}. ${esc(s.name)}<span class="spacer"></span><small>${passed ? "Passed" : live ? "Open lesson" : "Assignment " + (j + 1)}</small></button>`;
    })
    .join("")}</details>`,
    )
    .join("")}</div>
- <p class="foot">Each segment ends with a puzzle. Pass all five to unlock the next module. A failed assignment restarts the module.</p>`,
+ <p class="foot">Each segment ends with a puzzle. Pass every segment to unlock the next module. A failed assignment restarts the module.</p>`,
     section,
   );
 }
@@ -255,16 +258,16 @@ function lesson() {
   if (user.active) return rules();
   const m = outline[user.module],
     l = current();
-  shell(`<div class="crumb">${btn("My training", "home()", "arrow-left", "bare")} / ${m.title}</div>
- <div class="lessonLayout"><section><small class="tag">Segment ${user.segment + 1} of 5</small><h1>${l.name}</h1>
- <div class="card player" ${art(user.module)}><div id="slide"></div><div id="controls"></div></div>
- <div class="card notes"><div class="title"><h3>Lesson notes</h3>${btn("Listen", "listen()", "headphones", "light")}</div>
+  shell(`<div class="crumb">${btn("My training", "home()", "arrow-left", "bare")} / ${esc(m.title)}</div>
+ <div class="lessonLayout"><section><small class="tag">Segment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h1>${esc(l.name)}</h1>
+ ${(l.files || []).map(resource).join("")}<div ${l.topics.length ? "" : "hidden"} class="card player" ${art(user.module)}><div id="slide"></div><div id="controls"></div></div>
+ <div class="card notes"><div class="title" ${l.topics.length ? "" : "hidden"}><h3>Lesson notes</h3>${btn("Listen", "listen()", "headphones", "light")}</div>
  ${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>").join("")}
  ${user.module === 0 ? '<a href="https://palcnetworks.com/" target="_blank" rel="noopener">Explore PalC Networks ↗</a>' : ""}
  ${btn("Go to assignment", "rules()")}</div></section>
- <aside class="card steps"><small class="tag">Module 0${user.module + 1}</small><h3>${m.title}</h3>${m.lessons.map((s, i) => `<div class="step ${i === user.segment ? "live" : ""}">${icon(i < user.segment ? "circle-check" : i === user.segment ? "circle-play" : "lock-keyhole")}<div>${s.name}<small>Assignment ${i + 1} · ${i < user.segment ? "Passed" : i === user.segment ? "Current" : "Locked"}</small></div></div>`).join("")}</aside></div>`);
+ <aside class="card steps"><small class="tag">Module 0${user.module + 1}</small><h3>${esc(m.title)}</h3>${m.lessons.map((s, i) => `<div class="step ${i === user.segment ? "live" : ""}">${icon(i < user.segment ? "circle-check" : i === user.segment ? "circle-play" : "lock-keyhole")}<div>${esc(s.name)}<small>Assignment ${i + 1} · ${i < user.segment ? "Passed" : i === user.segment ? "Current" : "Locked"}</small></div></div>`).join("")}</aside></div>`);
   slide = 0;
-  playSlides();
+  if (l.topics.length) playSlides();
 }
 function drawSlide() {
   const t = current().topics[slide],
@@ -273,7 +276,7 @@ function drawSlide() {
     .topics.map((_, i) => '<i class="' + (i <= slide ? "on" : "") + '"></i>')
     .join(
       "",
-    )}</div><small>Slide ${slide + 1} of 4</small><h2>${esc(t.label)}</h2><p>${esc(t.body)}</p>`;
+    )}</div><small>Slide ${slide + 1} of ${current().topics.length}</small><h2>${esc(t.label)}</h2><p>${esc(t.body)}</p>`;
   document.querySelector("#controls").innerHTML =
     (slide ? mini("Previous slide", "chevron-left", "move(-1)") : "") +
     mini(
@@ -288,14 +291,14 @@ function drawSlide() {
 function move(delta) {
   clearInterval(timer);
   timer = null;
-  slide = Math.min(3, Math.max(0, slide + delta));
+  slide = Math.min(current().topics.length - 1, Math.max(0, slide + delta));
   drawSlide();
 }
 function playSlides() {
   if (timer) return move(0);
-  if (slide === 3) slide = 0;
+  if (slide === current().topics.length - 1) slide = 0;
   timer = setInterval(() => {
-    if (slide === 3) return move(0);
+    if (slide === current().topics.length - 1) return move(0);
     slide++;
     drawSlide();
   }, 5000);
@@ -321,7 +324,7 @@ function listen() {
   speechSynthesis.speak(speech);
 }
 function rules() {
-  shell(`<article class="card result">${icon("grid-2x2")}<small class="tag">Assignment ${user.segment + 1} of 5</small><h2>${current().name}</h2>
+  shell(`<article class="card result">${icon("grid-2x2")}<small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h2>${esc(current().name)}</h2>
  <p>Pick any of the 16 tiles. Each answer is final. The puzzle closes when you pass or use all the tiles. If you fail, you’ll repeat the module.</p>
  <div class="warning">${icon("shield-alert")}${user.warningAt ? "You’ve used your warning. Leaving full screen again will block your account." : "Your first full-screen exit gives you one warning for the entire course. A second exit blocks your account."} Only an administrator can restore access.</div>
  ${btn(user.active ? "Resume assignment" : "Start assignment", "begin()", "maximize")}${btn("Back to training", "home()", "arrow-left", "bare")}</article>`);
@@ -344,7 +347,7 @@ async function begin() {
 }
 function grid() {
   if (!quiz || !document.fullscreenElement) return;
-  paint(`<div class="exam"><div class="eyebrow">Segment puzzle</div><h2>${current().name}</h2><p>Choose any available tile.</p>
+  paint(`<div class="exam"><div class="eyebrow">Segment puzzle</div><h2>${esc(current().name)}</h2><p>Choose any available tile.</p>
   <div class="grid">${user.active.tiles.map((t, i) => "<button " + (!t ? "disabled" : "") + ' onclick="flip(' + i + ')">' + (t ? String(i + 1).padStart(2, "0") : icon("check")) + "</button>").join("")}</div></div>`);
 }
 function flip(i) {
@@ -371,7 +374,7 @@ async function answer(k) {
             : "Please retry this module.") +
           "</h2><p>" +
           (current()
-            ? "Up next — " + current().name
+            ? "Up next — " + esc(current().name)
             : "All modules passed. Submit your training to finish.") +
           "</p>" +
           action() +

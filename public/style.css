@@ -1322,3 +1322,124 @@ article {
     padding: 17px;
   }
 }
+[hidden] {
+  display: none !important;
+}
+.builder {
+  display: grid;
+  grid-template-columns: minmax(235px, 30%) 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.tree .title {
+  margin-bottom: 10px;
+}
+.treeItem {
+  display: flex;
+  width: 100%;
+  background: none;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 14px 9px;
+  overflow-wrap: anywhere;
+}
+.treeItem > div {
+  flex: 1;
+}
+.treeItem > span {
+  color: #99b3ff;
+}
+.treeItem.live {
+  background: #4964ff26;
+}
+.tree > .light {
+  margin-top: 18px;
+  width: 100%;
+}
+.editBody,
+.tree {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.editBody .card + .card {
+  margin-top: 16px;
+}
+.editBody .title,
+.editBody details {
+  margin-bottom: 18px;
+}
+.editBody h4 {
+  font-size: 17px;
+  margin: 20px 0 8px;
+}
+.editBody summary {
+  color: #a8c4ff;
+}
+.editBody hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 22px 0;
+}
+.chips {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.chips button {
+  font-size: 13px;
+  padding: 10px 14px;
+}
+.resource {
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+.resource :is(img, audio, video, iframe) {
+  display: block;
+  margin: 16px auto 0;
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  border: none;
+  border-radius: 10px;
+}
+.resource iframe {
+  height: 60vh;
+  background: white;
+}
+.slideFields fieldset {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin: 16px 0;
+  min-width: 0;
+}
+.slideFields textarea {
+  font: inherit;
+  display: block;
+  width: 100%;
+  background: #ffffff08;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-top: 8px;
+  padding: 12px;
+  resize: vertical;
+}
+@media (max-width: 900px) {
+  .builder {
+    grid-template-columns: 1fr;
+  }
+  .tree {
+    max-height: 300px;
+    overflow: auto;
+  }
+  .workspace nav {
+    max-width: 96vw;
+    gap: 6px;
+  }
+  .workspace nav .mini {
+    width: 36px;
+    height: 36px;
+  }
+  .workspace nav hr {
+    display: none;
+  }
+}

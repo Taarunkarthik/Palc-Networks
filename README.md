@@ -36,3 +36,12 @@ IDs use uppercase letters, digits, periods, underscores, @ or hyphens and start 
 After creation save the generated passwords from the one-time display. Each password works until an administrator resets it. Passwords are excluded from reports. The seven-day deadline starts when the trainee chooses Begin training.
 
 Open a trainee report to edit the profile, reset their password or remove the account. Editing preserves past attempts and signs out active sessions. Removing permanently deletes the account, its training history and certificate record after confirmation.
+## Course editor
+
+Sign in as ADMIN and select Course editor. Add or rename a module, then select a segment to edit slides and notes, attach learning material or replace its questions. Removing a module removes its segments from the draft. Save edits as you go. Discard draft restores the published version.
+
+- Files up to 25 MB each are stored in SQLite. PDF, MP4, MP3, PNG and JPEG display inside the lesson. PPTX, DOCX and TXT are downloadable. Slide text provides the read-aloud transcript.
+- Download the Excel template from the assignment section. In the first sheet use Question, Option A, Option B, Option C, Option D, Correct answer (single letter A–D), and optionally Role, Min years and Max years. Role matches the trainee's role without regard to case. Both year boundaries are inclusive. Blank filters apply to all trainees. Preview the workbook before confirming the replacement. Each segment accepts 16–2,000 rows in one .xlsx file up to 5 MB.
+- Plan at least 16 eligible questions per attempt, or 32 for two full attempts. A shortage for a specific profile stops the attempt and flags the trainee. Published custom banks are fixed for a trainee's course version.
+- Publish course applies the draft to future starts, including provisioned accounts that have not yet begun. Existing trainees keep their original course, files and scoring history. The dashboard compares completion by module ID. Reports and exports use each trainee's version.
+- Back up the SQLite database with its course versions and attachments. Version 1 contains the initial six modules. The original sample question generators use course.js and topics.js.

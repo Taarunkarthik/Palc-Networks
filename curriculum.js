@@ -1,0 +1,390 @@
+import { randomUUID } from "node:crypto";
+import ExcelJS from "exceljs";
+import { modules as initial } from "./course.js";
+
+const types = {
+  pdf: "application/pdf",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  mp4: "video/mp4",
+  mp3: "audio/mpeg",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  txt: "text/plain",
+};
+const labels = [
+  "Question",
+  "Option A",
+  "Option B",
+  "Option C",
+  "Option D",
+  "Correct answer",
+  "Role (optional)",
+  "Min years (optional)",
+  "Max years (optional)",
+];
+async function template() {
+  const book = new ExcelJS.Workbook();
+  const ws = book.addWorksheet("Questions", {
+    views: [{ state: "frozen", ySplit: 1 }],
+  });
+  ws.columns = labels.map((header, i) => ({
+    header,
+    width: i === 0 ? 58 : i < 5 ? 32 : 25,
+  }));
+  ws.getRow(1).height = 29;
+  ws.getRow(1).eachCell((c) => {
+    c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    c.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF173260" },
+    };
+    c.alignment = { vertical: "middle", indent: 1 };
+  });
+  ws.dataValidations.add("F2:F2001", {
+    type: "list",
+    formulae: ['"A,B,C,D"'],
+    showErrorMessage: true,
+    error: "Choose A, B, C or D.",
+  });
+  const notes = book.addWorksheet("Instructions");
+  notes.getColumn(1).width = 110;
+  for (const line of [
+    "One question per row on the Questions sheet. Use four distinct choices and one correct letter (A–D).",
+    "Leave role and years blank for all trainees. Both year limits are inclusive.",
+    "Include at least 16 matching questions per trainee and 32 for a full retake.",
+    "Uploading replaces the question bank for the selected segment when you confirm.",
+  ])
+    notes.addRow([line]);
+  return book.xlsx.writeBuffer();
+}
+function requireValue(value, msg) {
+  if (!value) throw Error(msg);
+}
+function text(value, limit = 120) {
+  const s = typeof value === "string" ? value.trim() : "";
+  requireValue(
+    s && s.length <= limit,
+    "Enter text between 1 and " + limit + " characters.",
+  );
+  return s;
+}
+async function parseBank(file) {
+  const book = new ExcelJS.Workbook();
+  try {
+    await book.xlsx.load(Buffer.from(file, "base64"));
+  } catch {
+    throw Error("Upload an Excel .xlsx workbook.");
+  }
+  const ws = book.worksheets[0];
+  const rows = [],
+    seen = new Set();
+  const key = (s) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "")
+      .replace("optional", "");
+  const cols = ws.getRow(1).values.map((v) => key(String(v)));
+  const indices = labels.map((label) => cols.indexOf(key(label)));
+  requireValue(
+    indices.slice(0, 6).every((c) => c > 0),
+    "Use the column names in the question template.",
+  );
+  ws.eachRow((row, n) => {
+    if (n === 1) return;
+    const cells = indices.map((i) => (i > 0 ? row.getCell(i) : null));
+    const values = cells.map((c) => c?.text.trim() || "");
+    if (!values.some(Boolean)) return;
+    const [question, a, b, c, d, letter, role, min, max] = values;
+    const options = [a, b, c, d],
+      correct = "ABCD".indexOf(letter.toUpperCase());
+    const valid = (ok, msg) => requireValue(ok, "Row " + n + " — " + msg);
+    valid(!cells.some((c) => c?.formula), "Use values instead of formulas.");
+    valid(
+      question && question.length <= 600,
+      "Enter a question up to 600 characters.",
+    );
+    const q = question.toLowerCase().replace(/\s+/g, " ");
+    valid(!seen.has(q), "Duplicate question.");
+    seen.add(q);
+    valid(
+      options.every((v) => v && v.length <= 240) &&
+        new Set(options.map((v) => v.toLowerCase())).size === 4,
+      "Enter four distinct options up to 240 characters each.",
+    );
+    valid(
+      letter.length === 1 && correct >= 0,
+      "Correct answer must be A, B, C or D.",
+    );
+    valid(
+      role.length <= 60 &&
+        [min, max].every((v) => !v || /^\d+(\.\d+)?$/.test(v)) &&
+        Number(min) <= Number(max || 80) &&
+        Number(max || 80) <= 80,
+      "Check the role and experience limits (0–80).",
+    );
+    rows.push({
+      id: randomUUID(),
+      question,
+      options,
+      correct,
+      role,
+      min: Number(min),
+      max: Number(max || 80),
+    });
+  });
+  requireValue(
+    rows.length >= 16 && rows.length <= 2000,
+    "Provide 16 to 2,000 unique questions.",
+  );
+  return rows;
+}
+function publicOutline(modules) {
+  return modules.map(({ id, title, icon, lessons }) => ({
+    id,
+    title,
+    icon,
+    lessons: lessons.map(({ id, name, topics, files }) => ({
+      id,
+      name,
+      topics: topics.map(({ label, body }) => ({ label, body })),
+      files,
+    })),
+  }));
+}
+export function curriculum(db) {
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS course_versions (id INTEGER PRIMARY KEY, data TEXT); CREATE TABLE IF NOT EXISTS course_files (id TEXT PRIMARY KEY, data BLOB)",
+  );
+  const init = initial.map((m, i) => ({
+    ...m,
+    id: "module-" + i,
+    lessons: m.lessons.map((l, j) => ({
+      ...l,
+      id: "lesson-" + i + "-" + j,
+      files: [],
+      source: [i, j],
+      topics: l.topics.map(({ label, body }) => ({ label, body })),
+    })),
+  }));
+  db.prepare("INSERT OR IGNORE INTO course_versions VALUES(1,?)").run(
+    JSON.stringify(init),
+  );
+  const latest = () =>
+    db.prepare("SELECT MAX(id) id FROM course_versions").get().id;
+  const cache = new Map();
+  function get(id) {
+    if (!cache.has(id)) {
+      const modules = JSON.parse(
+        db.prepare("SELECT data FROM course_versions WHERE id=?").get(id).data,
+      );
+      const outline = publicOutline(modules);
+      const structure = outline.map(({ id, title, lessons }) => ({
+        id,
+        title,
+        lessons: lessons.map(({ name }) => ({ name })),
+      }));
+      cache.set(id, { modules, outline, structure });
+    }
+    return cache.get(id);
+  }
+  const forUser = (u) => get(u.version || (u.deadline ? 1 : latest()));
+  const draft = () =>
+    JSON.parse(
+      db.prepare("SELECT data FROM course_versions WHERE id=0").get()?.data ||
+        "null",
+    );
+  function state() {
+    const pending = draft(),
+      version = latest();
+    const modules = pending?.modules || get(version).modules;
+    const editor = publicOutline(modules);
+    editor.forEach((m, i) =>
+      m.lessons.forEach((l, j) => {
+        const src = modules[i].lessons[j];
+        l.count = src.bank?.length || (src.source ? 32 : 0);
+        l.custom = !!src.bank;
+      }),
+    );
+    return {
+      editor,
+      version,
+      dirty: !!pending,
+      revision: pending?.revision || String(version),
+    };
+  }
+  function cleanup() {
+    const ids = new Set();
+    for (const { data } of db
+      .prepare("SELECT data FROM course_versions")
+      .all()) {
+      const value = JSON.parse(data);
+      for (const m of value.modules || value)
+        for (const l of m.lessons) for (const file of l.files) ids.add(file.id);
+    }
+    for (const { id } of db.prepare("SELECT id FROM course_files").all())
+      if (!ids.has(id))
+        db.prepare("DELETE FROM course_files WHERE id=?").run(id);
+  }
+  async function handle(req, res) {
+    if (req.method === "GET" && req.path === "/course/template")
+      return res.attachment("PalC-questions.xlsx").send(await template());
+    if (req.method === "GET" && req.path === "/course")
+      return res.json(state());
+    const b = req.body;
+    if (req.method !== "POST" || req.path !== "/course")
+      return res.sendStatus(404);
+    try {
+      const bank = ["preview", "bank"].includes(b.action)
+        ? await parseBank(b.file)
+        : null;
+      const version = latest(),
+        pending = draft();
+      requireValue(
+        b.revision === (pending?.revision || String(version)),
+        "Course changed. Refresh the editor before saving.",
+      );
+      const modules = pending?.modules || structuredClone(get(version).modules);
+      const m = modules.find((x) => x.id === b.module),
+        l = m?.lessons.find((x) => x.id === b.lesson);
+      let upload;
+      switch (b.action) {
+        case "module":
+          if (b.module) m.title = text(b.title, 65);
+          else
+            modules.push({
+              id: randomUUID(),
+              title: text(b.title, 65),
+              icon: "book-open",
+              lessons: [],
+            });
+          break;
+        case "removeModule":
+          requireValue(m, "Module not found.");
+          modules.splice(modules.indexOf(m), 1);
+          break;
+        case "lesson": {
+          const name = text(b.name, 65);
+          const topics = b.topics.map((t) => ({
+            label: text(t.label, 100),
+            body: text(t.body, 4000),
+          }));
+          requireValue(topics.length <= 40, "Use up to 40 slides.");
+          if (b.lesson) Object.assign(l, { name, topics });
+          else m.lessons.push({ id: randomUUID(), name, topics, files: [] });
+          break;
+        }
+        case "removeLesson":
+          requireValue(l, "Segment not found.");
+          m.lessons.splice(m.lessons.indexOf(l), 1);
+          break;
+        case "file": {
+          const name = text(b.name, 180).replace(/[\\/\r\n]/g, "_"),
+            ext = name.split(".").pop().toLowerCase();
+          requireValue(Object.hasOwn(types, ext), "Unsupported file type.");
+          const bytes = Buffer.from(b.file, "base64");
+          requireValue(
+            bytes.length && bytes.length <= 25 * 1024 * 1024,
+            "Choose a nonempty file up to 25 MB.",
+          );
+          const id = randomUUID();
+          l.files.push({ name, id, ext, size: bytes.length });
+          upload = { id, bytes };
+          break;
+        }
+        case "removeFile":
+          l.files = l.files.filter((f) => f.id !== b.id);
+          break;
+        case "preview":
+          return res.json({
+            count: bank.length,
+            preview: bank.slice(0, 4),
+            general: bank.filter((q) => !q.role && !q.min && q.max === 80)
+              .length,
+          });
+        case "bank":
+          l.bank = bank;
+          break;
+        case "publish":
+          requireValue(modules.length, "Add at least one module.");
+          for (const mod of modules) {
+            requireValue(
+              mod.lessons.length,
+              mod.title + " needs at least one segment.",
+            );
+            for (const seg of mod.lessons) {
+              requireValue(
+                seg.topics.length || seg.files.length,
+                seg.name + " needs training material.",
+              );
+              requireValue(
+                seg.source || seg.bank?.length >= 16,
+                seg.name + " needs questions.",
+              );
+            }
+          }
+          break;
+        case "discard":
+          break;
+        default:
+          throw Error("Unknown editor action.");
+      }
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        if (upload)
+          db.prepare("INSERT INTO course_files VALUES (?,?)").run(
+            upload.id,
+            upload.bytes,
+          );
+        if (b.action === "publish" || b.action === "discard") {
+          if (b.action === "publish")
+            db.prepare("INSERT INTO course_versions VALUES (?,?)").run(
+              version + 1,
+              JSON.stringify(modules),
+            );
+          db.exec("DELETE FROM course_versions WHERE id=0");
+        } else
+          db.prepare("INSERT OR REPLACE INTO course_versions VALUES (0,?)").run(
+            JSON.stringify({ modules, revision: randomUUID() }),
+          );
+        if (
+          ["removeFile", "removeLesson", "removeModule", "discard"].includes(
+            b.action,
+          )
+        )
+          cleanup();
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+      return res.json({ ...state(), outline: get(latest()).outline });
+    } catch (e) {
+      return res.status(400).json({ error: e.message });
+    }
+  }
+  function file(req, res, u) {
+    const mods = u
+      ? forUser(u).modules
+      : [...(draft()?.modules || []), ...get(latest()).modules];
+    for (const [i, m] of mods.entries())
+      for (const [j, l] of m.lessons.entries()) {
+        if (u && (i > u.module || (i === u.module && j > u.segment))) continue;
+        const f = l.files.find((f) => f.id === req.query.id);
+        if (f) {
+          const data = db
+            .prepare("SELECT data FROM course_files WHERE id=?")
+            .get(f.id);
+          if (!data) break;
+          res.set("X-Content-Type-Options", "nosniff");
+          if (req.query.download || ["docx", "pptx"].includes(f.ext))
+            res.attachment(f.name);
+          return res.type(types[f.ext]).send(Buffer.from(data.data));
+        }
+      }
+    res.sendStatus(404);
+  }
+  return { get, latest, handle, forUser, file };
+}

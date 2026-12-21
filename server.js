@@ -2,7 +2,8 @@ import express from "express";
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID, randomInt } from "node:crypto";
 import PDFDocument from "pdfkit";
-import { modules, roles, outline } from "./course.js";
+import { modules as original, roles } from "./course.js";
+import { curriculum } from "./curriculum.js";
 import { workbook, performancePDF } from "./exports.js";
 import { traineeManager } from "./trainees.js";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -18,6 +19,8 @@ const adminPassword = localAdminPassword();
 
 const app = express();
 const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite");
+const course = curriculum(db);
+const adminRecord = (u) => ({ ...u, structure: course.forUser(u).structure });
 db.exec("CREATE TABLE IF NOT EXISTS learners(id TEXT PRIMARY KEY, data TEXT)");
 const save = (u) =>
   db
@@ -31,7 +34,7 @@ const all = () =>
   db
     .prepare("SELECT data FROM learners")
     .all()
-    .map((row) => JSON.parse(row.data));
+    .map((row) => adminRecord(JSON.parse(row.data)));
 const sessions = new Map();
 const week = 7 * 24 * 3600000;
 const demo = ["DEMO01", "DEMO02", "ADMIN"];
@@ -56,7 +59,10 @@ function view(u) {
   };
 }
 function newAttempt(u) {
-  const lesson = modules[u.module].lessons[u.segment];
+  const segment = course.forUser(u).modules[u.module].lessons[u.segment];
+  const lesson = segment.source
+    ? original[segment.source[0]].lessons[segment.source[1]]
+    : null;
   const used = new Set(
     u.history
       .filter((a) => a.module === u.module && a.segment === u.segment)
@@ -70,48 +76,67 @@ function newAttempt(u) {
   const intro = experienced
     ? "You’re leading " + context + "."
     : "You’re helping with " + context + ".";
-  for (const [i, topic] of lesson.topics.entries()) {
-    const available = shuffle(
-      topic.cases.map((v, j) => j).filter((j) => !used.has(i + "-" + j)),
+  if (segment.bank) {
+    const pool = segment.bank.filter(
+      (q) =>
+        !used.has(q.id) &&
+        (!q.role || q.role.toLowerCase() === u.role.toLowerCase()) &&
+        q.min <= u.years &&
+        q.max >= u.years,
     );
-    // A second exercise asks learners to identify an example of a named concept.
-    if (available.length < 4) {
-      const variants = shuffle(
-        topic.cases
-          .map((v, j) => j)
-          .filter((j) => !used.has("match-" + i + "-" + j)),
-      );
-      if (variants.length < 4) return null;
-      for (const j of variants.slice(0, 4)) {
-        const options = shuffle(lesson.topics.map((t) => t.cases[j]));
-        tiles.push({
-          id: "match-" + i + "-" + j,
-          question:
-            intro + " Which example best matches “" + topic.label + "”?",
-          options,
-          correct: options.indexOf(topic.cases[j]),
-        });
-      }
-      continue;
-    }
-    for (const j of available.slice(0, 4)) {
-      const options = shuffle(lesson.topics.map((t) => t.label));
-      const situation = topic.cases[j];
-      const prompt = lesson.direct
-        ? situation
-        : u.module === 0 && u.segment === 0
-          ? "You need help with " + situation + "."
-          : (experienced ? "Your team flags " : "You encounter ") +
-            situation +
-            ".";
+    if (pool.length < 16) return null;
+    for (const q of shuffle(pool).slice(0, 16)) {
+      const options = shuffle([...q.options]);
       tiles.push({
-        id: i + "-" + j,
-        question: intro + " " + prompt + " " + lesson.prompt,
+        id: q.id,
+        question: q.question,
         options,
-        correct: options.indexOf(topic.label),
+        correct: options.indexOf(q.options[q.correct]),
       });
     }
-  }
+  } else
+    for (const [i, topic] of lesson.topics.entries()) {
+      const available = shuffle(
+        topic.cases.map((v, j) => j).filter((j) => !used.has(i + "-" + j)),
+      );
+      // A second exercise asks learners to identify an example of a named concept.
+      if (available.length < 4) {
+        const variants = shuffle(
+          topic.cases
+            .map((v, j) => j)
+            .filter((j) => !used.has("match-" + i + "-" + j)),
+        );
+        if (variants.length < 4) return null;
+        for (const j of variants.slice(0, 4)) {
+          const options = shuffle(lesson.topics.map((t) => t.cases[j]));
+          tiles.push({
+            id: "match-" + i + "-" + j,
+            question:
+              intro + " Which example best matches “" + topic.label + "”?",
+            options,
+            correct: options.indexOf(topic.cases[j]),
+          });
+        }
+        continue;
+      }
+      for (const j of available.slice(0, 4)) {
+        const options = shuffle(lesson.topics.map((t) => t.label));
+        const situation = topic.cases[j];
+        const prompt = lesson.direct
+          ? situation
+          : u.module === 0 && u.segment === 0
+            ? "You need help with " + situation + "."
+            : (experienced ? "Your team flags " : "You encounter ") +
+              situation +
+              ".";
+        tiles.push({
+          id: i + "-" + j,
+          question: intro + " " + prompt + " " + lesson.prompt,
+          options,
+          correct: options.indexOf(topic.label),
+        });
+      }
+    }
   return {
     module: u.module,
     segment: u.segment,
@@ -125,6 +150,7 @@ function newAttempt(u) {
   };
 }
 function finish(u, result) {
+  const { modules } = course.forUser(u);
   u.history.push({ ...u.active, result, ended: Date.now() });
   u.active = null;
   if (result === "retry") {
@@ -137,6 +163,7 @@ function finish(u, result) {
     u.round = 1;
   }
 }
+app.use("/api/course", express.json({ limit: "36mb" }));
 app.use("/api/trainees", express.json({ limit: "8mb" }));
 app.use(express.json({ limit: "8kb" }));
 app.use("/api", (req, res, next) => {
@@ -180,10 +207,13 @@ app.use("/api", (req, res, next) => {
       ? manager.handle(req, res)
       : fail("Administrator access required.", 403);
   if (id === "ADMIN") {
+    if (path === "/material") return course.file(req, res);
+    if (path === "/course" || path === "/course/template")
+      return course.handle(req, res);
     if (req.method === "GET" && path === "/performance.pdf") {
       const trainee = typeof req.query.id === "string" && read(req.query.id);
       if (!trainee) return fail("Unknown trainee.", 404);
-      return performancePDF(trainee, res);
+      return performancePDF(adminRecord(trainee), res);
     }
     if (req.method === "GET" && path === "/trainees.xlsx") {
       return workbook(all()).then((data) =>
@@ -194,7 +224,7 @@ app.use("/api", (req, res, next) => {
       return res.json({
         admin: true,
         learners: all(),
-        outline,
+        outline: course.get(course.latest()).outline,
         roles: Object.keys(roles),
       });
     if (path === "/unblock" && req.method === "POST") {
@@ -221,6 +251,11 @@ app.use("/api", (req, res, next) => {
     active: null,
   };
   if (u.blockedAt) return logout();
+  if (path.startsWith("/course"))
+    return fail("Administrator access required.", 403);
+  if (path === "/material")
+    return u.deadline ? course.file(req, res, u) : res.sendStatus(403);
+  const { modules, outline } = course.forUser(u);
   if (path === "/unblock") return fail("Administrator access required.", 403);
   const state = () =>
     res.json({ user: view(u), outline, roles: Object.keys(roles) });
@@ -234,7 +269,7 @@ app.use("/api", (req, res, next) => {
       [80, 14, "PALC NETWORKS   /   SAMPLE COURSE"],
       [140, 40, "Certificate of completion"],
       [225, 30, u.name],
-      [300, 18, "Successfully completed all six onboarding modules"],
+      [300, 18, "Successfully completed all onboarding modules"],
       [345, 16, u.role],
       [410, 14, new Date(u.completed).toDateString()],
       [490, 11, "Certificate ID   " + u.cert],
@@ -250,6 +285,7 @@ app.use("/api", (req, res, next) => {
   }
   if (req.method !== "POST") return fail("Unavailable.");
   if (path === "/enroll" && !u.deadline) {
+    u.version = course.latest();
     if (u.name) {
       u.deadline = Date.now() + week;
       save(u);

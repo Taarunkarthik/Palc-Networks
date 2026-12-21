@@ -1,8 +1,6 @@
 import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
-import { outline } from "./course.js";
 
-const total = outline.reduce((n, m) => n + m.lessons.length, 0);
 const outcome = (a) =>
   ({ passed: "Passed", retry: "Retry required", interrupted: "Interrupted" })[
     a.result
@@ -29,7 +27,7 @@ const status = (u) =>
               : "In progress";
 function report(u) {
   const logs = u.active ? [...u.history, u.active] : u.history;
-  const modules = outline.map((m, i) => {
+  const modules = u.structure.map((m, i) => {
     const items = logs.filter((a) => a.module === i);
     const passed =
       i < u.module ? m.lessons.length : i === u.module ? u.segment : 0;
@@ -207,6 +205,7 @@ export async function workbook(users) {
   ]);
   for (const u of users) {
     const { logs, modules, passed } = report(u);
+    const total = modules.reduce((n, m) => n + m.lessons.length, 0);
     roster(u, [
       u.role,
       u.years,
@@ -285,6 +284,7 @@ export async function workbook(users) {
 }
 export function performancePDF(u, res) {
   const { logs, modules, passed } = report(u);
+  const total = modules.reduce((n, m) => n + m.lessons.length, 0);
   const doc = new PDFDocument({
     size: "A4",
     margin: 0,
@@ -399,7 +399,8 @@ export function performancePDF(u, res) {
   );
   y += 26;
   modules.forEach((m, i) => {
-    if (y + 162 > 791) start("Module progress");
+    if (y + Math.min(650, 70 + m.lessons.length * 20) > 791)
+      start("Module progress");
     text(i + 1 + ". " + m.title, 36, y, 310, 13, true);
     text(
       m.state + "   /   " + m.passed + " of " + m.lessons.length + " passed",
@@ -410,7 +411,7 @@ export function performancePDF(u, res) {
       true,
       blue,
     );
-    y += 20;
+    y += 36;
     text(
       "Module attempts  " +
         m.rounds +
@@ -428,7 +429,16 @@ export function performancePDF(u, res) {
       ["Segment", "Current status", "Latest marks", "Attempts", "Exits"],
       true,
     );
-    for (const l of m.lessons)
+    for (const l of m.lessons) {
+      if (y > 750) {
+        start("Module progress");
+        text(m.title, 36, y, 520, 12, true);
+        y += 26;
+        line(
+          ["Segment", "Current status", "Latest marks", "Attempts", "Exits"],
+          true,
+        );
+      }
       line([
         l.name,
         l.label,
@@ -436,6 +446,8 @@ export function performancePDF(u, res) {
         l.entries.length,
         exits(l.entries),
       ]);
+      if (l.name.length > 38) y += 16;
+    }
     y += 12;
   });
   if (u.blockedAt || u.warningAt || u.restorations?.length) {

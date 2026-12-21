@@ -54,7 +54,9 @@ function overview() {
   const blocked = learners.filter((u) => u.blockedAt).length,
     warnings = learners.filter((u) => u.warningAt && !u.blockedAt).length;
   const completed = learners.filter((u) => u.completed).length;
-  const avg = percent(learners.reduce((n, u) => n + doneCount(u), 0) / total());
+  const avg = percent(
+    learners.reduce((n, u) => n + doneCount(u) / total(u), 0),
+  );
   const passes = learners.reduce((n, u) => n + doneCount(u), 0);
   return `<div class="bento">
  <section class="card cohort"><div class="title"><h3>Course progress</h3><span class="dot">Cohort</span></div>${ring(avg, "Average progress")}
@@ -68,14 +70,19 @@ function overview() {
        `<button onclick="adminTab('${label}')"><b>${n}</b>${i === 1 ? "Blocked" : label}</button>`,
    )
    .join("")}</div></section>
- <section class="card spotlight" ${art(0)}><small class="tag">PalC Networks</small><h2>Employee onboarding</h2><p>6 modules &nbsp; / &nbsp; 30 assignments</p>${btn("View trainees", "adminTab('Trainees')", "arrow-up-right", "glass")}</section>
+ <section class="card spotlight" ${art(0)}><small class="tag">PalC Networks</small><h2>Employee onboarding</h2><p>${outline.length} modules &nbsp; / &nbsp; ${total()} assignments</p>${btn("View trainees", "adminTab('Trainees')", "arrow-up-right", "glass")}</section>
  <button class="card tile access" onclick="adminTab('Access')"><div>${icon("shield-check")}Account access</div><b>${blocked} blocked</b><small>${warnings} with a warning</small>${icon("arrow-up-right")}</button>
  <button class="card tile earned" onclick="adminTab('Certificates')"><div>${icon("award")}Certificates</div><b>${completed} issued</b><small>${passes} assignments passed</small>${icon("arrow-up-right")}</button></div>
  <div class="panels"><section class="card"><div class="title"><h3>Module completion</h3>${icon("chart-no-axes-column")}</div>
  ${outline
    .map((m, i) => {
-     const count = learners.filter((u) => u.module > i).length;
-     return `<div class="barrow"><span>${m.title}</span><div><i class="tone${i}" style="width:${percent(count)}%"></i></div><small>${count}/${learners.length}</small></div>`;
+     const assigned = learners.filter((u) =>
+       u.structure.some((x) => x.id === m.id),
+     );
+     const count = assigned.filter(
+       (u) => u.module > u.structure.findIndex((x) => x.id === m.id),
+     ).length;
+     return `<div class="barrow"><span>${esc(m.title)}</span><div><i class="tone${i}" style="width:${assigned.length ? (100 * count) / assigned.length : 0}%"></i></div><small>${count}/${assigned.length}</small></div>`;
    })
    .join("")}</section>
  <section class="card"><div class="title"><h3>Recent activity</h3>${mini("Review access", "arrow-up-right", "adminTab('Access')")}</div>${events().slice(0, 5).join("") || "<p>Activity will appear when trainees enrol.</p>"}</section></div>`;
@@ -129,7 +136,7 @@ function records() {
     filtered
       .map(
         (u) =>
-          `<div class="record" data-trainee="${u.id}" onclick="if(!event.target.closest('button'))inspectUser(this.dataset.trainee)"><button class="person" onclick="inspectUser('${u.id}')">${avatar(u.name)}<div>${esc(u.name)}<small>${u.id} · ${esc(u.role)}</small></div></button><div>${tab === "Certificates" ? date(u.completed) : tab === "Access" ? attempts(u).flatMap((a) => a.exits).length + " exits" : doneCount(u) + " / 30 passed"}</div>${badge(u)}${tab === "Access" && u.blockedAt ? btn("Unblock", "restore('" + u.id + "')", "lock-open") : mini("View " + u.id, "chevron-right", "inspectUser('" + u.id + "')")}</div>`,
+          `<div class="record" data-trainee="${u.id}" onclick="if(!event.target.closest('button'))inspectUser(this.dataset.trainee)"><button class="person" onclick="inspectUser('${u.id}')">${avatar(u.name)}<div>${esc(u.name)}<small>${u.id} · ${esc(u.role)}</small></div></button><div>${tab === "Certificates" ? date(u.completed) : tab === "Access" ? attempts(u).flatMap((a) => a.exits).length + " exits" : doneCount(u) + " / " + total(u) + " passed"}</div>${badge(u)}${tab === "Access" && u.blockedAt ? btn("Unblock", "restore('" + u.id + "')", "lock-open") : mini("View " + u.id, "chevron-right", "inspectUser('" + u.id + "')")}</div>`,
       )
       .join("") || "<p>No matching records.</p>"
   );
@@ -180,7 +187,7 @@ function moduleReport(u, m, i, list) {
             : logs.length
               ? "In progress"
               : "Not started";
-  return `<details class="card moduleReport tone${i}" ${i === Math.min(u.module, outline.length - 1) ? "open" : ""}>
+  return `<details class="card moduleReport tone${i}" ${i === Math.min(u.module, u.structure.length - 1) ? "open" : ""}>
   <summary><span class="symbol">${icon(m.icon)}</span><div class="modName"><small>Module ${i + 1} · ${state}</small><b>${esc(m.title)}</b></div>
   <div class="modProgress"><small>${passed} / ${m.lessons.length} passed</small><div><i style="width:${(passed * 100) / m.lessons.length}%"></i></div></div>
   <small>${rounds} module ${rounds === 1 ? "attempt" : "attempts"}<br>${exitTotal(logs)} full-screen exits</small>${icon("chevron-down")}</summary>
@@ -215,8 +222,8 @@ function moduleReport(u, m, i, list) {
 function detail(u) {
   const logs = attempts(u);
   const metrics = [
-    ["Modules passed", u.module + " / " + outline.length, "layers"],
-    ["Segments passed", doneCount(u) + " / " + total(), "circle-check"],
+    ["Modules passed", u.module + " / " + u.structure.length, "layers"],
+    ["Segments passed", doneCount(u) + " / " + total(u), "circle-check"],
     ["Assignment attempts", logs.length, "grid-2x2"],
     ["Full-screen exits", exitTotal(logs), "monitor-off"],
   ];
@@ -231,7 +238,7 @@ function detail(u) {
  ${(u.restorations || []).map((r) => "<small>Blocked " + date(r.blocked) + " · Restored by ADMIN " + date(r.restored) + "</small>").join("")}
  <div class="metrics">${metrics.map(([label, value, ic], i) => `<div class="tone${i}">${icon(ic)}<b>${value}</b><small>${label}</small></div>`).join("")}</div></section>
  <h3>Module progress</h3><p>Expand a segment to review each attempt. Marks show correct answers out of questions answered. Active and interrupted attempts show partial marks.</p>
- ${outline.map((m, i) => moduleReport(u, m, i, logs)).join("")}</div>`;
+ ${u.structure.map((m, i) => moduleReport(u, m, i, logs)).join("")}</div>`;
 }
 function closeReport() {
   const id = selectedId;
@@ -241,11 +248,12 @@ function closeReport() {
 }
 
 function renderAdmin() {
+  if (tab === "Course editor") return loadEditor();
   const selected = learners.find((u) => u.id === selectedId);
   if (selected) return shell(detail(selected), tab, true);
   shell(
     `<div class="title"><div><small class="tag">Training management</small><h1>${tab === "Overview" ? "Overview" : tab === "Access" ? "Account access" : tab}</h1></div><a class="button" href="/api/trainees.xlsx" download>${icon("sheet")} Export all trainees (.xlsx)</a><span class="pill">${icon("calendar-days")}${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span></div>
- ${tab === "Overview" || tab === "Trainees" ? `<div class="row rosterTools">${btn("Add trainee", "traineeForm()", "user-plus")}${btn("Import Excel", "importTrainees()", "file-up", "light")}</div>` : ""} ${tab === "Overview" ? overview() : ""}
+ ${tab === "Overview" || tab === "Trainees" ? `<div class="row rosterTools">${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${btn("Import Excel", "importTrainees()", "file-up", "light")}</div>` : ""} ${tab === "Overview" ? overview() : ""}
  
  <section class="card roster"><div class="title"><h3>${tab === "Certificates" ? "Issued certificates" : "Trainee directory"}</h3><label class="search">${icon("search")}<input aria-label="Search trainees" placeholder="Search trainees" value="${esc(query)}" oninput="query=this.value;document.querySelector('#records').innerHTML=records();lucide.createIcons()"></label></div>
  <div id="records">${records()}</div></section>`,
