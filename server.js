@@ -170,7 +170,7 @@ function finish(u, result) {
 app.use("/api/course", express.json({ limit: "36mb" }));
 app.use("/api/trainees", express.json({ limit: "8mb" }));
 app.use(express.json({ limit: "8kb" }));
-app.use("/api", (req, res, next) => {
+app.use("/api", async (req, res, next) => {
   res.set("Cache-Control", "no-store");
   if (req.method === "POST" && !req.is("application/json"))
     return res.sendStatus(415);
@@ -181,12 +181,7 @@ app.use("/api", (req, res, next) => {
   if (path === "/login" && req.method === "POST") {
     const name = String(b.id).trim().toUpperCase();
     // Local demo adapter. Replace with the company's identity provider before hosting.
-    const allowed =
-      name === "ADMIN"
-        ? b.password === adminPassword
-        : manager.has(name)
-          ? manager.valid(name, b.password)
-          : demo.includes(name) && b.password === "demo";
+    const allowed = await manager.verify(name, b.password, adminPassword);
     if (!allowed) return fail("Check your employee ID and password.");
     if (read(name)?.blockedAt)
       return fail(
@@ -208,6 +203,20 @@ app.use("/api", (req, res, next) => {
     return res.json({ logout: true });
   }
   if (path === "/logout" && req.method === "POST") return logout();
+  if (path === "/password" && req.method === "POST") {
+    try {
+      await manager.changePassword(id, key, b.current, b.next, adminPassword);
+    } catch (e) {
+      return fail(e.message);
+    }
+    for (const [token, owner] of sessions) {
+      if (owner === id && token !== key) {
+        practice.delete(token);
+        sessions.delete(token);
+      }
+    }
+    return res.json({ ok: true });
+  }
   if (path.startsWith("/trainees/"))
     return id === "ADMIN"
       ? manager.handle(req, res)

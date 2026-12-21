@@ -120,7 +120,7 @@ function login() {
   <form onsubmit="signIn(event)"><label>Employee ID<span>${icon("badge")}<input name="id" placeholder="Enter your employee ID" autocomplete="username" required></span></label>
   <label>Password<span>${icon("lock-keyhole")}<input name="password" placeholder="Enter your password" type="password" autocomplete="current-password" required><button type="button" aria-label="Show or hide password" class="bare" onclick="const p=this.previousElementSibling;p.type=p.type==='text'?'password':'text'">${icon("eye")}</button></span></label>
   <button>Sign in ${icon("arrow-right")}</button></form>
-  <div class="demo"><b>Trainee demo</b><small>Use password <strong>demo</strong> with a trainee ID.</small>
+  <div class="demo"><b>Trainee demo</b><small>Default password is <strong>demo</strong> unless changed.</small>
   <div class="row">${["DEMO01", "DEMO02"].map((id) => '<button class="light" onclick="fill(this)">' + id + "</button>").join("")}</div><small>Admins sign in with ADMIN and their private password.</small></div>`);
 }
 function fill(el) {
@@ -202,7 +202,7 @@ function shell(content, section = "Training", isAdmin = false) {
       ];
   const name = isAdmin ? "Administrator" : user.name;
   paint(`<div class="workspace"><nav>${options.map(([name, ic]) => mini(name, ic, isAdmin ? "adminTab('" + name + "')" : name === "Training" ? "home()" : name === "Modules" ? "home('Modules')" : "certificate()", section === name)).join("")}<hr>${mini("Sign out", "log-out", "logout()")}</nav>
- <div class="workspaceBody"><header>${homeLogo(isAdmin)}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}<div class="identity">${avatar(name)}<div>${esc(name)}<small>${isAdmin ? "ADMIN" : user.id}</small></div></div></header>
+ <div class="workspaceBody"><header>${homeLogo(isAdmin)}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}${accountMenu(name, isAdmin)}</header>
  <div class="wrap">${content}</div></div></div>`);
 }
 function action() {
@@ -435,3 +435,92 @@ async function onExit() {
 }
 document.addEventListener("fullscreenchange", onExit);
 init();
+function accountMenu(name, isAdmin) {
+  const id = isAdmin ? "ADMIN" : user.id;
+  return `<div class="account">
+ <button type="button" class="identity" aria-label="Account options for ${esc(name)}" aria-expanded="false" aria-controls="accountOptions" onclick="toggleAccount(this)">
+ ${avatar(name)}<div>${esc(name)}<small>${esc(id)}</small></div>${icon("chevron-down")}</button>
+ <div id="accountOptions" hidden>
+ <button type="button" onclick="closeAccount();showProfile(${isAdmin})">${icon("user-round")}My profile</button>
+ <button type="button" onclick="closeAccount();changePassword()">${icon("key-round")}Change password</button>
+ <button type="button" onclick="closeAccount();logout()">${icon("log-out")}Logout</button>
+ </div></div>`;
+}
+function toggleAccount(button) {
+  const list = document.getElementById("accountOptions");
+  list.hidden = !list.hidden;
+  button.setAttribute("aria-expanded", String(!list.hidden));
+}
+function closeAccount(focus = true) {
+  const button = document.querySelector(
+    '.account .identity[aria-expanded="true"]',
+  );
+  if (!button) return;
+  toggleAccount(button);
+  if (focus) button.focus();
+}
+for (const type of ["click", "focusin"])
+  document.addEventListener(type, (e) => {
+    if (!e.target.closest(".account")) closeAccount(false);
+  });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeAccount();
+});
+function showProfile(isAdmin) {
+  const name = isAdmin ? "Administrator" : user.name;
+  const fields = isAdmin
+    ? [
+        ["Account ID", "ADMIN"],
+        ["Access", "Administrator"],
+      ]
+    : [
+        ["Employee ID", user.id],
+        ["Role", user.role],
+        ["Experience", user.years + (user.years === 1 ? " year" : " years")],
+        [
+          "Training",
+          user.completed
+            ? "Completed"
+            : Date.now() > user.deadline
+              ? "Deadline passed"
+              : "In progress",
+        ],
+        [
+          user.completed ? "Completed on" : "Due by",
+          new Date(user.completed || user.deadline).toLocaleString("en-IN", {
+            dateStyle: "medium",
+            timeStyle: "short",
+          }),
+        ],
+      ];
+  managementDialog(
+    "My profile",
+    `<div class="accountName row">${avatar(name)}<strong>${esc(name)}</strong></div>
+ <dl class="accountFields">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`,
+  );
+}
+function changePassword() {
+  const fields = [
+    ["current", "Current password"],
+    ["next", "New password"],
+    ["confirm", "Confirm new password"],
+  ];
+  const dialog = managementDialog(
+    "Change password",
+    `<p>Use 8 to 128 characters. Other sessions will be signed out.</p>
+ <form>${fields.map(([field, label]) => `<label>${label}<span>${icon("lock-keyhole")}<input type="password" name="${field}" autocomplete="${field === "current" ? "current-password" : "new-password"}" ${field === "current" ? "" : 'minlength="8" maxlength="128"'} required></span></label>`).join("")}
+ <button type="submit">Save password</button></form>`,
+  );
+  const form = dialog.querySelector("form");
+  form.elements.current.focus();
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const { current, next, confirm } = Object.fromEntries(new FormData(form));
+    manage(async () => {
+      if (next !== confirm) throw Error("New passwords don’t match.");
+      await api("password", { current, next });
+      dialog.close();
+      toast("Password changed. Other sessions have been signed out.");
+    });
+  };
+}

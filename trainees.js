@@ -1,4 +1,6 @@
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+const derive = promisify(scrypt);
 import ExcelJS from "exceljs";
 
 const headers = ["Employee ID", "Name", "Role", "Years of experience"];
@@ -101,9 +103,41 @@ export function traineeManager({
   const credentials = db.prepare(
     "INSERT OR REPLACE INTO trainee_login VALUES (?,?)",
   );
-  const check = db.prepare(
-    "SELECT 1 FROM trainee_login WHERE id=? AND digest=?",
-  );
+  const lookup = db.prepare("SELECT digest FROM trainee_login WHERE id=?");
+  const digestFor = (id) => lookup.get(id)?.digest;
+  async function verify(id, password, adminPassword) {
+    if (typeof password !== "string" || !password) return false;
+    const digest = digestFor(id);
+    if (!digest)
+      return id === "ADMIN"
+        ? password === adminPassword
+        : demo.includes(id) && password === "demo";
+    // Existing random, system-issued credentials retain their original format.
+    if (!digest.startsWith("scrypt:")) return digest === hash(password);
+    const [, salt, stored] = digest.split(":");
+    const key = await derive(password, salt, 64);
+    return (
+      digestFor(id) === digest &&
+      timingSafeEqual(key, Buffer.from(stored, "hex"))
+    );
+  }
+  async function changePassword(id, session, current, next, adminPassword) {
+    if (typeof next !== "string" || next.trim().length < 8 || next.length > 128)
+      throw Error("Use 8 to 128 characters for your new password.");
+    const original = digestFor(id);
+    if (!(await verify(id, current, adminPassword)))
+      throw Error("Current password is incorrect.");
+    if (current === next) throw Error("Choose a different password.");
+    const salt = randomBytes(16).toString("hex");
+    const key = await derive(next, salt, 64);
+    if (
+      sessions.get(session) !== id ||
+      digestFor(id) !== original ||
+      read(id)?.blockedAt
+    )
+      throw Error("Account changed. Sign in again.");
+    credentials.run(id, "scrypt:" + salt + ":" + key.toString("hex"));
+  }
   const invalidate = (id) => {
     for (const [key, owner] of sessions) if (owner === id) sessions.delete(key);
   };
@@ -234,8 +268,7 @@ export function traineeManager({
   }
   return {
     handle,
-    valid: (id, password) =>
-      typeof password === "string" && !!check.get(id, hash(password)),
-    has: (id) => !!db.prepare("SELECT 1 FROM trainee_login WHERE id=?").get(id),
+    verify,
+    changePassword,
   };
 }

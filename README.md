@@ -4,8 +4,8 @@ Use Node.js 24. Run `npm ci`, then `npm start` in this directory and visit http:
 
 ## Local accounts
 
-- DEMO01 and DEMO02 use the password `demo`.
-- ADMIN uses ADMIN_PASSWORD if set. Otherwise the first start generates a private password in admin-password.txt beside server.js. This file and SQLite records are excluded from Git and from the public directory. The local demo is for use on a trusted computer.
+- DEMO01 and DEMO02 initially use the password `demo`.
+- ADMIN initially uses ADMIN_PASSWORD if set. Otherwise the first start generates a private password in admin-password.txt beside server.js. This file and SQLite records are excluded from Git and from the public directory. The local demo is for use on a trusted computer.
 - The admin dashboard has Overview, Trainees, Account access and Certificates views. Click a trainee to see answers, attempts and events. Use Account access → Unblock to clear a restriction. Refresh to retrieve new activity.
 - Sessions end on restart. Training progress, warnings and blocks persist in SQLite.
 
@@ -33,7 +33,7 @@ In Overview or Trainees, use Add trainee or Import Excel. The import dialog incl
 
 IDs use uppercase letters, digits, periods, underscores, @ or hyphens and start with a letter or digit. Enter 0 to 80 years, including fractional years. Roles outside the sample list use generic scenarios.
 
-After creation save the generated passwords from the one-time display. Each password works until an administrator resets it. Passwords are excluded from reports. The seven-day deadline starts when the trainee chooses Begin training.
+After creation save the generated passwords from the one-time display. Each password works until the trainee changes it or an administrator resets it. Passwords are excluded from reports. The seven-day deadline starts when the trainee chooses Begin training.
 
 Open a trainee report to edit the profile, reset their password or remove the account. Editing preserves past attempts and signs out active sessions. Removing permanently deletes the account, its training history and certificate record after confirmation.
 ## Course editor
@@ -69,3 +69,7 @@ The five default roles have tailored work examples. Other roles use their title 
 ### Certificate preview
 
 In Certificates, select Preview beside a completed trainee or use Preview certificate in the trainee report. Choose a thumbnail to see that trainee’s PDF. Close to discard changes or select Save template to update future downloads for that certificate. Previously downloaded copies stay unchanged. Download saved PDF always uses the saved template.
+
+### Account menu
+
+Select the top-right avatar to view your profile, change your password or log out. Changing a password requires the current password and a new one of 8–128 characters. Other sessions for that account are signed out. Changes are stored as salted scrypt hashes in SQLite and persist across restarts. For ADMIN the saved password takes precedence over the initial environment variable or password file. The file is never updated with the new password.

@@ -1709,3 +1709,88 @@ article {
     grid-template-columns: 1fr 1fr;
   }
 }
+.account {
+  position: relative;
+  z-index: 4;
+  min-width: 0;
+}
+.account .identity {
+  background: transparent;
+  padding: 6px 0;
+  text-align: left;
+  max-width: 100%;
+}
+.identity > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 25vw;
+}
+.identity > svg {
+  color: var(--muted);
+  width: 16px;
+  transition: transform 0.18s;
+}
+.identity[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+#accountOptions {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  padding: 7px;
+  width: 226px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #1c2235;
+  box-shadow: 0 16px 48px #04071480;
+}
+#accountOptions button {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 13px;
+  border-radius: 10px;
+  background: transparent;
+  color: #eef1ff;
+  font-weight: 650;
+}
+#accountOptions button:last-child {
+  color: #ff99aa;
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+#accountOptions button:hover,
+#accountOptions button:focus-visible {
+  background: #90a8ff18;
+  transform: none;
+}
+.accountName {
+  padding: 12px 0 20px;
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+.accountName strong:last-child {
+  min-width: 0;
+  flex: 1;
+}
+.accountFields {
+  margin: 0;
+}
+.accountFields div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.accountFields dt {
+  flex: none;
+  color: var(--muted);
+}
+.accountFields dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
