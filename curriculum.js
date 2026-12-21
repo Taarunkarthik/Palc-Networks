@@ -309,7 +309,7 @@ export function curriculum(db) {
       if (!ids.has(id))
         db.prepare("DELETE FROM course_files WHERE id=?").run(id);
   }
-  async function handle(req, res) {
+  async function handle(req, res, startPractice) {
     if (req.method === "GET" && req.path === "/course/template")
       return res.attachment("PalC-questions.xlsx").send(await template());
     if (req.method === "GET" && req.path === "/course")
@@ -332,6 +332,9 @@ export function curriculum(db) {
         l = m?.lessons.find((x) => x.id === b.lesson);
       let upload;
       switch (b.action) {
+        case "practice":
+          requireValue(l, "Select a segment to preview.");
+          return startPractice(l, modules.indexOf(m), m.lessons.indexOf(l));
         case "questions":
         case "addQuestion":
         case "editQuestion":

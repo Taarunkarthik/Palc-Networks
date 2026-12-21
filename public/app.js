@@ -106,6 +106,7 @@ function welcome(form) {
   );
 }
 function login() {
+  preview = null;
   quiz = false;
   welcome(`<h1>Welcome back</h1><p>Sign in to continue your training.</p>
   <form onsubmit="signIn(event)"><label>Employee ID<span>${icon("badge")}<input name="id" placeholder="Enter your employee ID" autocomplete="username" required></span></label>
@@ -176,6 +177,7 @@ const mini = (label, ic, fn, active = false) =>
 const ring = (percent, caption) =>
   `<div class="meter"><svg viewBox="0 0 120 120"><defs><linearGradient id="spectrum"><stop stop-color="#617aff"/><stop offset=".55" stop-color="#48edca"/><stop offset="1" stop-color="#ffbc66"/></linearGradient></defs><circle cx="60" cy="60" r="51" pathLength="100"/><circle class="arc" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="${percent * 0.8} 100"/></svg><div><b>${percent}%</b><small>${caption}</small></div></div>`;
 function shell(content, section = "Training", isAdmin = false) {
+  if (preview && !isAdmin) return previewShell(content);
   const options = isAdmin
     ? [
         ["Overview", "layout-dashboard"],
@@ -225,6 +227,7 @@ async function submitCourse() {
   certificate();
 }
 function home(section = "Training") {
+  if (preview) return previewLesson(user.segment);
   const u = user;
   shell(
     `<div class="title"><div><small class="tag">Employee onboarding</small><h1>${section === "Modules" ? "Training modules" : "Welcome, " + esc(u.name.split(" ")[0])}</h1></div><span class="pill">${icon("calendar-days")} ${u.completed ? "Submitted " + date(u.completed) : "Due " + date(u.deadline)}</span></div>
@@ -258,14 +261,14 @@ function lesson() {
   if (user.active) return rules();
   const m = outline[user.module],
     l = current();
-  shell(`<div class="crumb">${btn("My training", "home()", "arrow-left", "bare")} / ${esc(m.title)}</div>
+  shell(`<div class="crumb">${preview ? btn("Back to editor", "endPreview()", "arrow-left", "bare") : btn("My training", "home()", "arrow-left", "bare")} / ${esc(m.title)}</div>
  <div class="lessonLayout"><section><small class="tag">Segment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h1>${esc(l.name)}</h1>
  ${(l.files || []).map(resource).join("")}<div ${l.topics.length ? "" : "hidden"} class="card player" ${art(user.module)}><div id="slide"></div><div id="controls"></div></div>
  <div class="card notes"><div class="title" ${l.topics.length ? "" : "hidden"}><h3>Lesson notes</h3>${btn("Listen", "listen()", "headphones", "light")}</div>
  ${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>").join("")}
  ${user.module === 0 ? '<a href="https://palcnetworks.com/" target="_blank" rel="noopener">Explore PalC Networks ↗</a>' : ""}
  ${btn("Go to assignment", "rules()")}</div></section>
- <aside class="card steps"><small class="tag">Module 0${user.module + 1}</small><h3>${esc(m.title)}</h3>${m.lessons.map((s, i) => `<div class="step ${i === user.segment ? "live" : ""}">${icon(i < user.segment ? "circle-check" : i === user.segment ? "circle-play" : "lock-keyhole")}<div>${esc(s.name)}<small>Assignment ${i + 1} · ${i < user.segment ? "Passed" : i === user.segment ? "Current" : "Locked"}</small></div></div>`).join("")}</aside></div>`);
+ <aside class="card steps"><small class="tag">Module 0${user.module + 1}</small><h3>${esc(m.title)}</h3>${preview ? previewSteps(m) : m.lessons.map((s, i) => `<div class="step ${i === user.segment ? "live" : ""}">${icon(i < user.segment ? "circle-check" : i === user.segment ? "circle-play" : "lock-keyhole")}<div>${esc(s.name)}<small>Assignment ${i + 1} · ${i < user.segment ? "Passed" : i === user.segment ? "Current" : "Locked"}</small></div></div>`).join("")}</aside></div>`);
   slide = 0;
   if (l.topics.length) playSlides();
 }
@@ -324,6 +327,7 @@ function listen() {
   speechSynthesis.speak(speech);
 }
 function rules() {
+  if (preview) return previewRules();
   shell(`<article class="card result">${icon("grid-2x2")}<small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h2>${esc(current().name)}</h2>
  <p>Pick any of the 16 tiles. Each answer is final. The puzzle closes when you pass or use all the tiles. If you fail, you’ll repeat the module.</p>
  <div class="warning">${icon("shield-alert")}${user.warningAt ? "You’ve used your warning. Leaving full screen again will block your account." : "Your first full-screen exit gives you one warning for the entire course. A second exit blocks your account."} Only an administrator can restore access.</div>
@@ -335,7 +339,7 @@ async function begin() {
     return toast("Use a browser that supports full-screen assessments.");
   try {
     await document.documentElement.requestFullscreen();
-    await api("start", {});
+    if (!preview) await api("start", {});
     quiz = true;
     opened = null;
     if (document.fullscreenElement) grid();
@@ -347,24 +351,29 @@ async function begin() {
 }
 function grid() {
   if (!quiz || !document.fullscreenElement) return;
-  paint(`<div class="exam"><div class="eyebrow">Segment puzzle</div><h2>${esc(current().name)}</h2><p>Choose any available tile.</p>
+  paint(`<div class="exam">${preview ? practiceStop() : ""}<div class="eyebrow">Segment puzzle</div><h2>${esc(current().name)}</h2><p>Choose any available tile.</p>
   <div class="grid">${user.active.tiles.map((t, i) => "<button " + (!t ? "disabled" : "") + ' onclick="flip(' + i + ')">' + (t ? String(i + 1).padStart(2, "0") : icon("check")) + "</button>").join("")}</div></div>`);
 }
 function flip(i) {
   opened = i;
   const t = user.active.tiles[i];
   paint(
-    `<article class="question"><div class="eyebrow">Tile ${i + 1}</div><h3>${esc(t.question)}</h3>${t.options.map((s, k) => '<button class="option" onclick="answer(' + k + ')">' + String.fromCharCode(65 + k) + ". &nbsp; " + esc(s) + "</button>").join("")}${btn("Choose another tile", "grid()", "grid-2x2", "bare")}</article>`,
+    `<article class="question">${preview ? practiceStop() : ""}<div class="eyebrow">Tile ${i + 1}</div><h3>${esc(t.question)}</h3>${t.options.map((s, k) => '<button class="option" onclick="answer(' + k + ')">' + String.fromCharCode(65 + k) + ". &nbsp; " + esc(s) + "</button>").join("")}${btn("Choose another tile", "grid()", "grid-2x2", "bare")}</article>`,
   );
 }
 async function answer(k) {
   if (busy || !quiz || !document.fullscreenElement) return;
   busy = true;
   try {
-    const { result } = await api("answer", { tile: opened, answer: k });
+    const response = preview
+      ? await api("practice", { token: preview.token, tile: opened, answer: k })
+      : await api("answer", { tile: opened, answer: k });
+    const { result } = response;
+    if (preview) user.active = response.active;
     if (result) {
       quiz = false;
       if (document.fullscreenElement) await document.exitFullscreen();
+      if (preview) return previewResult(response.review, result);
       shell(
         '<article class="card result">' +
           icon(result === "passed" ? "circle-check" : "rotate-ccw") +
@@ -399,6 +408,7 @@ async function onExit() {
   }
   // Disarm until a successful re-entry. Browsers can queue multiple change events.
   quiz = false;
+  if (preview) return previewExit();
   const r = await api("exit", {});
   if (r.logout) {
     login();

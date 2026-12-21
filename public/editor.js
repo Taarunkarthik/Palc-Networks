@@ -60,18 +60,18 @@ function drawEditor() {
  ${btn("Add module", "moduleForm(false)", "plus", "light")}</section>
  <section class="editBody">${
    m
-     ? `<section class="card"><div class="title"><h3>${esc(m.title)}</h3><div class="row">${mini("Edit module", "pencil", "moduleForm(true)")}${mini("Remove module", "trash-2", "confirmCourse('removeModule')")}</div></div>
+     ? `<section class="card"><div class="title"><h3>${esc(m.title)}</h3><div class="row">${btn("Preview module", "openPreview(0)", "eye", "light")}${mini("Edit module", "pencil", "moduleForm(true)")}${mini("Remove module", "trash-2", "confirmCourse('removeModule')")}</div></div>
  <div class="chips">${m.lessons.map((s, j) => `<button class="${j === lessonIndex ? "" : "light"}" onclick="selectCourse(${moduleIndex},${j})">${j + 1}. ${esc(s.name)}${!s.count || (!s.topics.length && !s.files.length) ? icon("circle-alert") : ""}</button>`).join("")}${btn("Add segment", "lessonForm(false)", "plus", "light")}</div></section>
  ${
    l
-     ? `<section class="card"><small class="tag">Segment ${lessonIndex + 1}</small><div class="title"><h3>${esc(l.name)}</h3><div class="row">${btn("Edit segment", "lessonForm(true)", "pencil", "light")}${mini("Remove segment", "trash-2", "confirmCourse('removeLesson')")}</div></div>
+     ? `<section class="card"><small class="tag">Segment ${lessonIndex + 1}</small><div class="title"><h3>${esc(l.name)}</h3><div class="row">${btn("Preview segment", "openPreview(lessonIndex)", "eye", "light")}${btn("Edit segment", "lessonForm(true)", "pencil", "light")}${mini("Remove segment", "trash-2", "confirmCourse('removeLesson')")}</div></div>
  <h4>Training material</h4>
  <details><summary>${l.topics.length} slides and lesson notes</summary>${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>").join("") || "<p>Use Edit segment to add slides.</p>"}</details>
  ${l.files.map((f, k) => `<div class="title fileRow"><a href="/api/material?id=${f.id}" target="_blank" rel="noopener">${icon("file-text")}${esc(f.name)}</a>${mini("Remove file", "trash-2", "confirmCourse('removeFile'," + k + ")")}</div>`).join("")}
  ${btn("Upload material", "uploadDialog(false)", "upload", "light")}
  <hr><h4>Assignment questions</h4>
  <p>${l.count} questions · ${l.count < 16 ? 16 - l.count + " more needed to publish" : l.custom ? "Custom bank" : "Sample bank"}</p>
- <div class="row rosterTools">${btn("Manage questions", "questionList()", "list-checks")}${btn("Add question", "questionForm()", "plus", "light")}${btn("Upload questions", "uploadDialog(true)", "file-up", "light")}<a href="/api/course/template" download>${icon("sheet")} Excel template</a></div>
+ <div class="row rosterTools">${btn("Try puzzle", "openPreview(lessonIndex,true)", "grid-2x2", "light")}${btn("Manage questions", "questionList()", "list-checks")}${btn("Add question", "questionForm()", "plus", "light")}${btn("Upload questions", "uploadDialog(true)", "file-up", "light")}<a href="/api/course/template" download>${icon("sheet")} Excel template</a></div>
  <small>Each puzzle draws 16 matching questions. Include at least 32 per trainee for one full retake.</small>
  </section>`
      : '<section class="card"><p>Add the first segment to start building this module.</p></section>'
@@ -357,4 +357,144 @@ function questionForm(q = null, after = null, cancel = null) {
       if (after) await after();
     });
   };
+}
+
+// Keep the published outline and the editor selection intact while rendering the draft.
+let preview = null;
+function openPreview(index, puzzle = false) {
+  const m = currentModule();
+  if (!m.lessons.length) return toast("Add a segment to preview this module.");
+  preview = {
+    published: outline,
+    previous: user,
+    role: roles[0],
+    years: 0,
+    token: null,
+  };
+  outline = catalog.editor;
+  user = { module: moduleIndex, segment: index };
+  if (puzzle) previewRules();
+  else previewLesson(index);
+}
+function previewShell(content) {
+  paint(
+    `<div class="wrap practiceWrap"><header>${brand}<span class="pill">${icon("eye")} ${catalog.dirty ? "Draft" : "Course"} preview</span><span class="spacer"></span>${btn("Exit preview", "endPreview()", "x", "light")}</header>${content}</div>`,
+  );
+}
+function previewSteps(m) {
+  return m.lessons
+    .map(
+      (s, i) =>
+        `<button class="step ${i === user.segment ? "live" : ""}" onclick="previewLesson(${i})">${icon(i === user.segment ? "circle-play" : "book-open")}<div>${esc(s.name)}<small>Segment ${i + 1}</small></div></button>`,
+    )
+    .join("");
+}
+function previewLesson(i) {
+  user.segment = i;
+  user.active = null;
+  const l = current();
+  if (!l.files.length && !l.topics.length)
+    return previewShell(
+      `<article><h2>${esc(l.name)}</h2><p>This draft segment has no slides or files yet.</p>${previewSteps(outline[user.module])}${btn("Try puzzle", "rules()")}</article>`,
+    );
+  lesson();
+}
+function previewRules() {
+  const l = current();
+  const choices = [...new Set([...roles, ...learners.map((u) => u.role)])];
+  previewShell(`<article class="card result"><small class="tag">Practice assignment · ${l.count} questions in bank</small>
+ <h2>${esc(l.name)}</h2><p>Choose a trainee profile to try the 16-tile assignment. Practice scores and full-screen exits won’t affect any accounts.</p>
+ <form id="profileTest"><label>Role<span><input name="role" required maxlength="60" list="testRoles" value="${esc(preview.role)}"></span></label>
+ <datalist id="testRoles">${choices.map((r) => '<option value="' + esc(r) + '"></option>').join("")}</datalist>
+ <label>Years of experience<span><input name="years" type="number" min="0" max="80" step="any" required value="${preview.years}"></span></label>
+ <button>Start practice puzzle ${icon("maximize")}</button></form>
+ ${btn("Back to segment", "previewLesson(user.segment)", "arrow-left", "bare")}</article>`);
+  document.querySelector("#profileTest").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const ctx = preview;
+    ctx.role = f.elements.role.value.trim();
+    ctx.years = Number(f.elements.years.value);
+    const start = f.querySelector("button");
+    start.disabled = true;
+    try {
+      if (!document.fullscreenEnabled)
+        throw Error("Use a browser that supports full-screen assignments.");
+      await document.documentElement.requestFullscreen();
+      const r = await requestCourse("practice", {
+        module: outline[user.module].id,
+        lesson: current().id,
+        role: ctx.role,
+        years: ctx.years,
+      });
+      if (ctx !== preview) return;
+      ctx.token = r.token;
+      ctx.warned = false;
+      ctx.exits = [];
+      user.active = r.active;
+      quiz = true;
+      opened = null;
+      if (document.fullscreenElement) grid();
+      else onExit();
+    } catch (e) {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      toast(e.message);
+    } finally {
+      start.disabled = false;
+    }
+  };
+}
+function practiceStop() {
+  return (
+    '<div class="practiceStop">' +
+    btn("End practice", "cancelPractice()", "x", "light") +
+    "</div>"
+  );
+}
+async function clearPractice() {
+  quiz = false;
+  const token = preview.token;
+  preview.token = null;
+  user.active = null;
+  if (document.fullscreenElement) await document.exitFullscreen();
+  if (token) await api("practice", { token, stop: true }).catch(() => {});
+}
+async function cancelPractice() {
+  if (busy) return;
+  await clearPractice();
+  if (preview) previewRules();
+}
+async function endPreview() {
+  if (!preview || busy) return;
+  const context = preview;
+  await clearPractice();
+  if (!preview) return;
+  outline = context.published;
+  user = context.previous;
+  preview = null;
+  drawEditor();
+}
+async function previewExit() {
+  if (preview.warned) {
+    await clearPractice();
+    return previewShell(
+      `<article class="card result"><h2>Practice ended</h2><p>A trainee’s account would be blocked after the second exit. Your admin account is unaffected.</p>${btn("Try again", "previewRules()")}</article>`,
+    );
+  }
+  preview.warned = true;
+  preview.exits.push(Date.now());
+  previewShell(
+    `<article class="card result"><h2>You exited full-screen mode.</h2><p>Another exit will end this practice attempt. A trainee would be blocked.</p>${btn("Return to full screen", "begin()", "maximize")}${btn("End practice", "cancelPractice()", "x", "bare")}</article>`,
+  );
+}
+function previewResult(a, result) {
+  preview.token = null;
+  user.active = null;
+  const m = outline[user.module],
+    next = user.segment + 1;
+  previewShell(`<article class="card result"><small class="tag">Practice result · ${esc(current().name)}</small>
+ <h2>${result === "passed" ? "You passed this assignment!" : "A trainee would repeat this module."}</h2>
+ <p>${esc(preview.role)} · ${preview.years} years of experience</p>
+ <div class="row rosterTools">${btn("Try again", "previewRules()", "rotate-ccw", "light")}${next < m.lessons.length ? btn("Next segment", "previewLesson(" + next + ")") : btn("Back to editor", "endPreview()")}${btn("Review lesson", "previewLesson(user.segment)", "book-open", "bare")}</div>
+ ${attemptLog({ ...a, result, exits: preview.exits }, 0)}</article>`);
 }

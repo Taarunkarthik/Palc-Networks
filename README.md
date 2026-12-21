@@ -50,3 +50,8 @@ Sign in as ADMIN and select Course editor. Add or rename a module, then select a
 Select a segment in Course editor and choose Manage questions to search the bank, expand answers, edit or remove a question. Add question works even in an empty segment. Each question has four choices, a correct answer and optional role and experience limits. Changes save to the draft. Publish course when ready.
 
 Editing a sample bank turns its 32 base questions into a custom bank. The automatic reverse exercises apply only to untouched sample banks. Excel uploads still replace the entire selected bank. Include enough matching questions for all intended attempts.
+### Preview before publishing
+
+In Course editor, select Preview module to open its first lesson and use the segment list to jump between lessons. Preview segment opens the selected lesson directly. Try puzzle opens the practice profile form. Choose the role and experience level before starting the full-screen puzzle. It uses the selected draft, the same question filtering and grading as live assignments, and displays the answers for review afterwards.
+
+Practice uses one temporary attempt per admin session. Each new practice run draws a fresh selection without retaining earlier runs. The second full-screen exit ends practice only. No learner record, restriction, certificate, or publication is created.

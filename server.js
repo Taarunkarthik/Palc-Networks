@@ -36,6 +36,8 @@ const all = () =>
     .all()
     .map((row) => adminRecord(JSON.parse(row.data)));
 const sessions = new Map();
+// One temporary practice attempt per admin session. Never write it to learners.
+const practice = new Map();
 const week = 7 * 24 * 3600000;
 const demo = ["DEMO01", "DEMO02", "ADMIN"];
 const manager = traineeManager({ db, read, save, all, sessions, demo });
@@ -58,8 +60,10 @@ function view(u) {
     },
   };
 }
-function newAttempt(u) {
-  const segment = course.forUser(u).modules[u.module].lessons[u.segment];
+function newAttempt(
+  u,
+  segment = course.forUser(u).modules[u.module].lessons[u.segment],
+) {
   const lesson = segment.source
     ? original[segment.source[0]].lessons[segment.source[1]]
     : null;
@@ -190,6 +194,7 @@ app.use("/api", (req, res, next) => {
         403,
       );
     const token = randomUUID();
+    practice.delete(key);
     sessions.delete(key);
     sessions.set(token, name);
     res.cookie("session", token, { httpOnly: true, sameSite: "strict" });
@@ -197,6 +202,7 @@ app.use("/api", (req, res, next) => {
   }
   if (!id) return fail("Please sign in.", 401);
   function logout() {
+    practice.delete(key);
     sessions.delete(key);
     res.clearCookie("session");
     return res.json({ logout: true });
@@ -207,9 +213,57 @@ app.use("/api", (req, res, next) => {
       ? manager.handle(req, res)
       : fail("Administrator access required.", 403);
   if (id === "ADMIN") {
+    if (path === "/practice" && req.method === "POST") {
+      const attempt = practice.get(key);
+      if (!attempt || attempt.token !== b.token)
+        return fail("Preview expired. Reopen the puzzle.");
+      if (b.stop) {
+        practice.delete(key);
+        return res.json({ ok: true });
+      }
+      const result = grade(attempt.active, b);
+      if (result === false)
+        return fail("Select an unanswered tile and one option.");
+      if (result) practice.delete(key);
+      return res.json({
+        active: view(attempt).active,
+        result,
+        review: result ? attempt.active : null,
+      });
+    }
     if (path === "/material") return course.file(req, res);
     if (path === "/course" || path === "/course/template")
-      return course.handle(req, res);
+      return course.handle(req, res, (segment, module, index) => {
+        if (
+          typeof b.role !== "string" ||
+          !b.role.trim() ||
+          !Number.isFinite(b.years) ||
+          b.years < 0 ||
+          b.years > 80
+        )
+          return fail("Choose a role and experience between 0 and 80 years.");
+        if (!segment.source && !segment.bank)
+          return fail(
+            "Add questions to this segment before trying the puzzle.",
+          );
+        const active = newAttempt(
+          {
+            module,
+            segment: index,
+            role: b.role.trim(),
+            years: b.years,
+            history: [],
+          },
+          segment,
+        );
+        if (!active)
+          return fail(
+            "Fewer than 16 questions match this profile. Change the profile or add questions.",
+          );
+        const token = randomUUID();
+        practice.set(key, { token, active });
+        return res.json({ token, active: view({ active }).active });
+      });
     if (req.method === "GET" && path === "/performance.pdf") {
       const trainee = typeof req.query.id === "string" && read(req.query.id);
       if (!trainee) return fail("Unknown trainee.", 404);
@@ -345,33 +399,39 @@ app.use("/api", (req, res, next) => {
     return state();
   }
   if (path === "/answer") {
-    const t = a.tiles[b.tile];
-    if (
-      !Number.isInteger(b.tile) ||
-      !t ||
-      t.answer != null ||
-      !Number.isInteger(b.answer) ||
-      b.answer < 0 ||
-      b.answer > 3
-    )
+    const result = grade(a, b);
+    if (result === false)
       return fail("Select an unanswered tile and one option.");
-    t.answer = b.answer;
-    t.order = ++a.count;
-    if (t.correct === t.answer) {
-      a.streak++;
-      a.correct++;
-    } else a.streak = 0;
-    a.best = Math.max(a.best, a.streak);
-    let result;
-    if (a.streak === 8 || a.count === 16) {
-      result = a.streak === 8 || a.correct >= 12 ? "passed" : "retry";
-      finish(u, result);
-    }
+    if (result) finish(u, result);
     save(u);
     return res.json({ user: view(u), result });
   }
   return fail("Unknown action.");
 });
+function grade(a, b) {
+  const t = a.tiles[b.tile];
+  if (
+    !Number.isInteger(b.tile) ||
+    !t ||
+    t.answer != null ||
+    !Number.isInteger(b.answer) ||
+    b.answer < 0 ||
+    b.answer > 3
+  )
+    return false;
+  t.answer = b.answer;
+  t.order = ++a.count;
+  if (t.correct === t.answer) {
+    a.streak++;
+    a.correct++;
+  } else a.streak = 0;
+  a.best = Math.max(a.best, a.streak);
+  let result;
+  if (a.streak === 8 || a.count === 16) {
+    result = a.streak === 8 || a.correct >= 12 ? "passed" : "retry";
+  }
+  return result;
+}
 app.use("/icons", express.static("node_modules/lucide/dist/umd"));
 app.use(
   "/fonts",

@@ -1535,3 +1535,45 @@ article {
     max-height: 40vh;
   }
 }
+.practiceWrap {
+  padding: 0 3vw 44px;
+}
+.practiceWrap .step {
+  background: transparent;
+  justify-content: flex-start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.practiceWrap .step.live,
+.practiceWrap .step:hover {
+  background: #425aff20;
+}
+.practiceStop {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+.practiceStop button {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.exam:has(.practiceStop) .grid {
+  width: min(89vw, 58vh, 550px);
+}
+.editBody .title .row {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .practiceWrap header > .pill {
+    display: flex;
+  }
+  .practiceWrap header .brand {
+    display: none;
+  }
+  .practiceWrap header button {
+    padding: 8px;
+  }
+  .practiceWrap .result {
+    margin-top: 12px;
+  }
+}
