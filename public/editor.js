@@ -104,6 +104,8 @@ async function commitCourse(action, data = {}) {
   if (action === "publish") {
     const updated = await api("state");
     learners = updated.learners;
+    // A slow refresh must not replace the page the administrator just opened.
+    if (tab !== "Course editor" || catalog !== response || preview) return;
   }
   drawEditor();
   toast(

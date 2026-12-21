@@ -56,6 +56,32 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
   await click("Compare versions");
   await p.getByText("No changes between these versions.").waitFor();
   await p.keyboard.press("Escape");
+  await click("Edit module");
+  await p.fill("input[name=title]", "Welcome to PalC Networks");
+  await click("Save module");
+  await click("Publish course");
+  // Hold the post-publish response until the user has left the editor.
+  const refresh = Promise.withResolvers();
+  await p.route(
+    "**/api/state",
+    async (route) => {
+      const response = await route.fetch();
+      await refresh.promise;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  const pending = p.waitForRequest("**/api/state");
+  await click("Publish");
+  await pending;
+  await p.locator(".railLink[aria-label=Trainees]").click();
+  const finished = p.waitForResponse("**/api/state");
+  refresh.resolve();
+  await finished;
+  await p
+    .getByText("Course published", { exact: true })
+    .waitFor({ state: "hidden" });
+  await p.waitForSelector("#records [data-trainee=SAMPLE02]");
   await post("logout", {});
   await post("login", { id: "DEMO02", password: "demo" });
   await post("enroll", { name: "Test Learner", years: 2, role: "Sales" });
