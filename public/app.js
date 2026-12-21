@@ -19,6 +19,13 @@ const esc = (s) =>
 const icon = (n) => '<i data-lucide="' + n + '"></i>';
 const brand =
   '<img class="brand" src="/palc-logo-white.svg" alt="PalC Networks">';
+function homeLogo(isAdmin) {
+  const label = isAdmin ? "Admin overview" : "Training home";
+  const action = isAdmin
+    ? "preview ? endPreview(true) : adminTab('Overview')"
+    : "home()";
+  return `<button type="button" class="homeLogo" aria-label="PalC Networks — ${label}" title="${label}" onclick="${action}">${brand}</button>`;
+}
 const btn = (label, fn, ic = "arrow-right", cls = "") =>
   '<button type="button" class="' +
   cls +
@@ -195,7 +202,7 @@ function shell(content, section = "Training", isAdmin = false) {
       ];
   const name = isAdmin ? "Administrator" : user.name;
   paint(`<div class="workspace"><nav>${options.map(([name, ic]) => mini(name, ic, isAdmin ? "adminTab('" + name + "')" : name === "Training" ? "home()" : name === "Modules" ? "home('Modules')" : "certificate()", section === name)).join("")}<hr>${mini("Sign out", "log-out", "logout()")}</nav>
- <div class="workspaceBody"><header>${brand}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}<div class="identity">${avatar(name)}<div>${esc(name)}<small>${isAdmin ? "ADMIN" : user.id}</small></div></div></header>
+ <div class="workspaceBody"><header>${homeLogo(isAdmin)}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}<div class="identity">${avatar(name)}<div>${esc(name)}<small>${isAdmin ? "ADMIN" : user.id}</small></div></div></header>
  <div class="wrap">${content}</div></div></div>`);
 }
 function action() {

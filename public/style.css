@@ -178,6 +178,11 @@ svg {
 .spacer {
   flex: 1;
 }
+.homeLogo {
+  padding: 0;
+  background: transparent;
+  border-radius: 4px;
+}
 .brand {
   height: 40px;
   width: 118px;
@@ -1567,7 +1572,7 @@ article {
   .practiceWrap header > .pill {
     display: flex;
   }
-  .practiceWrap header .brand {
+  .practiceWrap header .homeLogo {
     display: none;
   }
   .practiceWrap header button {

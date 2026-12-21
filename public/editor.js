@@ -379,7 +379,7 @@ function openPreview(index, puzzle = false) {
 }
 function previewShell(content) {
   paint(
-    `<div class="wrap practiceWrap"><header>${brand}<span class="pill">${icon("eye")} ${catalog.dirty ? "Draft" : "Course"} preview</span><span class="spacer"></span>${btn("Exit preview", "endPreview()", "x", "light")}</header>${content}</div>`,
+    `<div class="wrap practiceWrap"><header>${homeLogo(true)}<span class="pill">${icon("eye")} ${catalog.dirty ? "Draft" : "Course"} preview</span><span class="spacer"></span>${btn("Exit preview", "endPreview()", "x", "light")}</header>${content}</div>`,
   );
 }
 function previewSteps(m) {
@@ -475,7 +475,7 @@ async function cancelPractice() {
   await clearPractice();
   if (preview) previewRules();
 }
-async function endPreview() {
+async function endPreview(goHome = false) {
   if (!preview || busy) return;
   const context = preview;
   await clearPractice();
@@ -483,6 +483,7 @@ async function endPreview() {
   outline = context.published;
   user = context.previous;
   preview = null;
+  if (goHome) return adminTab("Overview");
   drawEditor();
 }
 async function previewExit() {
