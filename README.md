@@ -65,3 +65,7 @@ For custom banks, set Difficulty in the editor or Excel. A blank value works at 
 ### Profile matching
 
 The five default roles have tailored work examples. Other roles use their title in general workplace scenarios. Admin-written questions use the entered role and inclusive year limits. The selector prioritises matching role and experience filters over unrestricted questions and shuffles within equal priorities. Add {role}, {years}, {task}, {team}, {tool} or {project} to question text in the editor or workbook for profile substitutions. Choices and answer keys stay as written. An existing assignment keeps the questions it started with.
+
+### Certificate preview
+
+In Certificates, select Preview beside a completed trainee or use Preview certificate in the trainee report. Choose a thumbnail to see that trainee’s PDF. Close to discard changes or select Save template to update future downloads for that certificate. Previously downloaded copies stay unchanged. Download saved PDF always uses the saved template.

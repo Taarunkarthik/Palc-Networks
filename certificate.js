@@ -20,8 +20,21 @@ export function certificateRegistry(db) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS certificate_designs (seq INTEGER PRIMARY KEY AUTOINCREMENT, certificate TEXT UNIQUE NOT NULL)",
   );
+  if (
+    !db
+      .prepare("PRAGMA table_info(certificate_designs)")
+      .all()
+      .some((c) => c.name === "template")
+  ) {
+    db.exec(
+      "ALTER TABLE certificate_designs ADD COLUMN template INTEGER CHECK(template BETWEEN 1 AND 4)",
+    );
+  }
+  const update = db.prepare(
+    "UPDATE certificate_designs SET template=? WHERE certificate=?",
+  );
   const lookup = db.prepare(
-    "SELECT seq FROM certificate_designs WHERE certificate=?",
+    "SELECT seq,template FROM certificate_designs WHERE certificate=?",
   );
   const add = db.prepare(
     "INSERT INTO certificate_designs(certificate) VALUES (?)",
@@ -35,7 +48,19 @@ export function certificateRegistry(db) {
     )
     .all())
     number(cert);
+  function current(cert) {
+    const { seq, template } = lookup.get(cert);
+    return template ?? 1 + ((seq - 1) % 4);
+  }
   return {
+    current,
+    set(cert, design) {
+      update.run(design, cert);
+    },
+    preview(u, res, design) {
+      res.type("application/pdf").set("Content-Disposition", "inline");
+      draw(u, design, res);
+    },
     issue(time) {
       let next = db
         .prepare("SELECT coalesce(max(seq),0)+1 n FROM certificate_designs")
@@ -53,7 +78,7 @@ export function certificateRegistry(db) {
     },
     download(u, res) {
       res.attachment("PalC-" + u.id + "-certificate.pdf");
-      draw(u, 1 + ((number(u.cert) - 1) % 4), res);
+      draw(u, current(u.cert), res);
     },
   };
 }

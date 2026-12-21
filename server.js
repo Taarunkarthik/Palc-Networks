@@ -22,7 +22,11 @@ const adminPassword = localAdminPassword();
 const app = express();
 const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite");
 const course = curriculum(db);
-const adminRecord = (u) => ({ ...u, structure: course.forUser(u).structure });
+const adminRecord = (u) => ({
+  ...u,
+  certificateTemplate: u.cert ? certificates.current(u.cert) : undefined,
+  structure: course.forUser(u).structure,
+});
 db.exec("CREATE TABLE IF NOT EXISTS learners(id TEXT PRIMARY KEY, data TEXT)");
 const save = (u) =>
   db
@@ -242,7 +246,29 @@ app.use("/api", (req, res, next) => {
     if (path === "/certificate" && req.method === "GET") {
       const trainee = typeof req.query.id === "string" && read(req.query.id);
       if (!trainee?.cert) return fail("No certificate issued.", 404);
+      if (req.query.preview !== undefined) {
+        if (
+          typeof req.query.preview !== "string" ||
+          !/^[1-4]$/.test(req.query.preview)
+        )
+          return fail("Invalid certificate template.");
+        return certificates.preview(trainee, res, Number(req.query.preview));
+      }
       return certificates.download(trainee, res);
+    }
+    if (path === "/certificate" && req.method === "POST") {
+      const trainee = typeof b.id === "string" && read(b.id);
+      if (!trainee?.cert || b.cert !== trainee.cert)
+        return fail("Certificate unavailable. Refresh the dashboard.", 404);
+      if (![1, 2, 3, 4].includes(b.template))
+        return fail("Choose a certificate template.");
+      if (certificates.current(trainee.cert) !== b.previous)
+        return fail(
+          "Template changed. Refresh the dashboard and try again.",
+          409,
+        );
+      certificates.set(trainee.cert, b.template);
+      return res.json({ template: b.template });
     }
     if (path === "/material") return course.file(req, res);
     if (path === "/course" || path === "/course/template")
@@ -328,7 +354,8 @@ app.use("/api", (req, res, next) => {
   const state = () =>
     res.json({ user: view(u), outline, roles: registry.names() });
   if (path === "/state") return state();
-  if (path === "/certificate" && u.cert) return certificates.download(u, res);
+  if (path === "/certificate" && req.method === "GET" && u.cert)
+    return certificates.download(u, res);
   if (req.method !== "POST") return fail("Unavailable.");
   if (path === "/enroll" && !u.deadline) {
     u.version = course.latest();
@@ -424,6 +451,8 @@ function grade(a, b) {
   }
   return result;
 }
+app.use("/pdfjs", express.static("node_modules/pdfjs-dist/build"));
+app.use("/pdf-fonts", express.static("node_modules/pdfjs-dist/standard_fonts"));
 app.use("/icons", express.static("node_modules/lucide/dist/umd"));
 app.use(
   "/fonts",
