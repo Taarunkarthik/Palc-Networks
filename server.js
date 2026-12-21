@@ -1,3 +1,9 @@
+import {
+  profileFor,
+  priority,
+  scenarioBuilder,
+  authored,
+} from "./personalize.js";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID, randomInt } from "node:crypto";
@@ -73,74 +79,58 @@ function newAttempt(
       .flatMap((a) => a.tiles.map((t) => t.id)),
   );
   const tiles = [];
-  const experienced = u.years >= 3;
-  const context = Object.hasOwn(roles, u.role)
-    ? roles[u.role][Number(experienced)]
-    : "a task in " + u.role;
-  const intro = experienced
-    ? "You’re leading " + context + "."
-    : "You’re helping with " + context + ".";
+  const profile = profileFor(u);
+  const build = lesson ? scenarioBuilder(profile, segment, lesson) : null;
+  const add = (id, item) => {
+    const options = shuffle([...item.options]);
+    tiles.push({
+      id,
+      question: item.question,
+      options,
+      correct: options.indexOf(item.options[item.correct]),
+    });
+  };
   if (segment.bank) {
-    const pool = segment.bank.filter(
-      (q) =>
-        !used.has(q.id) &&
-        (!q.role || q.role.toLowerCase() === u.role.toLowerCase()) &&
-        q.min <= u.years &&
-        q.max >= u.years,
+    const pool = shuffle(
+      segment.bank.filter((q) => !used.has(q.id) && priority(q, profile) >= 0),
     );
+    pool.sort((a, b) => priority(b, profile) - priority(a, profile));
     if (pool.length < 16) return null;
-    for (const q of shuffle(pool).slice(0, 16)) {
-      const options = shuffle([...q.options]);
-      tiles.push({
-        id: q.id,
-        question: q.sample ? intro + " " + q.question : q.question,
-        options,
-        correct: options.indexOf(q.options[q.correct]),
-      });
+    for (const q of pool.slice(0, 16)) {
+      if (q.sample) {
+        const [i, j] = q.id.split("-").map(Number);
+        add(q.id, build(i, j));
+      } else add(q.id, { ...q, question: authored(q, profile) });
     }
-  } else
+  } else {
     for (const [i, topic] of lesson.topics.entries()) {
       const available = shuffle(
-        topic.cases.map((v, j) => j).filter((j) => !used.has(i + "-" + j)),
+        topic.cases.map((_, j) => j).filter((j) => !used.has(i + "-" + j)),
       );
-      // A second exercise asks learners to identify an example of a named concept.
       if (available.length < 4) {
         const variants = shuffle(
           topic.cases
-            .map((v, j) => j)
+            .map((_, j) => j)
             .filter((j) => !used.has("match-" + i + "-" + j)),
         );
         if (variants.length < 4) return null;
-        for (const j of variants.slice(0, 4)) {
-          const options = shuffle(lesson.topics.map((t) => t.cases[j]));
-          tiles.push({
-            id: "match-" + i + "-" + j,
-            question:
-              intro + " Which example best matches “" + topic.label + "”?",
-            options,
-            correct: options.indexOf(topic.cases[j]),
-          });
+        for (const j of variants.slice(0, 4))
+          add("match-" + i + "-" + j, build(i, j, true));
+      } else {
+        // Keep one role-specific case and one of each question style per topic.
+        const chosen = [];
+        for (let k = 0; k < 4; k++) {
+          const j =
+            k === 0 && available.includes(0)
+              ? 0
+              : available.find((j) => j % 4 === k);
+          if (j !== undefined) chosen.push(j);
         }
-        continue;
-      }
-      for (const j of available.slice(0, 4)) {
-        const options = shuffle(lesson.topics.map((t) => t.label));
-        const situation = topic.cases[j];
-        const prompt = lesson.direct
-          ? situation
-          : u.module === 0 && u.segment === 0
-            ? "You need help with " + situation + "."
-            : (experienced ? "Your team flags " : "You encounter ") +
-              situation +
-              ".";
-        tiles.push({
-          id: i + "-" + j,
-          question: intro + " " + prompt + " " + lesson.prompt,
-          options,
-          correct: options.indexOf(topic.label),
-        });
+        for (const j of [...new Set([...chosen, ...available])].slice(0, 4))
+          add(i + "-" + j, build(i, j));
       }
     }
+  }
   return {
     module: u.module,
     segment: u.segment,

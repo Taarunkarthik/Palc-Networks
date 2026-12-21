@@ -328,7 +328,7 @@ function questionForm(q = null, after = null, cancel = null) {
     `<p>${esc(currentLesson().name)}</p>
  <form class="questionForm">
  <label>Question<textarea name="question" maxlength="600" rows="3" required>${esc(q?.question || "")}</textarea></label>
- <h4>Answer options</h4><small>Select the circle beside the correct answer.</small>
+ <h4>Answer options</h4><small>Select the circle beside the correct answer. Use {role}, {years}, {task}, {team}, {tool} or {project} in the question to personalize it.</small>
  ${[..."ABCD"].map((letter, i) => `<div class="answerField"><label><input type="radio" name="correct" value="${i}" aria-label="Mark ${letter} correct" required ${q?.correct === i ? "checked" : ""}>${letter}</label><input name="option" aria-label="Option ${letter}" placeholder="Option ${letter}" required maxlength="240" value="${esc(q?.options[i] || "")}"></div>`).join("")}
  <div class="targeting"><label>Role (optional)<span><input name="role" list="questionRoles" maxlength="60" placeholder="All roles" value="${esc(q?.role || "")}"></span></label>
  <datalist id="questionRoles">${[...new Set([...roles, ...learners.map((u) => u.role)])].map((role) => '<option value="' + esc(role) + '"></option>').join("")}</datalist>
@@ -403,7 +403,7 @@ function previewRules() {
   const l = current();
   const choices = [...new Set([...roles, ...learners.map((u) => u.role)])];
   previewShell(`<article class="card result"><small class="tag">Practice assignment · ${l.count} questions in bank</small>
- <h2>${esc(l.name)}</h2><p>Choose a trainee profile to try the 16-tile assignment. Practice scores and full-screen exits won’t affect any accounts.</p>
+ <h2>${esc(l.name)}</h2><p>Choose a trainee profile to try the 16-tile assignment. Sample questions use foundational cases below 2 years, applied decisions from 2 years, and paired scenarios from 5 years. Practice scores and full-screen exits won’t affect any accounts.</p>
  <form id="profileTest"><label>Role<span><input name="role" required maxlength="60" list="testRoles" value="${esc(preview.role)}"></span></label>
  <datalist id="testRoles">${choices.map((r) => '<option value="' + esc(r) + '"></option>').join("")}</datalist>
  <label>Years of experience<span><input name="years" type="number" min="0" max="80" step="any" required value="${preview.years}"></span></label>

@@ -11,7 +11,7 @@ Use Node.js 24. Run `npm ci`, then `npm start` in this directory and visit http:
 
 ## Course
 
-Enrollment starts a seven-day clock. The selected role and experience affect scenario context, with a sample cutoff of three years for lead scenarios. All roles share the same objectives.
+Enrollment starts a seven-day clock. The built-in questions use role-specific workplace examples. Under 2 years, trainees classify individual cases. From 2 to under 5 years, they also select examples that match a principle. From 5 years, they also evaluate pairs of cases. All roles share the same objectives and passing rules.
 
 Each of six modules has five required segments. Each has four slides, read-aloud notes and a 16-tile assignment. Eight consecutive correct answers end the assignment early. Otherwise 12 of 16 pass. A failed assignment restarts the module.
 
@@ -55,3 +55,7 @@ Editing a sample bank turns its 32 base questions into a custom bank. The automa
 In Course editor, select Preview module to open its first lesson and use the segment list to jump between lessons. Preview segment opens the selected lesson directly. Try puzzle opens the practice profile form. Choose the role and experience level before starting the full-screen puzzle. It uses the selected draft, the same question filtering and grading as live assignments, and displays the answers for review afterwards.
 
 Practice uses one temporary attempt per admin session. Each new practice run draws a fresh selection without retaining earlier runs. The second full-screen exit ends practice only. No learner record, restriction, certificate, or publication is created.
+
+### Profile matching
+
+The five default roles have tailored work examples. Other roles use their title in general workplace scenarios. Admin-written questions use the entered role and inclusive year limits. The selector prioritises matching role and experience filters over unrestricted questions and shuffles within equal priorities. Add {role}, {years}, {task}, {team}, {tool} or {project} to question text in the editor or workbook for profile substitutions. Choices and answer keys stay as written. An existing assignment keeps the questions it started with.
