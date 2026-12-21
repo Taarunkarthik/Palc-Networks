@@ -208,7 +208,7 @@ function uploadDialog(bank) {
   const dialog = managementDialog(
     bank ? "Upload questions" : "Upload material",
     `<p>${esc(currentLesson().name)}</p>
- ${bank ? '<a href="/api/course/template" download>Download the Excel template</a><p>Enter four options and the correct letter A–D. Role and experience limits are optional. Confirming replaces this segment’s draft question bank.</p>' : "<p>PDF, MP4, MP3 and images appear in the lesson. Trainees can download PowerPoint, Word and text files.</p>"}
+ ${bank ? '<a href="/api/course/template" download>Download the Excel template</a><p>Enter four options and the correct letter A–D. Role, years and difficulty are optional. Use Easy, Medium or Hard, or leave difficulty blank for all levels. Confirming replaces this segment’s draft question bank.</p>' : "<p>PDF, MP4, MP3 and images appear in the lesson. Trainees can download PowerPoint, Word and text files.</p>"}
  <form><label>${bank ? "Excel questions" : "Training file"} · up to ${bank ? 5 : 25} MB<span><input name="material" type="file" required accept="${ext}"></span></label><button>${bank ? "Preview questions" : "Upload file"}</button></form>`,
   );
   dialog.querySelector("form").onsubmit = (e) => {
@@ -287,7 +287,7 @@ async function questionList(search = "", page = 0) {
           ) => `<div class="questionRow"><details><summary>${page * 10 + i + 1}. ${esc(q.question)}</summary>
   <ol type="A">${q.options.map((o, j) => '<li class="' + (q.correct === j ? "right" : "") + '">' + esc(o) + (q.correct === j ? " ✓" : "") + "</li>").join("")}</ol></details>
   <div class="row"><button class="mini edit" title="Edit question" aria-label="Edit question">${icon("pencil")}</button><button class="mini remove red" title="Remove question" aria-label="Remove question">${icon("trash-2")}</button></div>
-  <small>${esc(q.role || "All roles")} · ${!q.min && q.max === 80 ? "All experience levels" : q.min + "–" + q.max + " years"} · Correct answer ${"ABCD"[q.correct]}</small></div>`,
+  <small>${esc(q.role || "All roles")} · ${!q.min && q.max === 80 ? "All experience levels" : q.min + "–" + q.max + " years"} · ${q.difficulty || "All levels"} · Correct answer ${"ABCD"[q.correct]}</small></div>`,
         )
         .join("") || "<p>No matching questions.</p>";
     container.querySelectorAll(".questionRow").forEach((row, i) => {
@@ -330,7 +330,7 @@ function questionForm(q = null, after = null, cancel = null) {
  <label>Question<textarea name="question" maxlength="600" rows="3" required>${esc(q?.question || "")}</textarea></label>
  <h4>Answer options</h4><small>Select the circle beside the correct answer. Use {role}, {years}, {task}, {team}, {tool} or {project} in the question to personalize it.</small>
  ${[..."ABCD"].map((letter, i) => `<div class="answerField"><label><input type="radio" name="correct" value="${i}" aria-label="Mark ${letter} correct" required ${q?.correct === i ? "checked" : ""}>${letter}</label><input name="option" aria-label="Option ${letter}" placeholder="Option ${letter}" required maxlength="240" value="${esc(q?.options[i] || "")}"></div>`).join("")}
- <div class="targeting"><label>Role (optional)<span><input name="role" list="questionRoles" maxlength="60" placeholder="All roles" value="${esc(q?.role || "")}"></span></label>
+ <label>Question difficulty<span><select name="difficulty"><option value="">All levels</option>${levels.map((x) => "<option " + (q?.difficulty === x ? "selected" : "") + ">" + x + "</option>").join("")}</select></span></label><div class="targeting"><label>Role (optional)<span><input name="role" list="questionRoles" maxlength="60" placeholder="All roles" value="${esc(q?.role || "")}"></span></label>
  <datalist id="questionRoles">${[...new Set([...roles, ...learners.map((u) => u.role)])].map((role) => '<option value="' + esc(role) + '"></option>').join("")}</datalist>
  <label>Min years<span><input name="min" type="number" step="any" min="0" max="80" placeholder="0" value="${q?.min ?? ""}"></span></label>
  <label>Max years<span><input name="max" type="number" step="any" min="0" max="80" placeholder="80" value="${q?.max ?? ""}"></span></label></div>
@@ -346,6 +346,7 @@ function questionForm(q = null, after = null, cancel = null) {
       options: form.getAll("option"),
       correct: Number(form.get("correct")),
       role: form.get("role"),
+      difficulty: form.get("difficulty"),
       min: form.get("min"),
       max: form.get("max"),
     };
@@ -403,12 +404,22 @@ function previewRules() {
   const l = current();
   const choices = [...new Set([...roles, ...learners.map((u) => u.role)])];
   previewShell(`<article class="card result"><small class="tag">Practice assignment · ${l.count} questions in bank</small>
- <h2>${esc(l.name)}</h2><p>Choose a trainee profile to try the 16-tile assignment. Sample questions use foundational cases below 2 years, applied decisions from 2 years, and paired scenarios from 5 years. Practice scores and full-screen exits won’t affect any accounts.</p>
+ <h2>${esc(l.name)}</h2><p>Choose a trainee profile to try the 16-tile assignment. Difficulty follows the selected role’s experience ranges. Practice scores and full-screen exits won’t affect any accounts.</p>
  <form id="profileTest"><label>Role<span><input name="role" required maxlength="60" list="testRoles" value="${esc(preview.role)}"></span></label>
  <datalist id="testRoles">${choices.map((r) => '<option value="' + esc(r) + '"></option>').join("")}</datalist>
  <label>Years of experience<span><input name="years" type="number" min="0" max="80" step="any" required value="${preview.years}"></span></label>
- <button>Start practice puzzle ${icon("maximize")}</button></form>
+ <p id="levelPreview"></p><button>Start practice puzzle ${icon("maximize")}</button></form>
  ${btn("Back to segment", "previewLesson(user.segment)", "arrow-left", "bare")}</article>`);
+  const form = document.querySelector("#profileTest");
+  form.oninput = () => {
+    document.querySelector("#levelPreview").textContent =
+      "Difficulty · " +
+      difficultyLabel(
+        form.elements.role.value,
+        Number(form.elements.years.value),
+      );
+  };
+  form.oninput();
   document.querySelector("#profileTest").onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target;

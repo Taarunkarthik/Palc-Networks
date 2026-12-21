@@ -1,14 +1,10 @@
-import {
-  profileFor,
-  priority,
-  scenarioBuilder,
-  authored,
-} from "./personalize.js";
+import { priority, scenarioBuilder, authored } from "./personalize.js";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID, randomInt } from "node:crypto";
-import PDFDocument from "pdfkit";
-import { modules as original, roles } from "./course.js";
+import { certificateRegistry } from "./certificate.js";
+import { modules as original } from "./course.js";
+import { roleSettings } from "./role-settings.js";
 import { curriculum } from "./curriculum.js";
 import { workbook, performancePDF } from "./exports.js";
 import { traineeManager } from "./trainees.js";
@@ -46,7 +42,17 @@ const sessions = new Map();
 const practice = new Map();
 const week = 7 * 24 * 3600000;
 const demo = ["DEMO01", "DEMO02", "ADMIN"];
-const manager = traineeManager({ db, read, save, all, sessions, demo });
+const certificates = certificateRegistry(db);
+const registry = roleSettings(db);
+const manager = traineeManager({
+  db,
+  read,
+  save,
+  all,
+  sessions,
+  demo,
+  registry,
+});
 function shuffle(items) {
   for (let i = items.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
@@ -79,7 +85,7 @@ function newAttempt(
       .flatMap((a) => a.tiles.map((t) => t.id)),
   );
   const tiles = [];
-  const profile = profileFor(u);
+  const profile = registry.profile(u);
   const build = lesson ? scenarioBuilder(profile, segment, lesson) : null;
   const add = (id, item) => {
     const options = shuffle([...item.options]);
@@ -203,6 +209,18 @@ app.use("/api", (req, res, next) => {
       ? manager.handle(req, res)
       : fail("Administrator access required.", 403);
   if (id === "ADMIN") {
+    if (path === "/roles" && req.method === "POST") {
+      try {
+        registry.change(b);
+      } catch (e) {
+        return fail(e.message);
+      }
+      return res.json({
+        learners: all(),
+        roles: registry.names(),
+        settings: registry.list(),
+      });
+    }
     if (path === "/practice" && req.method === "POST") {
       const attempt = practice.get(key);
       if (!attempt || attempt.token !== b.token)
@@ -220,6 +238,11 @@ app.use("/api", (req, res, next) => {
         result,
         review: result ? attempt.active : null,
       });
+    }
+    if (path === "/certificate" && req.method === "GET") {
+      const trainee = typeof req.query.id === "string" && read(req.query.id);
+      if (!trainee?.cert) return fail("No certificate issued.", 404);
+      return certificates.download(trainee, res);
     }
     if (path === "/material") return course.file(req, res);
     if (path === "/course" || path === "/course/template")
@@ -269,7 +292,8 @@ app.use("/api", (req, res, next) => {
         admin: true,
         learners: all(),
         outline: course.get(course.latest()).outline,
-        roles: Object.keys(roles),
+        roles: registry.names(),
+        settings: registry.list(),
       });
     if (path === "/unblock" && req.method === "POST") {
       const target = read(b.id);
@@ -302,31 +326,9 @@ app.use("/api", (req, res, next) => {
   const { modules, outline } = course.forUser(u);
   if (path === "/unblock") return fail("Administrator access required.", 403);
   const state = () =>
-    res.json({ user: view(u), outline, roles: Object.keys(roles) });
+    res.json({ user: view(u), outline, roles: registry.names() });
   if (path === "/state") return state();
-  if (path === "/certificate" && u.cert) {
-    const pdf = new PDFDocument({ layout: "landscape", size: "A4" });
-    res.attachment("Training-certificate.pdf");
-    pdf.pipe(res);
-    pdf.rect(25, 25, 792, 545).lineWidth(2).stroke("#126856");
-    for (const [y, size, word] of [
-      [80, 14, "PALC NETWORKS   /   SAMPLE COURSE"],
-      [140, 40, "Certificate of completion"],
-      [225, 30, u.name],
-      [300, 18, "Successfully completed all onboarding modules"],
-      [345, 16, u.role],
-      [410, 14, new Date(u.completed).toDateString()],
-      [490, 11, "Certificate ID   " + u.cert],
-    ]) {
-      pdf
-        .font("Helvetica")
-        .fontSize(size)
-        .fillColor("#12443a")
-        .text(word, 60, y, { width: 720, align: "center" });
-    }
-    pdf.end();
-    return;
-  }
+  if (path === "/certificate" && u.cert) return certificates.download(u, res);
   if (req.method !== "POST") return fail("Unavailable.");
   if (path === "/enroll" && !u.deadline) {
     u.version = course.latest();
@@ -336,7 +338,7 @@ app.use("/api", (req, res, next) => {
       return state();
     }
     if (
-      !Object.hasOwn(roles, b.role) ||
+      !registry.names().includes(b.role) ||
       typeof b.name !== "string" ||
       !b.name.trim() ||
       b.name.length > 50 ||
@@ -358,7 +360,7 @@ app.use("/api", (req, res, next) => {
     return fail("This course is not open for submissions.");
   if (path === "/submit" && u.module === modules.length) {
     u.completed = Date.now();
-    u.cert = randomUUID();
+    u.cert = certificates.issue(u.completed);
     save(u);
     return state();
   }

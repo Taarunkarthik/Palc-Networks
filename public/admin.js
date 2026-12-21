@@ -229,7 +229,7 @@ function detail(u) {
   ];
   return `<div class="report">
  <div class="title">${btn("Back to " + tab, "closeReport()", "arrow-left", "bare")}
- <a class="button" href="/api/performance.pdf?id=${encodeURIComponent(u.id)}" download>${icon("file-down")} Download PDF</a></div>
+ ${u.cert ? '<a class="button light" href="/api/certificate?id=' + encodeURIComponent(u.id) + '" download>Download certificate</a>' : ""} <a class="button" href="/api/performance.pdf?id=${encodeURIComponent(u.id)}" download>${icon("file-down")} Download PDF</a></div>
  <div class="row rosterTools">${btn("Edit trainee", "traineeForm(selectedId)", "pencil", "light")}${btn("Reset password", "confirmAction(&quot;password&quot;,selectedId)", "key-round", "light")}${btn("Remove trainee", "confirmAction(&quot;remove&quot;,selectedId)", "trash-2", "light red")}</div><section class="card profile"><div class="title"><div class="row">${avatar(u.name)}<div><small class="tag">Trainee report · ${u.id}</small><h1>${esc(u.name)}</h1><small>${esc(u.role)} · ${u.years} years of experience</small></div></div>
  <div>${badge(u)}<small>${u.completed ? "Submitted " + date(u.completed) : u.deadline ? "Due " + date(u.deadline) : "Training not started"}</small></div></div>
  ${u.blockedAt ? '<div class="warning">Blocked ' + date(u.blockedAt) + btn("Unblock", "restore('" + u.id + "')", "lock-open") + "</div>" : ""}
@@ -248,12 +248,13 @@ function closeReport() {
 }
 
 function renderAdmin() {
+  if (tab === "Roles") return rolesPage();
   if (tab === "Course editor") return loadEditor();
   const selected = learners.find((u) => u.id === selectedId);
   if (selected) return shell(detail(selected), tab, true);
   shell(
     `<div class="title"><div><small class="tag">Training management</small><h1>${tab === "Overview" ? "Overview" : tab === "Access" ? "Account access" : tab}</h1></div><a class="button" href="/api/trainees.xlsx" download>${icon("sheet")} Export all trainees (.xlsx)</a><span class="pill">${icon("calendar-days")}${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span></div>
- ${tab === "Overview" || tab === "Trainees" ? `<div class="row rosterTools">${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${btn("Import Excel", "importTrainees()", "file-up", "light")}</div>` : ""} ${tab === "Overview" ? overview() : ""}
+ ${tab === "Overview" || tab === "Trainees" ? `<div class="row rosterTools">${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${btn("Import Excel", "importTrainees()", "file-up", "light")}</div>` : ""} ${tab === "Overview" ? overview() : ""}
  
  <section class="card roster"><div class="title"><h3>${tab === "Certificates" ? "Issued certificates" : "Trainee directory"}</h3><label class="search">${icon("search")}<input aria-label="Search trainees" placeholder="Search trainees" value="${esc(query)}" oninput="query=this.value;document.querySelector('#records').innerHTML=records();lucide.createIcons()"></label></div>
  <div id="records">${records()}</div></section>`,
@@ -400,4 +401,106 @@ function importTrainees() {
           manage(() => saveAccounts("add", { rows }));
     });
   };
+}
+let roleConfigs = [];
+const levels = ["Easy", "Medium", "Hard"];
+function difficultyLabel(role, years) {
+  const entry = roleConfigs.find((r) =>
+    r.names.some((n) => n.toLowerCase() === role.trim().toLowerCase()),
+  );
+  return levels[
+    entry?.bands.findLast((b) => years >= b.from)?.level ??
+      (years < 2 ? 0 : years < 5 ? 1 : 2)
+  ];
+}
+function rolesPage() {
+  const cards = roleConfigs
+    .slice()
+    .sort(
+      (a, b) =>
+        Number(a.removed) - Number(b.removed) || a.name.localeCompare(b.name),
+    )
+    .map((r) => {
+      const count = learners.filter((u) => u.role === r.name).length;
+      return `<section class="card roleCard"><div class="title"><div><small>${r.removed ? "Removed · " : ""}${count} trainees</small><h3>${esc(r.name)}</h3></div><div class="row">
+ ${r.removed ? btn("Restore", "changeRole('restore','" + r.id + "')", "undo-2", "light") : btn("Edit", "roleForm('" + r.id + "')", "pencil", "light") + mini("Remove " + esc(r.name), "trash-2", "removeRole('" + r.id + "')")}</div></div>
+ ${r.bands.map((b, i) => `<div class="title bandLine"><span>${b.from}${r.bands[i + 1] ? " to under " + r.bands[i + 1].from : "+"} years</span><strong class="tone${[1, 0, 2][b.level]}">${levels[b.level]}</strong></div>`).join("")}</section>`;
+    })
+    .join("");
+  shell(
+    `<div class="title"><div><small class="tag">Training settings</small><h1>Roles & difficulty</h1></div>${btn("Add role", "roleForm()", "plus")}</div>
+ <p>Choose the question difficulty for each experience range. Changes apply when the next assignment starts. Existing attempts keep their questions.</p>
+ <div class="roleList">${cards}</div>`,
+    "Roles",
+    true,
+  );
+}
+async function changeRole(action, id, data = {}) {
+  const result = await api("roles", { action, id, ...data });
+  learners = result.learners;
+  dismissManager();
+  rolesPage();
+  toast("Role settings saved.");
+}
+function removeRole(id) {
+  const r = roleConfigs.find((x) => x.id === id);
+  const dialog = managementDialog(
+    "Remove role?",
+    `<p>${esc(r.name)} will be hidden for new trainees. Existing trainees keep the role and its difficulty settings. You can restore it later.</p><div class="row">${btn("Cancel", "dismissManager()", "x", "light")}<button class="danger">Remove role</button></div>`,
+  );
+  dialog.querySelector(".danger").onclick = () =>
+    manage(() => changeRole("remove", id));
+}
+function roleForm(id) {
+  const r = roleConfigs.find((x) => x.id === id);
+  const bands = r
+    ? r.bands.map((b) => ({ ...b }))
+    : [
+        { from: 0, level: 0 },
+        { from: 2, level: 1 },
+        { from: 5, level: 2 },
+      ];
+  const dialog = managementDialog(
+    r ? "Edit role" : "Add role",
+    `<form><label>Role name<span><input name="roleName" maxlength="60" required value="${esc(r?.name || "")}"></span></label>
+ <h4>Experience ranges</h4><small>Enter the first year for each range. Each ends just before the next starts. Decimal years are supported.</small>
+ <div id="bands"></div><button type="button" class="addBand light">Add range</button>
+ <p>Easy uses single cases. Medium adds applied questions. Hard adds paired decisions. Custom banks use matching difficulty tags and untagged questions.</p>
+ <button>Save role</button></form>`,
+    true,
+  );
+  const container = dialog.querySelector("#bands");
+  function render() {
+    container.innerHTML = bands
+      .map(
+        (
+          b,
+          i,
+        ) => `<div class="bandInput"><label>From (years)<span><input type="number" min="0" max="80" step="any" required value="${b.from}" ${i ? "" : "readonly"}></span></label><label>Difficulty<span><select>${levels.map((name, k) => '<option value="' + k + '" ' + (k === b.level ? "selected" : "") + ">" + name + "</option>").join("")}</select></span></label>
+  ${i ? '<button type="button" class="mini" aria-label="Remove range">' + icon("minus") + "</button>" : "<div></div>"}</div>`,
+      )
+      .join("");
+    container.querySelectorAll(".bandInput").forEach((el, i) => {
+      el.querySelector("input").oninput = (e) =>
+        (bands[i].from = e.target.valueAsNumber);
+      el.querySelector("select").onchange = (e) =>
+        (bands[i].level = Number(e.target.value));
+      if (i)
+        el.querySelector("button").onclick = () => {
+          bands.splice(i, 1);
+          render();
+        };
+    });
+    lucide.createIcons();
+  }
+  dialog.querySelector(".addBand").onclick = () => {
+    bands.push({ from: Math.min(80, bands.at(-1).from + 1), level: 2 });
+    render();
+  };
+  dialog.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    const name = e.target.elements.roleName.value;
+    manage(() => changeRole("save", id, { name, bands }));
+  };
+  render();
 }

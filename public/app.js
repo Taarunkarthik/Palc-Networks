@@ -70,6 +70,7 @@ async function api(path, data) {
   }
   if (body.user) user = body.user;
   if (body.outline) outline = body.outline;
+  if (body.settings) roleConfigs = body.settings;
   if (body.roles) roles = body.roles;
   return body;
 }
@@ -132,7 +133,7 @@ async function logout() {
 function enroll() {
   welcome(`<h1>Set up your profile</h1><p>Your seven days start when you begin.</p>
   <form onsubmit="startCourse(event)"><label>Full name for certificate<span><input name="name" required maxlength="50"></span></label>
-  <label>Role applied for<span><select name="role">${roles.map((r) => "<option>" + r + "</option>").join("")}</select></span></label>
+  <label>Role applied for<span><select name="role">${roles.map((r) => "<option>" + esc(r) + "</option>").join("")}</select></span></label>
   <label>Years of experience<span><input name="years" type="number" min="0" max="80" required placeholder="0 for a fresher"></span></label>
   <button>Begin training ${icon("arrow-right")}</button></form>${btn("Sign out", "logout()", "log-out", "bare")}`);
 }
@@ -183,6 +184,7 @@ function shell(content, section = "Training", isAdmin = false) {
         ["Overview", "layout-dashboard"],
         ["Trainees", "users"],
         ["Course editor", "book-open"],
+        ["Roles", "sliders-horizontal"],
         ["Access", "shield-alert"],
         ["Certificates", "award"],
       ]

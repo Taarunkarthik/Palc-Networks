@@ -23,6 +23,7 @@ const labels = [
   "Role (optional)",
   "Min years (optional)",
   "Max years (optional)",
+  "Difficulty (optional)",
 ];
 async function template() {
   const book = new ExcelJS.Workbook();
@@ -43,6 +44,11 @@ async function template() {
     };
     c.alignment = { vertical: "middle", indent: 1 };
   });
+  ws.dataValidations.add("J2:J2001", {
+    type: "list",
+    formulae: ['"Easy,Medium,Hard"'],
+    allowBlank: true,
+  });
   ws.dataValidations.add("F2:F2001", {
     type: "list",
     formulae: ['"A,B,C,D"'],
@@ -54,6 +60,7 @@ async function template() {
   for (const line of [
     "One question per row on the Questions sheet. Use four distinct choices and one correct letter (A–D).",
     "Leave role and years blank for all trainees. Both year limits are inclusive.",
+    "Choose Easy, Medium or Hard for a specific difficulty. Blank questions are available at all levels.",
     "Include at least 16 matching questions per trainee and 32 for a full retake.",
     "Uploading replaces the question bank for the selected segment when you confirm.",
   ])
@@ -101,6 +108,16 @@ function validateQuestion(
     "Check the role and experience limits (0–80).",
   );
 }
+function difficulty(value) {
+  const v = String(value ?? "")
+    .trim()
+    .toLowerCase();
+  requireValue(
+    ["", "easy", "medium", "hard"].includes(v),
+    "Difficulty must be Easy, Medium, Hard or blank.",
+  );
+  return v ? v[0].toUpperCase() + v.slice(1) : "";
+}
 function segmentQuestions(l) {
   if (l.bank) return l.bank;
   if (!l.source) return [];
@@ -141,6 +158,7 @@ function changeQuestion(l, b) {
       options: data.options.map((o) => text(o, 240)),
       correct: data.correct,
       role: String(data.role ?? "").trim(),
+      difficulty: difficulty(data.difficulty),
       min: String(data.min ?? "").trim(),
       max: String(data.max ?? "").trim(),
     };
@@ -212,6 +230,7 @@ async function parseBank(file) {
       options,
       correct,
       role,
+      difficulty: difficulty(values[9]),
       min: Number(min),
       max: Number(max || 80),
     });
@@ -394,8 +413,9 @@ export function curriculum(db) {
           return res.json({
             count: bank.length,
             preview: bank.slice(0, 4),
-            general: bank.filter((q) => !q.role && !q.min && q.max === 80)
-              .length,
+            general: bank.filter(
+              (q) => !q.difficulty && !q.role && !q.min && q.max === 80,
+            ).length,
           });
         case "bank":
           l.bank = bank;

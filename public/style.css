@@ -1577,3 +1577,47 @@ article {
     margin-top: 12px;
   }
 }
+.roleList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 395px), 1fr));
+  gap: 18px;
+}
+.roleCard h3 {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.roleCard > .title:first-child {
+  margin-bottom: 14px;
+}
+.bandLine {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.bandLine strong {
+  color: var(--tone);
+}
+.bandInput {
+  display: grid;
+  grid-template-columns: 1fr 1fr 42px;
+  align-items: end;
+  gap: 12px;
+}
+.bandInput label {
+  min-width: 0;
+}
+.bandInput .mini {
+  margin-bottom: 4px;
+}
+#management .addBand {
+  margin: 20px 0;
+}
+@media (max-width: 430px) {
+  nav[aria-label],
+  .workspace nav {
+    gap: 3px;
+    padding: 6px;
+  }
+  .workspace nav .mini {
+    width: 33px;
+  }
+}

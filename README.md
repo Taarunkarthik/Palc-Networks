@@ -11,7 +11,7 @@ Use Node.js 24. Run `npm ci`, then `npm start` in this directory and visit http:
 
 ## Course
 
-Enrollment starts a seven-day clock. The built-in questions use role-specific workplace examples. Under 2 years, trainees classify individual cases. From 2 to under 5 years, they also select examples that match a principle. From 5 years, they also evaluate pairs of cases. All roles share the same objectives and passing rules.
+Enrollment starts a seven-day clock. The built-in questions use role-specific workplace examples. By default, under 2 years, trainees classify individual cases. From 2 to under 5 years, they also select examples that match a principle. From 5 years, they also evaluate pairs of cases. All roles share the same objectives and passing rules.
 
 Each of six modules has five required segments. Each has four slides, read-aloud notes and a 16-tile assignment. Eight consecutive correct answers end the assignment early. Otherwise 12 of 16 pass. A failed assignment restarts the module.
 
@@ -19,7 +19,7 @@ The first browser full-screen exit during any assignment uses the account's warn
 
 Each segment contains 32 cases. After two standard attempts, matching questions use those examples in reverse for two further attempts. If a segment runs out, the dashboard flags the shortage. Append cases to all four topics, preserving their order so earlier IDs remain valid.
 
-After the last assignment the trainee submits the course and receives a sample PDF. The admin can check its certificate ID.
+After the last assignment the trainee submits the course and receives a PDF certificate. Four designs rotate in order of issue. Each certificate keeps its design on repeat downloads. Admins can download a copy from the completed trainee’s report. The 100% seal indicates completion, independent of marks.
 
 ## Sources and files
 
@@ -41,7 +41,7 @@ Open a trainee report to edit the profile, reset their password or remove the ac
 Sign in as ADMIN and select Course editor. Add or rename a module, then select a segment to edit slides and notes, attach learning material or replace its questions. Removing a module removes its segments from the draft. Save edits as you go. Discard draft restores the published version.
 
 - Files up to 25 MB each are stored in SQLite. PDF, MP4, MP3, PNG and JPEG display inside the lesson. PPTX, DOCX and TXT are downloadable. Slide text provides the read-aloud transcript.
-- Download the Excel template from the assignment section. In the first sheet use Question, Option A, Option B, Option C, Option D, Correct answer (single letter A–D), and optionally Role, Min years and Max years. Role matches the trainee's role without regard to case. Both year boundaries are inclusive. Blank filters apply to all trainees. Preview the workbook before confirming the replacement. Each segment accepts 16–2,000 rows in one .xlsx file up to 5 MB.
+- Download the Excel template from the assignment section. In the first sheet use Question, Option A, Option B, Option C, Option D, Correct answer (single letter A–D), and optionally Role, Min years, Max years and Difficulty. Role matches the trainee's role without regard to case. Both year boundaries are inclusive. Blank filters apply to all trainees. Preview the workbook before confirming the replacement. Each segment accepts 16–2,000 rows in one .xlsx file up to 5 MB.
 - Plan at least 16 eligible questions per attempt, or 32 for two full attempts. A shortage for a specific profile stops the attempt and flags the trainee. Published custom banks are fixed for a trainee's course version.
 - Publish course applies the draft to future starts, including provisioned accounts that have not yet begun. Existing trainees keep their original course, files and scoring history. The dashboard compares completion by module ID. Reports and exports use each trainee's version.
 - Back up the SQLite database with its course versions and attachments. Version 1 contains the initial six modules. The original sample question generators use course.js and topics.js.
@@ -55,6 +55,12 @@ Editing a sample bank turns its 32 base questions into a custom bank. The automa
 In Course editor, select Preview module to open its first lesson and use the segment list to jump between lessons. Preview segment opens the selected lesson directly. Try puzzle opens the practice profile form. Choose the role and experience level before starting the full-screen puzzle. It uses the selected draft, the same question filtering and grading as live assignments, and displays the answers for review afterwards.
 
 Practice uses one temporary attempt per admin session. Each new practice run draws a fresh selection without retaining earlier runs. The second full-screen exit ends practice only. No learner record, restriction, certificate, or publication is created.
+
+### Roles & difficulty
+
+From Overview or Trainees, open Roles & difficulty. Create or rename roles and assign Easy, Medium or Hard to each experience range. Each start year is inclusive and the next start year ends the previous range. Changes apply to the next puzzle. Renames update assigned trainees and retain earlier question tags. Remove hides the role from new assignments and Restore makes it available again.
+
+For custom banks, set Difficulty in the editor or Excel. A blank value works at all levels. Provide at least 16 matching questions per profile and use Try puzzle to check coverage before publishing.
 
 ### Profile matching
 

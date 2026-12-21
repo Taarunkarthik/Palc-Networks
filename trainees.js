@@ -1,6 +1,5 @@
 import { randomBytes, createHash } from "node:crypto";
 import ExcelJS from "exceljs";
-import { roles } from "./course.js";
 
 const headers = ["Employee ID", "Name", "Role", "Years of experience"];
 const aliases = [
@@ -87,7 +86,15 @@ async function parseFile(encoded) {
   return rows;
 }
 
-export function traineeManager({ db, read, save, all, sessions, demo }) {
+export function traineeManager({
+  db,
+  read,
+  save,
+  all,
+  sessions,
+  demo,
+  registry,
+}) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS trainee_login (id TEXT PRIMARY KEY, digest TEXT NOT NULL)",
   );
@@ -106,11 +113,15 @@ export function traineeManager({ db, read, save, all, sessions, demo }) {
       const id = clean(row.id).toUpperCase(),
         name = clean(row.name),
         raw = clean(row.role);
-      const role =
-        Object.keys(roles).find((r) => r.toLowerCase() === raw.toLowerCase()) ||
-        raw;
+      const matched = registry.find(raw);
+      const role = matched?.name || raw;
       const years = Number(row.years);
       const errors = [];
+      if (
+        matched?.removed &&
+        (!original || registry.find(read(original).role)?.id !== matched.id)
+      )
+        errors.push("Role removed. Restore it or choose another role.");
       if (!/^[A-Z0-9][A-Z0-9_.@-]{0,63}$/.test(id))
         errors.push("Invalid employee ID");
       else if (id !== original && (demo.includes(id) || read(id)))
@@ -177,7 +188,7 @@ export function traineeManager({ db, read, save, all, sessions, demo }) {
         const invalid = rows.find((r) => r.errors.length);
         if (invalid) throw Error(invalid.errors.join(". "));
         for (const { id, name, role, years } of rows) {
-          const profile = { id, name, role, years };
+          const profile = { id, name, role: registry.ensure(role), years };
           if (edit) {
             if (id !== u.id) {
               db.prepare("DELETE FROM learners WHERE id=?").run(u.id);
@@ -214,7 +225,12 @@ export function traineeManager({ db, read, save, all, sessions, demo }) {
       return bad(e.message);
     }
     if (u && path !== "/trainees/add") invalidate(u.id);
-    res.json({ learners: all(), issued });
+    res.json({
+      learners: all(),
+      issued,
+      roles: registry.names(),
+      settings: registry.list(),
+    });
   }
   return {
     handle,

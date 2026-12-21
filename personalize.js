@@ -94,15 +94,20 @@ export function profileFor(u) {
   };
 }
 export function priority(q, p) {
+  if (q.difficulty && q.difficulty !== ["Easy", "Medium", "Hard"][p.level])
+    return -1;
   if (q.min > p.years || q.max < p.years) return -1;
   if (
     q.role &&
-    profileFor({ role: q.role, years: p.years }).role.toLowerCase() !==
-      p.role.toLowerCase()
+    (p.matches
+      ? !p.matches(q.role)
+      : profileFor({ role: q.role, years: p.years }).role.toLowerCase() !==
+        p.role.toLowerCase())
   )
     return -1;
   return (
-    (q.role ? 200 : 0) +
+    (q.role ? 400 : 0) +
+    (q.difficulty ? 200 : 0) +
     (q.min > 0 || q.max < 80 ? 100 + 80 - (q.max - q.min) : 0)
   );
 }
