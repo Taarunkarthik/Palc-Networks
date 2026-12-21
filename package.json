@@ -6,7 +6,10 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "demo": "node seed-demo.js && node server.js",
+    "seed": "node seed-demo.js",
+    "seed:clear": "node seed-demo.js --clear"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

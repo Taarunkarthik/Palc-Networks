@@ -1,75 +1,110 @@
-# PalC Networks training portal
+<div align="center">
 
-Use Node.js 24. Run `npm ci`, then `npm start` in this directory and visit http://127.0.0.1:3180. The app listens on loopback. Set PORT to change the port or DB_FILE to select another SQLite file.
+# PalC Networks · Training Portal
 
-## Local accounts
+**A seven-day onboarding course with role-specific puzzles, progress reports and PDF certificates.**
 
-- DEMO01 and DEMO02 initially use the password `demo`.
-- ADMIN initially uses ADMIN_PASSWORD if set. Otherwise the first start generates a private password in admin-password.txt beside server.js. This file and SQLite records are excluded from Git and from the public directory. The local demo is for use on a trusted computer.
-- The admin dashboard has Overview, Trainees, Account access and Certificates views. Click a trainee to see answers, attempts and events. Use Account access → Unblock to clear a restriction. Refresh to retrieve new activity.
-- Sessions end on restart. Training progress, warnings and blocks persist in SQLite.
+[Run the demo](#run-the-demo) · [Explore the dashboard](#explore-the-dashboard) · [Course rules](#course-rules) · [Administrator guide](docs/admin-guide.md)
 
-## Course
+![PalC admin dashboard showing 12 trainees, 67% average progress, two blocked accounts and four issued certificates](docs/dashboard.png)
 
-Enrollment starts a seven-day clock. The built-in questions use role-specific workplace examples. By default, under 2 years, trainees classify individual cases. From 2 to under 5 years, they also select examples that match a principle. From 5 years, they also evaluate pairs of cases. All roles share the same objectives and passing rules.
+</div>
 
-Each of six modules has five required segments. Each has four slides, read-aloud notes and a 16-tile assignment. Eight consecutive correct answers end the assignment early. Otherwise 12 of 16 pass. A failed assignment restarts the module.
+## Run the demo
 
-The first browser full-screen exit during any assignment uses the account's warning. The second interrupts the assignment, signs out all sessions and blocks the account. An admin can restore access and reset the warning. A new attempt starts at the interrupted segment. The deadline remains unchanged. Browsers cannot enforce a device lock or reliably report a tab closure.
+Install **Node.js 24** and Git. The portal runs locally with SQLite, so you can explore the full dashboard without setting up a database server.
 
-Each segment contains 32 cases. After two standard attempts, matching questions use those examples in reverse for two further attempts. If a segment runs out, the dashboard flags the shortage. Append cases to all four topics, preserving their order so earlier IDs remain valid.
+```sh
+git clone https://github.com/Taarunkarthik/Palc-Networks.git
+cd Palc-Networks
+npm ci
+npm run demo
+```
 
-After the last assignment the trainee submits the course and receives a PDF certificate. Four designs rotate in order of issue. Each certificate keeps its design on repeat downloads. Admins can download a copy from the completed trainee’s report. The 100% seal indicates completion, independent of marks.
+Open **[127.0.0.1:3180](http://127.0.0.1:3180)** and choose a view.
 
-## Sources and files
+| View | Employee ID | Initial password |
+| --- | --- | --- |
+| Admin dashboard | `ADMIN` | Open `admin-password.txt` in the project folder after the first start. |
+| Trainee portal | `DEMO01` or `DEMO02` | `demo` |
 
-- [PalC Networks](https://palcnetworks.com/) supplied the public product and service descriptions, white logo and four homepage slider images. The onboarding examples and demo policies are illustrative pending company review.
-- server.js handles authentication, scoring, restrictions, reporting and PDF certificates.
-- course.js and topics.js contain lesson data and exercises. Keep these files outside public/.
-- public/ contains the browser interface. Employee provisioning and the final company login policy are pending.
-## Managing trainees
+If you set `ADMIN_PASSWORD` before the first start, use that value instead of the file. Once you change the password in the portal, use the new password.
 
-In Overview or Trainees, use Add trainee or Import Excel. The import dialog includes an .xlsx template. Put Employee ID, Name, Role and Years of experience on the first sheet, using text for IDs that start with zero. Imports accept up to 1,000 rows and 5 MB. Check the preview before importing. Duplicate IDs and invalid rows stop the entire batch.
+> [!TIP]
+> Sign in as **ADMIN** first. The 12 fictional **SAMPLE** records populate the reports. Use **DEMO01** or **DEMO02** to take the course yourself. A private browser window lets you keep both views open.
 
-IDs use uppercase letters, digits, periods, underscores, @ or hyphens and start with a letter or digit. Enter 0 to 80 years, including fractional years. Roles outside the sample list use generic scenarios.
+## Explore the dashboard
 
-After creation save the generated passwords from the one-time display. Each password works until the trainee changes it or an administrator resets it. Passwords are excluded from reports. The seven-day deadline starts when the trainee chooses Begin training.
+A fresh demo has **4 completed trainees**, **6 still training** and **2 blocked accounts**. Here are four places to start.
 
-Open a trainee report to edit the profile, reset their password or remove the account. Editing preserves past attempts and signs out active sessions. Removing permanently deletes the account, its training history and certificate record after confirmation.
-## Course editor
+| Open | Try this |
+| --- | --- |
+| **Trainees → Kabir Singh** | Expand a module to see segment marks and attempts. Download his performance report as a PDF or export the whole cohort to Excel. |
+| **Account access → Nisha Menon** | Review the two full-screen exits and see how an admin restores access. |
+| **Roles & difficulty** | Set experience ranges for a role. In **Course editor**, preview a segment and try the puzzle with that profile. Practice leaves trainee records untouched. |
+| **Certificates → Preview** | Compare four templates with the same recipient details. Save a different design to update future downloads while keeping the certificate ID. |
 
-Sign in as ADMIN and select Course editor. Add or rename a module, then select a segment to edit slides and notes, attach learning material or replace its questions. Removing a module removes its segments from the draft. Save edits as you go. Discard draft restores the published version.
+<details>
+<summary><strong>See the certificate picker</strong></summary>
 
-- Files up to 25 MB each are stored in SQLite. PDF, MP4, MP3, PNG and JPEG display inside the lesson. PPTX, DOCX and TXT are downloadable. Slide text provides the read-aloud transcript.
-- Download the Excel template from the assignment section. In the first sheet use Question, Option A, Option B, Option C, Option D, Correct answer (single letter A–D), and optionally Role, Min years, Max years and Difficulty. Role matches the trainee's role without regard to case. Both year boundaries are inclusive. Blank filters apply to all trainees. Preview the workbook before confirming the replacement. Each segment accepts 16–2,000 rows in one .xlsx file up to 5 MB.
-- Plan at least 16 eligible questions per attempt, or 32 for two full attempts. A shortage for a specific profile stops the attempt and flags the trainee. Published custom banks are fixed for a trainee's course version.
-- Publish course applies the draft to future starts, including provisioned accounts that have not yet begun. Existing trainees keep their original course, files and scoring history. The dashboard compares completion by module ID. Reports and exports use each trainee's version.
-- Back up the SQLite database with its course versions and attachments. Version 1 contains the initial six modules. The original sample question generators use course.js and topics.js.
-### Individual questions
+![A completed trainee’s certificate beside four personalized template thumbnails](docs/certificates.png)
 
-Select a segment in Course editor and choose Manage questions to search the bank, expand answers, edit or remove a question. Add question works even in an empty segment. Each question has four choices, a correct answer and optional role and experience limits. Changes save to the draft. Publish course when ready.
+</details>
 
-Editing a sample bank turns its 32 base questions into a custom bank. The automatic reverse exercises apply only to untouched sample banks. Excel uploads still replace the entire selected bank. Include enough matching questions for all intended attempts.
-### Preview before publishing
+For Excel templates, course publishing, question banks and account management, see the **[administrator guide](docs/admin-guide.md)**.
 
-In Course editor, select Preview module to open its first lesson and use the segment list to jump between lessons. Preview segment opens the selected lesson directly. Try puzzle opens the practice profile form. Choose the role and experience level before starting the full-screen puzzle. It uses the selected draft, the same question filtering and grading as live assignments, and displays the answers for review afterwards.
+## Course rules
 
-Practice uses one temporary attempt per admin session. Each new practice run draws a fresh selection without retaining earlier runs. The second full-screen exit ends practice only. No learner record, restriction, certificate, or publication is created.
+The seven-day deadline starts when a trainee begins training. The default course has **6 modules**, each with **5 segments**. Each segment includes a short slideshow, notes with optional read-aloud audio and a **4 × 4 puzzle**.
 
-### Roles & difficulty
+1. **Choose any tile.** Each tile reveals one question with four choices. Role and experience determine which scenarios appear.
+2. **Pass the segment.** Eight consecutive correct answers finish the puzzle early. Otherwise, continue through all 16 tiles and answer at least 12 correctly to meet the 70% threshold. Only admins see marks.
+3. **Unlock the next module.** Pass all five segments. A failed assignment restarts the module with fresh questions from the available bank.
+4. **Submit the course.** After the final assignment, submit to receive a PDF certificate. Designs rotate automatically. The 100% seal refers to completion.
 
-From Overview or Trainees, open Roles & difficulty. Create or rename roles and assign Easy, Medium or Hard to each experience range. Each start year is inclusive and the next start year ends the previous range. Changes apply to the next puzzle. Renames update assigned trainees and retain earlier question tags. Remove hides the role from new assignments and Restore makes it available again.
+| Default experience | Difficulty | Example task |
+| --- | --- | --- |
+| Under 2 years | Easy | Classify a workplace scenario |
+| 2 to under 5 years | Medium | Choose an example that fits a principle |
+| 5 years or more | Hard | Evaluate two scenarios together |
 
-For custom banks, set Difficulty in the editor or Excel. A blank value works at all levels. Provide at least 16 matching questions per profile and use Try puzzle to check coverage before publishing.
+Admins can change these ranges for each role. The built-in exercises use authored scenarios and rules. No LLM or external API key is required.
 
-### Profile matching
+<details>
+<summary><strong>Full-screen exits and retakes</strong></summary>
 
-The five default roles have tailored work examples. Other roles use their title in general workplace scenarios. Admin-written questions use the entered role and inclusive year limits. The selector prioritises matching role and experience filters over unrestricted questions and shuffles within equal priorities. Add {role}, {years}, {task}, {team}, {tool} or {project} to question text in the editor or workbook for profile substitutions. Choices and answer keys stay as written. An existing assignment keeps the questions it started with.
+The first full-screen exit during an assessment triggers an account warning. A second exit blocks the account and ends the session. An admin can restore access and reset the warning. The trainee restarts the interrupted segment with the original deadline. Browser full-screen mode cannot lock the device or reliably detect tab closures.
 
-### Certificate preview
+Each built-in segment contains 32 cases. After two standard attempts, the portal reverses the matching exercises for two more attempts. If eligible questions run out, the dashboard flags the shortage. For custom banks, allow 16 eligible questions per attempt for each profile.
 
-In Certificates, select Preview beside a completed trainee or use Preview certificate in the trainee report. Choose a thumbnail to see that trainee’s PDF. Close to discard changes or select Save template to update future downloads for that certificate. Previously downloaded copies stay unchanged. Download saved PDF always uses the saved template.
+</details>
 
-### Account menu
+## Local commands
 
-Select the top-right avatar to view your profile, change your password or log out. Changing a password requires the current password and a new one of 8–128 characters. Other sessions for that account are signed out. Changes are stored as salted scrypt hashes in SQLite and persist across restarts. For ADMIN the saved password takes precedence over the initial environment variable or password file. The file is never updated with the new password.
+Run these from the repository root. Stop the server with **Ctrl+C** before managing sample records.
+
+| Command | Effect |
+| --- | --- |
+| `npm run demo` | Add missing sample IDs and start the portal. Existing records keep their progress. |
+| `npm start` | Start the portal with the current database, without adding samples. |
+| `npm run seed` | Run [seed-demo.js](seed-demo.js) without starting the server. |
+| `npm run seed:clear` | Remove marked sample trainees, including edits to those records, and their associated logins and template choices. |
+
+To reset the demo dates and progress, run `npm run seed:clear` followed by `npm run demo`. To start without samples after clearing, run `npm start`.
+
+## How it works
+
+| Layer | Implementation |
+| --- | --- |
+| Interface | HTML, CSS, JavaScript and Lucide icons in [public/](public/) |
+| Server | Node.js 24 and Express in [server.js](server.js) |
+| Storage | SQLite via `node:sqlite` for progress, course versions, attachments and account settings |
+| Course | [Lesson content](course.js), [topics](topics.js), [profile matching](personalize.js) and [role settings](role-settings.js) |
+| Documents | ExcelJS for spreadsheets, PDFKit for reports and certificates, PDF.js for browser previews |
+
+The server listens on `127.0.0.1`. Set `PORT` to change the default port or `DB_FILE` to select another database. Sessions end on restart. Training progress, warnings and access restrictions persist.
+
+> [!IMPORTANT]
+> This is a local demo for a trusted computer. Keep `training.sqlite`, backups and `admin-password.txt` private. Review authentication, course content and company policies before using real employee data.
+
+[PalC Networks](https://palcnetworks.com/) provided the public product descriptions, logo and homepage imagery used in the course. The sample onboarding policies and trainee records are illustrative.
