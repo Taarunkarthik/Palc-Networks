@@ -10,7 +10,7 @@ async function verificationPage() {
   const v = await api(
     "verify?token=" + encodeURIComponent(location.hash.slice(8)),
   );
-  welcome(`<h1>${v.valid ? (v.sample ? "Sample certificate" : "Certificate verified") : "Certificate not found"}</h1>
+  welcome(`<h1>${v.revoked ? "Certificate revoked" : v.valid ? (v.sample ? "Sample certificate" : "Certificate verified") : "Certificate not found"}</h1>
  ${v.valid ? `<p>${esc(v.name)} completed the PalC Networks onboarding course on ${new Date(v.completed).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "Asia/Kolkata" })}.</p><strong>${esc(v.cert)}</strong><p>${v.sample ? "This is a demonstration record." : "Check the recipient and certificate ID against the document."}</p>` : "<p>Check the link or contact the training administrator.</p>"}
  <a class="button" href="/">Training portal</a>`);
 }

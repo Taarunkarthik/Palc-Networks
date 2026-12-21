@@ -32,7 +32,16 @@ async function mail(to, subject, text) {
     { mode: 0o600 },
   );
 }
-export function services({ db, read, save, all, manager, sessions, practice }) {
+export function services({
+  db,
+  read,
+  save,
+  all,
+  manager,
+  sessions,
+  practice,
+  tools,
+}) {
   db.exec(`CREATE TABLE IF NOT EXISTS contacts(id TEXT PRIMARY KEY,email TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS sent(id TEXT,deadline INTEGER,stage TEXT,PRIMARY KEY(id,deadline,stage));
  CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY,at INTEGER,actor TEXT,event TEXT,target TEXT);
@@ -62,7 +71,7 @@ export function services({ db, read, save, all, manager, sessions, practice }) {
     try {
       for (const { id, email, deadline } of db
         .prepare(
-          "SELECT learners.id,email,json_extract(data,'$.deadline') deadline FROM learners JOIN contacts USING(id) WHERE json_extract(data,'$.completed') IS NULL AND json_extract(data,'$.deadline') IS NOT NULL",
+          "SELECT learners.id,email,json_extract(data,'$.deadline') deadline FROM learners LEFT JOIN contacts USING(id) WHERE json_extract(data,'$.completed') IS NULL AND json_extract(data,'$.deadline') IS NOT NULL",
         )
         .all()) {
         const left = deadline - Date.now();
@@ -73,6 +82,18 @@ export function services({ db, read, save, all, manager, sessions, practice }) {
             : left <= day
               ? "Due within 24 hours"
               : "Due within 3 days";
+        const notice = db
+          .prepare("INSERT OR IGNORE INTO sent VALUES(?,?,?)")
+          .run(id, deadline, "in-app " + stage);
+        if (notice.changes)
+          tools.notify(
+            id,
+            stage +
+              " · Your training deadline is " +
+              new Date(deadline).toUTCString() +
+              ".",
+          );
+        if (!email) continue;
         const claim = db
           .prepare("INSERT OR IGNORE INTO sent VALUES(?,?,?)")
           .run(id, deadline, stage);
@@ -116,7 +137,7 @@ export function services({ db, read, save, all, manager, sessions, practice }) {
       post = req.method === "POST";
     const fail = (error, status = 400) => res.status(status).json({ error });
     const ok = () => res.json({ ok: true });
-    const admin = id === "ADMIN";
+    const admin = tools.isAdmin(id);
     if (admin) {
       const event =
         path === "/extend"
@@ -130,6 +151,13 @@ export function services({ db, read, save, all, manager, sessions, practice }) {
         (post &&
           ![
             "/practice",
+            "/admins",
+            "/bulk",
+            "/credential",
+            "/replenish",
+            "/migrate",
+            "/pulse",
+            "/notifications",
             "/password",
             "/logout",
             "/login",
@@ -272,32 +300,12 @@ export function services({ db, read, save, all, manager, sessions, practice }) {
       });
     if (admin && post && path === "/extend") {
       const u = typeof b.id === "string" && read(b.id);
-      if (
-        !u?.deadline ||
-        u.completed ||
-        !Number.isInteger(b.days) ||
-        b.days < 1 ||
-        b.days > 365
-      )
-        return fail("Choose 1–365 extra days for an unfinished course.");
-      const from = u.deadline;
-      u.deadline = Math.max(Date.now(), from) + b.days * day;
-      (u.extensions ??= []).push({
-        at: Date.now(),
-        from,
-        to: u.deadline,
-        days: b.days,
-      });
-      save(u);
-      if (contact(u.id))
-        mail(
-          contact(u.id),
-          "PalC training deadline extended",
-          "Your new deadline is " +
-            new Date(u.deadline).toUTCString() +
-            ". Open " +
-            site,
-        ).catch(() => log("System", "Extension email failed", u.id));
+      try {
+        tools.extend(u, b.days, id);
+      } catch (e) {
+        return fail(e.message);
+      }
+      sendExtension(u);
       return res.json({ learners: all() });
     }
     if (id && !admin && post && path === "/feedback") {
@@ -318,9 +326,23 @@ export function services({ db, read, save, all, manager, sessions, practice }) {
         at: Date.now(),
       };
       save(u);
+      tools.broadcast(
+        u.id + " submitted a training rating of " + b.rating + "/5.",
+      );
       return res.json({ feedback: u.feedback });
     }
     return false;
   }
-  return { handle, log, limit };
+  function sendExtension(u) {
+    if (contact(u.id))
+      mail(
+        contact(u.id),
+        "PalC training deadline extended",
+        "Your new deadline is " +
+          new Date(u.deadline).toUTCString() +
+          ". Open " +
+          site,
+      ).catch(() => log("System", "Extension email failed", u.id));
+  }
+  return { handle, log, limit, sendExtension };
 }

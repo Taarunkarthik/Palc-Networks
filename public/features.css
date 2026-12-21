@@ -291,3 +291,155 @@ header .account {
 [data-theme="light"] .module summary small {
   color: #41516e;
 }
+
+#loadingBar {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #55dbc5,
+    #4369fb,
+    transparent
+  );
+  background-size: 55% 100%;
+  background-repeat: no-repeat;
+}
+.loading #loadingBar {
+  opacity: 1;
+  animation: requestBar 1.1s linear infinite;
+}
+@keyframes requestBar {
+  from {
+    background-position: -125% center;
+  }
+  to {
+    background-position: 225% center;
+  }
+}
+dialog:has(button:disabled) button:disabled,
+button:disabled {
+  opacity: 0.55;
+}
+.loading dialog button:disabled {
+  cursor: progress;
+}
+#connection {
+  position: fixed;
+  z-index: 101;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  width: min(94%, 640px);
+  color: #3e2705;
+  padding: 14px 20px;
+  background: #ffdea1;
+  text-align: center;
+  border-radius: 14px;
+  box-shadow: 0 4px 30px #1113;
+}
+.disconnected :is(.exam, .question) {
+  pointer-events: none;
+  opacity: 0.28;
+}
+.bell {
+  position: relative;
+}
+.bell span {
+  position: absolute;
+  background: #cf3353;
+  color: white;
+  min-width: 19px;
+  font-size: 11px;
+  line-height: 19px;
+  border-radius: 16px;
+  top: -5px;
+  right: -4px;
+}
+.timeline .unread {
+  border-left: 3px solid var(--blue);
+  padding-left: 12px;
+}
+.record.selectable {
+  grid-template-columns: 26px minmax(0, 2fr) 1fr 1fr 66px;
+}
+.pick,
+.riskCheck input {
+  height: 18px;
+  width: 18px;
+  accent-color: var(--blue);
+  cursor: pointer;
+  flex: none;
+}
+.riskCheck {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 15px 0;
+  line-height: 1.6;
+}
+.record:has(.pick:checked) {
+  background: #4264ff15;
+}
+.record .person {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.bulkBar {
+  gap: 20px;
+  margin: 6px 0 12px;
+}
+.bulkBar .bare {
+  font-size: 13px;
+}
+.passwordCopy {
+  font: 600 18px monospace;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+#management:has(.riskCheck) {
+  width: min(620px, 96vw);
+}
+#management:has(.riskCheck) .coverage {
+  max-height: 24vh;
+}
+#management label span input {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .record.selectable {
+    grid-template-columns: 22px 1fr auto;
+    gap: 6px;
+  }
+  .selectable .badge {
+    grid-column: 2;
+  }
+  .selectable .mini {
+    grid-column: 3;
+  }
+  .record.selectable .person > div {
+    overflow-wrap: anywhere;
+  }
+  .bulkBar {
+    gap: 10px;
+  }
+  .workspaceBody header {
+    gap: 5px;
+  }
+  .workspaceBody header .mini {
+    padding: 4px;
+    width: 32px;
+    height: 34px;
+  }
+  .workspaceBody header .homeLogo {
+    padding: 4px;
+  }
+  .workspaceBody header .brand {
+    width: 84px;
+  }
+}

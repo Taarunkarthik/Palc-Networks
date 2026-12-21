@@ -199,8 +199,26 @@ async function confirmCourse(action, k) {
     title,
     `<p>${esc(description)}</p>${warnings}<div class="row">${btn("Cancel", "dismissManager()", "x", "light")}<button class="confirm ${action === "publish" ? "" : "danger"}">${button}</button></div>`,
   );
-  modal.querySelector(".confirm").onclick = () =>
-    manage(() => commitCourse(action, { id: file?.id }));
+  const confirm = modal.querySelector(".confirm");
+  const shortage = action === "publish" && !!modal.querySelector(".coverage");
+  if (shortage) {
+    const label = document.createElement("label");
+    label.className = "riskCheck";
+    label.innerHTML =
+      '<input type="checkbox"> I understand that trainees may run out of questions. Publish anyway.';
+    confirm.parentNode.before(label);
+    confirm.disabled = true;
+    label.firstChild.onchange = () =>
+      (confirm.disabled = !label.firstChild.checked);
+  }
+  confirm.onclick = () =>
+    manage(() =>
+      commitCourse(action, {
+        id: file?.id,
+        acceptShortage:
+          shortage && modal.querySelector(".riskCheck input").checked,
+      }),
+    );
 }
 function uploadDialog(bank) {
   const ext = bank

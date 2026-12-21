@@ -55,6 +55,12 @@ For Excel templates, course publishing, question banks and account management, s
 
 ## Portal tools
 
+- **Administrator accounts** · Create individual logins from ADMIN, use the notification bell and review actions by account ID.
+- **Cohort management** · Select trainees to extend deadlines, restore access, assign roles or remove records in bulk.
+- **Course updates** · Replenish an existing question bank or migrate an unfinished enrollment to a published version. Review [progress and recovery rules](docs/admin-guide.md#helping-a-trainee-resume).
+- **Assessment recovery** · The portal pauses when the deadline expires or connectivity drops. Keep the tab open to retry unconfirmed submissions.
+- **Certificate status** · Revoke a certificate or issue a replacement with a new ID and QR code.
+
 - **Account recovery** · Verify an address in My profile, then use Forgot password on the sign-in page. The local demo writes test messages to the private `local-mail/` directory. Set up SMTP to deliver email.
 - **Deadlines** · Extend an individual deadline from a report. Verified users receive reminders as the deadline approaches.
 - **Reports** · Filter by role and status, sort by progress or date, search the activity log and review trainee ratings. The Excel export includes a Feedback sheet.

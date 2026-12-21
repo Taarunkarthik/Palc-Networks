@@ -5,6 +5,7 @@ let learners = [],
   selectedId;
 function admin(list) {
   resetFilters();
+  selectedTrainees.clear();
   learners = list;
   tab = "Overview";
   query = "";
@@ -14,6 +15,7 @@ function admin(list) {
 function adminTab(next) {
   resetFilters();
   tab = next;
+  selectedTrainees.clear();
   query = "";
   selectedId = null;
   renderAdmin();
@@ -56,7 +58,7 @@ const percent = (n) =>
 function overview() {
   const blocked = learners.filter((u) => u.blockedAt).length,
     warnings = learners.filter((u) => u.warningAt && !u.blockedAt).length;
-  const completed = learners.filter((u) => u.completed).length;
+  const completed = learners.filter((u) => u.cert).length;
   const avg = percent(
     learners.reduce((n, u) => n + doneCount(u) / total(u), 0),
   );
@@ -83,7 +85,11 @@ function overview() {
        u.structure.some((x) => x.id === m.id),
      );
      const count = assigned.filter(
-       (u) => u.module > u.structure.findIndex((x) => x.id === m.id),
+       (u) =>
+         u.module > u.structure.findIndex((x) => x.id === m.id) ||
+         u.structure
+           .find((x) => x.id === m.id)
+           .lessons.every((l) => u.credits?.includes(l.id)),
      ).length;
      return `<div class="barrow"><span>${esc(m.title)}</span><div><i class="tone${i}" style="width:${assigned.length ? (100 * count) / assigned.length : 0}%"></i></div><small>${count}/${assigned.length}</small></div>`;
    })
@@ -135,7 +141,7 @@ function records() {
     .filter(
       (u) =>
         matchesReport(u) &&
-        (tab !== "Certificates" || u.cert) &&
+        (tab !== "Certificates" || u.cert || u.revoked) &&
         (
           u.name +
           " " +
@@ -145,7 +151,7 @@ function records() {
           " " +
           status(u) +
           " " +
-          (u.cert || "") +
+          (u.cert || u.revoked?.cert || "") +
           " " +
           (u.feedback?.comment || "")
         )
@@ -157,7 +163,7 @@ function records() {
     filtered
       .map(
         (u) =>
-          `<div class="record" data-trainee="${u.id}" onclick="if(!event.target.closest('button'))inspectUser(this.dataset.trainee)"><button class="person" onclick="inspectUser('${u.id}')">${avatar(u.name)}<div>${esc(u.name)}<small>${u.id} · ${esc(u.role)}</small></div></button><div>${tab === "Certificates" ? date(u.completed) : tab === "Access" ? attempts(u).flatMap((a) => a.exits).length + " exits" : doneCount(u) + " / " + total(u) + " passed"}</div>${badge(u)}${tab === "Certificates" ? btn("Preview", "previewCertificate('" + u.id + "')", "eye", "light") : tab === "Access" && u.blockedAt ? btn("Unblock", "restore('" + u.id + "')", "lock-open") : mini("View " + u.id, "chevron-right", "inspectUser('" + u.id + "')")}</div>`,
+          `<div class="record ${tab === "Certificates" ? "" : "selectable"}" data-trainee="${u.id}" onclick="if(!event.target.closest('button,input'))inspectUser(this.dataset.trainee)">${rowSelection(u)}<button class="person" onclick="inspectUser('${u.id}')">${avatar(u.name)}<div>${esc(u.name)}<small>${u.id} · ${esc(u.role)}</small></div></button><div>${tab === "Certificates" ? date(u.completed) : tab === "Access" ? attempts(u).flatMap((a) => a.exits).length + " exits" : doneCount(u) + " / " + total(u) + " passed"}</div>${u.revoked ? '<span class="badge red">Revoked</span>' : badge(u)}${tab === "Certificates" && u.revoked ? btn("Reissue", "inspectUser('" + u.id + "');certificateChange()", "award", "light") : tab === "Certificates" ? btn("Preview", "previewCertificate('" + u.id + "')", "eye", "light") : tab === "Access" && u.blockedAt ? btn("Unblock", "restore('" + u.id + "')", "lock-open") : mini("View " + u.id, "chevron-right", "inspectUser('" + u.id + "')")}</div>`,
       )
       .join("") || "<p>No matching records.</p>"
   );
@@ -191,8 +197,10 @@ function attemptLog(a, index) {
 }
 function moduleReport(u, m, i, list) {
   const logs = list.filter((a) => a.module === i);
-  const passed =
+  const prefix =
     i < u.module ? m.lessons.length : i === u.module ? u.segment : 0;
+  const passed =
+    prefix + m.lessons.filter((l) => u.credits?.includes(l.id)).length;
   const resets = logs.filter((a) => a.result === "retry").length;
   const rounds =
     resets + Number(logs.length > 0 && logs.at(-1).result !== "retry");
@@ -218,11 +226,11 @@ function moduleReport(u, m, i, list) {
       const entries = logs.filter((a) => a.segment === j);
       const last = entries.at(-1);
       const label =
-        j < passed
+        j < prefix || u.credits?.includes(lesson.id)
           ? "Passed"
           : i > u.module
             ? "Locked"
-            : j > passed
+            : j > prefix
               ? "Locked"
               : u.blockedAt
                 ? "Blocked"
@@ -254,9 +262,9 @@ function detail(u) {
  <div class="row rosterTools">${u.deadline && !u.completed ? btn("Extend deadline", "extendDeadline()", "calendar-plus", "light") : ""}${btn("Edit trainee", "traineeForm(selectedId)", "pencil", "light")}${btn("Reset password", "confirmAction(&quot;password&quot;,selectedId)", "key-round", "light")}${btn("Remove trainee", "confirmAction(&quot;remove&quot;,selectedId)", "trash-2", "light red")}</div><section class="card profile"><div class="title"><div class="row">${avatar(u.name)}<div><small class="tag">Trainee report · ${u.id}</small><h1>${esc(u.name)}</h1><small>${esc(u.role)} · ${u.years} years of experience</small></div></div>
  <div>${badge(u)}<small>${u.completed ? "Submitted " + date(u.completed) : u.deadline ? "Due " + date(u.deadline) : "Training not started"}</small></div></div>
  ${u.blockedAt ? '<div class="warning">Blocked ' + date(u.blockedAt) + btn("Unblock", "restore('" + u.id + "')", "lock-open") + "</div>" : ""}
- ${extraDetails(u)}${u.shortage ? "<p>Question bank exhausted</p>" : ""}
+ ${reportActions(u)}${extraDetails(u)}${u.shortage ? "<p>Question bank exhausted</p>" : ""}
  ${u.cert ? "<small>Certificate ID · " + esc(u.cert) + "</small>" : ""}
- ${(u.restorations || []).map((r) => "<small>Blocked " + date(r.blocked) + " · Restored by ADMIN " + date(r.restored) + "</small>").join("")}
+ ${(u.restorations || []).map((r) => "<small>Blocked " + date(r.blocked) + " · Restored by " + esc(r.admin || "ADMIN") + " " + date(r.restored) + "</small>").join("")}
  <div class="metrics">${metrics.map(([label, value, ic], i) => `<div class="tone${i}">${icon(ic)}<b>${value}</b><small>${label}</small></div>`).join("")}</div></section>
  <h3>Module progress</h3><p>Expand a segment to review each attempt. Marks show correct answers out of questions answered. Active and interrupted attempts show partial marks.</p>
  ${u.structure.map((m, i) => moduleReport(u, m, i, logs)).join("")}</div>`;
@@ -275,10 +283,10 @@ function renderAdmin() {
   if (selected) return shell(detail(selected), tab, true);
   shell(
     `<div class="title"><div><small class="tag">Training management</small><h1>${tab === "Overview" ? "Overview" : tab === "Access" ? "Account access" : tab}</h1></div><a class="button" href="/api/trainees.xlsx" download>${icon("sheet")} Export all trainees (.xlsx)</a><span class="pill">${icon("calendar-days")}${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span></div>
- ${tab === "Overview" || tab === "Trainees" ? `<div class="row rosterTools">${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${hasDirectory ? btn("Employee directory", "importDirectory()", "building", "light") : ""}${btn("Import Excel", "importTrainees()", "file-up", "light")}${btn("Activity log", "showActivity()", "history", "light")}${btn("Feedback", "feedbackList()", "messages-square", "light")}</div>` : ""} ${tab === "Overview" ? overview() : ""}
+ ${tab === "Overview" || tab === "Trainees" ? `<div class="row rosterTools">${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${hasDirectory ? btn("Employee directory", "importDirectory()", "building", "light") : ""}${btn("Import Excel", "importTrainees()", "file-up", "light")}${btn("Activity log", "showActivity()", "history", "light")}${identity.id === "ADMIN" ? btn("Administrators", "administrators()", "shield-check", "light") : ""}${btn("Feedback", "feedbackList()", "messages-square", "light")}</div>` : ""} ${tab === "Overview" ? overview() : ""}
  
  <section class="card roster"><div class="title"><h3>${tab === "Certificates" ? "Issued certificates" : "Trainee directory"}</h3><label class="search">${icon("search")}<input aria-label="Search trainees" placeholder="Search trainees" value="${esc(query)}" oninput="query=this.value;document.querySelector('#records').innerHTML=records();lucide.createIcons()"></label></div>
- ${reportOptions()}<div id="records">${records()}</div></section>`,
+ ${reportOptions()}${selectionBar()}<div id="records">${records()}</div></section>`,
     tab,
     true,
   );
@@ -292,6 +300,7 @@ function managementDialog(title, body, wide = false) {
   if (wide) dialog.className = "wide";
   dialog.innerHTML = `<div class="title"><h3 id="dialogTitle">${title}</h3>${mini("Close", "x", "dismissManager()")}</div><div class="dialogBody">${body}</div><p class="formError" role="alert"></p>`;
   dialog.setAttribute("aria-labelledby", "dialogTitle");
+  passwordButtons(dialog);
   document.body.append(dialog);
   dialog.addEventListener("close", () => dialog.remove());
   dialog.showModal();
@@ -305,7 +314,7 @@ async function manage(task) {
   const modal = document.querySelector("#management");
   const err = modal.querySelector(".formError");
   err.textContent = "";
-  const buttons = modal.querySelectorAll("button");
+  const buttons = modal.querySelectorAll("button:enabled");
   buttons.forEach((b) => (b.disabled = true));
   try {
     await task();
@@ -352,6 +361,7 @@ async function saveAccounts(action, payload) {
   if (action === "remove" || action === "add") {
     selectedId = null;
     query = "";
+    selectedTrainees.clear();
     tab = "Trainees";
   }
   if (action === "edit" && selectedId)

@@ -60,23 +60,13 @@ function paint(html) {
   window.scrollTo(0, 0);
 }
 async function api(path, data) {
-  const response = await fetch(
-    "/api/" + path,
-    data === undefined
-      ? {}
-      : {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data),
-        },
-  );
-  const body = await response.json();
-  if (!response.ok) {
-    if (response.status === 401) login();
-    throw Error(body.error);
-  }
+  const body = await request(path, data);
+
   if (body.admin) hasDirectory = !!body.directory;
-  if (body.user) user = body.user;
+  if (body.user) {
+    user = body.user;
+    armDeadline();
+  }
   if (body.outline) outline = body.outline;
   if (body.settings) roleConfigs = body.settings;
   if (body.roles) roles = body.roles;
@@ -86,6 +76,14 @@ window.onunhandledrejection = (e) => toast(e.reason.message);
 async function init() {
   try {
     const data = await api("state");
+    accountReady(data);
+    if (
+      !identity &&
+      queued().length &&
+      !retrying &&
+      user?.deadline > Date.now()
+    )
+      return restorePending();
     if (data.admin) admin(data.learners);
     else if (user.name && !user.deadline)
       welcome(
@@ -115,6 +113,7 @@ function welcome(form) {
   );
 }
 function login() {
+  clearAccount();
   preview = null;
   quiz = false;
   welcome(`<h1>Welcome back</h1><p>Sign in to continue your training.</p>
@@ -122,7 +121,7 @@ function login() {
   <label>Password<span>${icon("lock-keyhole")}<input name="password" placeholder="Enter your password" type="password" autocomplete="current-password" required><button type="button" aria-label="Show or hide password" class="bare" onclick="const p=this.previousElementSibling;p.type=p.type==='text'?'password':'text'">${icon("eye")}</button></span></label>
   <button>Sign in ${icon("arrow-right")}</button></form>
   <button class="bare" onclick="recoverAccount()">Forgot password?</button><div class="demo" hidden><b>Trainee demo</b><small>Default password is <strong>demo</strong> unless changed.</small>
-  <div class="row">${["DEMO01", "DEMO02"].map((id) => '<button class="light" onclick="fill(this)">' + id + "</button>").join("")}</div><small>Admins sign in with ADMIN and their private password.</small></div>`);
+  <div class="row">${["DEMO01", "DEMO02"].map((id) => '<button class="light" onclick="fill(this)">' + id + "</button>").join("")}</div><small>Admins sign in with their own ID and password.</small></div>`);
   const demoBox = document.querySelector(".demo");
   api("config").then((cfg) => {
     demoBox.hidden = !cfg.demo;
@@ -161,7 +160,9 @@ const total = (u) =>
 const doneCount = (u) =>
   (u.structure || outline)
     .slice(0, u.module)
-    .reduce((n, m) => n + m.lessons.length, 0) + u.segment;
+    .reduce((n, m) => n + m.lessons.length, 0) +
+  u.segment +
+  (u.credits?.length || 0);
 const progress = (u) => Math.round((100 * doneCount(u)) / total());
 const current = () => outline[user.module]?.lessons[user.segment];
 const photo = [
@@ -205,12 +206,13 @@ function shell(content, section = "Training", isAdmin = false) {
         ["Modules", "layers"],
         ["Certificate", "award"],
       ];
-  const name = isAdmin ? "Administrator" : user.name;
+  const name = isAdmin ? identity.name : user.name;
   paint(`<div class="workspace"><nav>${options.map(([name, ic]) => mini(name, ic, isAdmin ? "adminTab('" + name + "')" : name === "Training" ? "home()" : name === "Modules" ? "home('Modules')" : "certificate()", section === name)).join("")}<hr>${mini("Sign out", "log-out", "logout()")}</nav>
- <div class="workspaceBody"><header>${homeLogo(isAdmin)}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}${mini("Toggle light or dark mode", "sun-moon", "toggleTheme()")}${accountMenu(name, isAdmin)}</header>
+ <div class="workspaceBody"><header>${homeLogo(isAdmin)}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}${notificationButton()}${mini("Toggle light or dark mode", "sun-moon", "toggleTheme()")}${accountMenu(name, isAdmin)}</header>
  <div class="wrap">${content}</div></div></div>`);
 }
 function action() {
+  if (user.revoked) return "Certificate revoked. Contact your administrator.";
   if (user.completed)
     return (
       '<a class="button" href="/api/certificate">Download certificate ' +
@@ -232,7 +234,7 @@ function action() {
 }
 function certificate() {
   shell(
-    `<article class="card result">${icon("award")}<h2>${user.completed ? "Certificate of completion" : "Your certificate"}</h2><p>${user.completed ? esc(user.name) + " · " + date(user.completed) : current() ? "Pass all assignments and submit your training to earn your certificate." : "You passed every assignment. Submit your training to receive your certificate."}</p>${action()}${user.completed ? feedbackAction() : ""}</article>`,
+    `<article class="card result">${icon("award")}<h2>${user.revoked ? "Certificate revoked" : user.completed ? "Certificate of completion" : "Your certificate"}</h2><p>${user.completed ? esc(user.name) + " · " + date(user.completed) : current() ? "Pass all assignments and submit your training to earn your certificate." : "You passed every assignment. Submit your training to receive your certificate."}</p>${action()}${user.completed ? feedbackAction() : ""}</article>`,
     "Certificate",
   );
 }
@@ -258,11 +260,14 @@ function home(section = "Training") {
      (
        m,
        i,
-     ) => `<details class="card module" ${i === u.module ? "open" : ""}><summary><span class="symbol tone${i}">${icon(m.icon)}</span><div><small>Module 0${i + 1}</small><b>${esc(m.title)}</b></div><span class="spacer"></span><small>${i < u.module ? "Completed" : i === u.module ? u.segment + " / " + m.lessons.length + " passed" : "Locked"}</small>${icon("chevron-down")}</summary>
+     ) => `<details class="card module" ${i === u.module ? "open" : ""}><summary><span class="symbol tone${i}">${icon(m.icon)}</span><div><small>Module 0${i + 1}</small><b>${esc(m.title)}</b></div><span class="spacer"></span><small>${i < u.module ? "Completed" : i === u.module || m.lessons.some((l) => u.credits?.includes(l.id)) ? (i === u.module ? u.segment : 0) + m.lessons.filter((l) => u.credits?.includes(l.id)).length + " / " + m.lessons.length + " passed" : "Locked"}</small>${icon("chevron-down")}</summary>
  ${m.lessons
    .map((s, j) => {
      const live = i === u.module && j === u.segment,
-       passed = i < u.module || (i === u.module && j < u.segment);
+       passed =
+         i < u.module ||
+         (i === u.module && j < u.segment) ||
+         u.credits?.includes(s.id);
      return `<button class="segment ${live ? "live" : ""}" ${live && u.deadline > Date.now() ? 'onclick="' + (u.active ? "rules()" : "lesson()") + '"' : "disabled"}>${icon(passed ? "circle-check" : live ? "circle-play" : "lock-keyhole")} ${j + 1}. ${esc(s.name)}<span class="spacer"></span><small>${passed ? "Passed" : live ? "Open lesson" : "Assignment " + (j + 1)}</small></button>`;
    })
    .join("")}</details>`,
@@ -354,7 +359,13 @@ async function begin() {
     return toast("Use a browser that supports full-screen assessments.");
   try {
     await document.documentElement.requestFullscreen();
-    if (!preview) await api("start", {});
+    if (!preview) {
+      if (queued().length) {
+        await restorePending();
+        return;
+      }
+      await api("start", {});
+    }
     quiz = true;
     opened = null;
     if (document.fullscreenElement) grid();
@@ -370,6 +381,13 @@ function grid() {
   <div class="grid">${user.active.tiles.map((t, i) => "<button " + (!t ? "disabled" : "") + ' onclick="flip(' + i + ')">' + (t ? String(i + 1).padStart(2, "0") : icon("check")) + "</button>").join("")}</div></div>`);
 }
 function flip(i) {
+  if (
+    !quiz ||
+    retrying ||
+    busy ||
+    document.body.classList.contains("disconnected")
+  )
+    return;
   opened = i;
   const t = user.active.tiles[i];
   paint(
@@ -377,12 +395,20 @@ function flip(i) {
   );
 }
 async function answer(k) {
-  if (busy || !quiz || !document.fullscreenElement) return;
+  if (
+    document.body.classList.contains("disconnected") ||
+    busy ||
+    retrying ||
+    !quiz ||
+    !document.fullscreenElement ||
+    (!preview && queued().length)
+  )
+    return;
   busy = true;
   try {
     const response = preview
       ? await api("practice", { token: preview.token, tile: opened, answer: k })
-      : await api("answer", { tile: opened, answer: k });
+      : await assessmentRequest("answer", { tile: opened, answer: k });
     const { result } = response;
     if (preview) user.active = response.active;
     if (result) {
@@ -406,6 +432,13 @@ async function answer(k) {
           "</article>",
       );
     } else grid();
+  } catch (e) {
+    if (!e.network && !expiredScreen && currentAccount && !preview) {
+      quiz = false;
+      if (document.fullscreenElement) await document.exitFullscreen();
+      await init();
+    }
+    toast(e.message);
   } finally {
     busy = false;
     if (exitPending) {
@@ -424,13 +457,14 @@ async function onExit() {
   // Disarm until a successful re-entry. Browsers can queue multiple change events.
   quiz = false;
   if (preview) return previewExit();
-  const r = await api("exit", {});
-  if (r.logout) {
-    login();
-    return toast(
-      "Account blocked after a second exit. Ask an administrator to restore access.",
-    );
+  let r;
+  try {
+    r = await assessmentRequest("exit", {});
+  } catch (e) {
+    if (!e.network && !expiredScreen && currentAccount) await init();
+    return;
   }
+  if (r.logout) return;
   paint(
     '<article class="card result">' +
       icon("shield-alert") +
@@ -443,7 +477,7 @@ document.addEventListener("fullscreenchange", onExit);
 if (location.hash.startsWith("#verify/")) verificationPage();
 else init();
 function accountMenu(name, isAdmin) {
-  const id = isAdmin ? "ADMIN" : user.id;
+  const id = isAdmin ? identity.id : user.id;
   return `<div class="account">
  <button type="button" class="identity" aria-label="Account options for ${esc(name)}" aria-expanded="false" aria-controls="accountOptions" onclick="toggleAccount(this)">
  ${avatar(name)}<div>${esc(name)}<small>${esc(id)}</small></div>${icon("chevron-down")}</button>
@@ -475,10 +509,10 @@ document.addEventListener("keydown", (e) => {
 });
 async function showProfile(isAdmin) {
   const account = await api("account");
-  const name = isAdmin ? "Administrator" : user.name;
+  const name = isAdmin ? identity.name : user.name;
   const fields = isAdmin
     ? [
-        ["Account ID", "ADMIN"],
+        ["Account ID", identity.id],
         ["Access", "Administrator"],
       ]
     : [

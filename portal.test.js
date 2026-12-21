@@ -1,3 +1,4 @@
+import ExcelJS from "exceljs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -166,6 +167,120 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
     revision: updated.revision,
   });
   assert.ok(check.alerts.some((a) => a.min === 31));
+  const second = client();
+  const { login } = await admin("admins", {
+    action: "create",
+    name: "New Admin",
+    id: "PERSONAL",
+  });
+  await second("login", login);
+  assert.equal((await second("state")).identity.id, "PERSONAL");
+  await second("admins", { action: "disable", id: "ADMIN" }, 400);
+  await second(
+    "bulk",
+    { action: "extend", ids: ["DEMO01", "DEMO02"], days: 2 },
+    400,
+  );
+  const oldTime = deadline + 3 * 86400000;
+  assert.equal((await user("state")).user.deadline, oldTime);
+  await second("bulk", { action: "extend", ids: ["DEMO01"], days: 2 });
+  assert.equal((await user("pulse", {})).deadline, oldTime + 2 * 86400000);
+  assert.ok(
+    (await admin("activity")).events.some((e) => e.actor === "PERSONAL"),
+  );
+  await admin("admins", { action: "disable", id: "PERSONAL" });
+  await second("state", undefined, 401);
+  await admin("credential", {
+    id: "DEMO02",
+    cert: "TEST-CERT",
+    action: "revoke",
+  });
+  assert.equal((await anon("verify?token=" + token)).revoked, true);
+  await done("certificate", undefined, 400);
+  await admin("credential", { id: "DEMO02", cert: null, action: "reissue" });
+  const replacement = (await done("state")).user;
+  assert.notEqual(replacement.cert, "TEST-CERT");
+  assert.equal((await anon("verify?token=" + token)).valid, false);
+  const notices = await done("notifications", {});
+  assert.ok(notices.unread >= 2);
+  assert.equal(
+    (await done("notifications", { mark: notices.items[0].seq })).unread,
+    0,
+  );
+  const publish = { action: "publish", revision: updated.revision };
+  await admin("course", publish, 400);
+  await admin("course", { ...publish, acceptShortage: true });
+  const { plan } = await admin("migrate", { id: "DEMO01" });
+  assert.equal(plan.from, 1);
+  await admin("migrate", { id: "DEMO01", confirm: true, plan });
+  assert.equal((await user("state")).user.version, 2);
+  const attempt = (await user("start", {})).user.active.attempt;
+  const payload = { attempt, answer: 0, tile: 0, request: randomUUID() };
+  await user("answer", payload);
+  await user("answer", payload);
+  assert.equal(
+    (await user("state")).user.active.tiles.filter((t) => !t).length,
+    1,
+  );
+  db.prepare(
+    "UPDATE learners SET data=json_set(data,'$.deadline',1) WHERE id='DEMO01'",
+  ).run();
+  await user("answer", { ...payload, tile: 1, request: randomUUID() }, 409);
+  await admin("extend", { id: "DEMO01", days: 1 });
+  assert.equal((await user("start", {})).user.active.attempt, attempt);
+  // Fill the first bank's history so the next attempt must use fresh questions.
+  const fixture = JSON.parse(
+    db.prepare("SELECT data FROM learners WHERE id='DEMO01'").get().data,
+  );
+  fixture.active = null;
+  fixture.history = [
+    {
+      module: 0,
+      segment: 0,
+      tiles: bank.questions,
+      result: "retry",
+      exits: [],
+    },
+  ];
+  db.prepare("UPDATE learners SET data=? WHERE id='DEMO01'").run(
+    JSON.stringify(fixture),
+  );
+  await user("start", {}, 400);
+  const book = new ExcelJS.Workbook(),
+    sheet = book.addWorksheet("Questions");
+  sheet.addRow([
+    "Question",
+    "Option A",
+    "Option B",
+    "Option C",
+    "Option D",
+    "Correct answer",
+  ]);
+  for (let i = 0; i < 16; i++)
+    sheet.addRow([
+      "Unique question " + i,
+      "Yes",
+      "No",
+      "Maybe",
+      "Unknown",
+      "B",
+    ]);
+  const fileData = Buffer.from(await book.xlsx.writeBuffer()).toString(
+    "base64",
+  );
+  await admin("replenish", {
+    id: "DEMO01",
+    module: 0,
+    segment: 0,
+    version: 2,
+    file: fileData,
+  });
+  const fresh = (await user("start", {})).user;
+  assert.ok(
+    fresh.active.tiles.every((t) => t.question.startsWith("Unique question")),
+  );
+  assert.equal(fresh.supplements, undefined);
+  assert.equal(fresh.history, undefined);
 });
 
 test("Production configuration excludes demos and requires proxy HTTPS", async (t) => {
@@ -218,4 +333,82 @@ test("Production configuration excludes demos and requires proxy HTTPS", async (
   const response = await login("ADMIN", password);
   assert.ok(response.ok);
   assert.match(response.headers.get("set-cookie"), /Secure/);
+});
+
+test("Inactivity expires an idle session but a full-screen assessment stays active", async (t) => {
+  const { operations } = await import("./operations.js");
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec("CREATE TABLE learners(id TEXT PRIMARY KEY,data TEXT)");
+  t.mock.timers.enable({ apis: ["Date"], now: 100000 });
+  const sessions = new Map([
+    ["idle", "A"],
+    ["working", "B"],
+    ["exam", "C"],
+    ["practice", "ADMIN"],
+  ]);
+  const practice = new Map([["practice", {}]]);
+  const ops = operations({
+    db,
+    sessions,
+    practice,
+    read: () => ({ active: {}, deadline: Date.now() + 1000 }),
+  });
+  const response = { json: (x) => x };
+  for (const key of sessions.keys()) ops.touch(key);
+  t.mock.timers.tick(ops.idleMs - 100);
+  for (const [key, id] of sessions)
+    ops.common(
+      id,
+      key,
+      "/pulse",
+      { exam: ["exam", "practice"].includes(key), active: key === "working" },
+      response,
+    );
+  t.mock.timers.tick(110);
+  assert.equal(ops.expired("idle"), true);
+  for (const key of ["exam", "practice", "working"])
+    assert.equal(ops.expired(key), false);
+  t.mock.timers.tick(ops.idleMs);
+  assert.equal(ops.expired("exam"), true);
+});
+test("Migration retains later passes, remaps history and archives removed lessons", async () => {
+  const { migration, advance } = await import("./enrollment.js");
+  const u = {
+    version: 1,
+    deadline: 1234,
+    module: 0,
+    segment: 3,
+    round: 1,
+    history: [0, 1, 2].map((segment) => ({
+      module: 0,
+      segment,
+      result: "passed",
+    })),
+  };
+  const lessons = (ids) => ids.map((id) => ({ id, name: id }));
+  const modules = [{ id: "M", lessons: lessons(["A", "NEW", "B", "C"]) }];
+  const c = {
+    forUser: () => ({
+      modules: [
+        {
+          id: "M",
+          title: "Original",
+          lessons: lessons(["A", "B", "OLD", "C"]),
+        },
+      ],
+    }),
+    latest: () => 2,
+    get: () => ({ modules }),
+  };
+  const plan = migration(u, c);
+  assert.equal(plan.retained, 2);
+  assert.equal(u.segment, 1);
+  assert.equal(u.history[1].segment, 2);
+  assert.equal(u.archived[0].name, "OLD");
+  assert.deepEqual(u.credits, ["B"]);
+  u.segment++;
+  advance(u, modules);
+  assert.equal(u.segment, 3);
+  assert.equal(u.deadline, 1234);
 });

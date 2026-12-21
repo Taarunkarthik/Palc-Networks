@@ -2,6 +2,23 @@
 
 [Return to the portal overview](../README.md) · [Run the demo](../README.md#run-the-demo)
 
+## Daily administration
+
+- **Administrators** is available to the original `ADMIN` account. Create a named login for each administrator and save the generated password from the one-time display. Named administrators can manage courses and trainees. Only the owner can create administrators, disable or enable them, and reset their passwords. Disabling an account or resetting a password closes that account’s sessions.
+- **Notifications** opens the bell inbox for the signed-in account. Opening it marks the displayed updates and earlier entries as read. Admins receive notices for training completions, blocked accounts, question shortages, certificate changes and feedback. Trainees receive deadline, access and enrollment updates.
+- In **Trainees**, select individual checkboxes or **Select filtered**. Choose **Manage selected** to review all selected people, including those hidden by a later filter. Apply an extension, restore blocked accounts, change roles or remove trainees. Review the names before entering `REMOVE` for permanent deletion. If anyone is ineligible, the whole batch stays unchanged.
+- Under **Certificates**, open a trainee’s report to revoke a certificate. The old QR lookup stops validating and the download disappears. Reissuing creates a fresh ID and QR code while keeping the original design and completion date. Copies already saved on another device cannot be recalled.
+
+## Helping a trainee resume
+
+**Add questions** in a trainee report keeps the original course and progress. It targets the current segment between attempts. Upload a question workbook in the editor format, or leave it blank to pull new custom questions from the same segment in the latest published version. The portal checks profile eligibility, repeats and the remaining pool before saving. For an exhausted segment, provide at least 16 fresh eligible questions.
+
+**Migrate course** appears for unfinished enrollments on an older version. Finish an active puzzle first. Review the number of retained passes, removed passes and outstanding segments before confirming. Matching segment IDs keep their passes, including renamed segments. Recreating a deleted segment assigns a new ID. The trainee resumes at the first incomplete segment and skips previously passed work. The deadline stays unchanged. The report archives attempts for removed segments. Completed training records remain on their original version.
+
+**Deadlines and connections** update in the open portal about every five seconds. When time expires, the assessment pauses without a full-screen strike. Extend the deadline in the report to unlock it again. During a connection loss, stay in full screen and keep the same tab open. The browser queues unconfirmed submissions for that tab and checks the saved attempt on reconnect. Closing the tab can lose unconfirmed work. Confirmed answers persist on the server.
+
+**Inactivity** signs users out after 30 minutes by default. Change `IDLE_MINUTES` in the server environment to adjust the timeout. Connected full-screen puzzles and admin practice sessions remain active. If a prolonged outage ends a session, sign back in using the same tab.
+
 ## Managing trainees
 
 In Overview or Trainees, use Add trainee or Import Excel. The import dialog includes an .xlsx template. Put Employee ID, Name, Role and Years of experience on the first sheet, using text for IDs that start with zero. Imports accept up to 1,000 rows and 5 MB. Check the preview before importing. Duplicate IDs and invalid rows stop the entire batch.
@@ -18,7 +35,7 @@ Sign in as ADMIN and select Course editor. Add or rename a module, then select a
 
 - Files up to 25 MB each are stored in SQLite. PDF, MP4, MP3, PNG and JPEG display inside the lesson. PPTX, DOCX and TXT are downloadable. Slide text provides the read-aloud transcript.
 - Download the Excel template from the assignment section. In the first sheet use Question, Option A, Option B, Option C, Option D, Correct answer (single letter A–D), and optionally Role, Min years, Max years and Difficulty. Role matches the trainee's role without regard to case. Both year boundaries are inclusive. Blank filters apply to all trainees. Preview the workbook before confirming the replacement. Each segment accepts 16–2,000 rows in one .xlsx file up to 5 MB.
-- Plan at least 16 eligible questions per attempt, or 32 for two full attempts. A shortage for a specific profile stops the attempt and flags the trainee. Published custom banks are fixed for a trainee's course version.
+- Plan at least 16 eligible questions per attempt, or 32 for two full attempts. A shortage for a specific profile stops the attempt and flags the trainee. Use Add questions in a trainee report to supplement an existing enrollment.
 - Publish course applies the draft to future starts, including provisioned accounts that have not yet begun. Existing trainees keep their original course, files and scoring history. The dashboard compares completion by module ID. Reports and exports use each trainee's version.
 - Back up the SQLite database with its course versions and attachments. Version 1 contains the initial six modules. The original sample question generators use course.js and topics.js.
 

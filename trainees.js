@@ -160,7 +160,12 @@ export function traineeManager({
         errors.push("Role removed. Restore it or choose another role.");
       if (!/^[A-Z0-9][A-Z0-9_.@-]{0,63}$/.test(id))
         errors.push("Invalid employee ID");
-      else if (id !== original && (demo.includes(id) || read(id)))
+      else if (
+        id !== original &&
+        (demo.includes(id) ||
+          read(id) ||
+          db.prepare("SELECT 1 FROM administrators WHERE id=?").get(id))
+      )
         errors.push("ID already in use");
       if (seen.has(id)) errors.push("Duplicate ID in file");
       seen.add(id);
@@ -300,6 +305,7 @@ export function traineeManager({
   return {
     handle,
     verify,
+    issue,
     verifyCurrent: (id, p) => verify(id, p, adminPassword),
     async recover(id, next, valid) {
       if (

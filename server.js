@@ -1,3 +1,5 @@
+import { operations } from "./operations.js";
+import { advance, availableBank, versionOf } from "./enrollment.js";
 import { services, production } from "./services.js";
 import { priority, scenarioBuilder, authored } from "./personalize.js";
 import express from "express";
@@ -25,6 +27,9 @@ const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite");
 const course = curriculum(db, () => registry);
 const adminRecord = (u) => ({
   ...u,
+  supplements: undefined,
+  enrolledVersion: versionOf(u),
+  latestVersion: course.latest(),
   certificateTemplate: u.cert ? certificates.current(u.cert) : undefined,
   structure: course.forUser(u).structure,
 });
@@ -70,7 +75,29 @@ const manager = traineeManager({
   demo,
   registry,
 });
-const ops = services({ db, manager, sessions, practice, read, save, all });
+const tools = operations({
+  db,
+  manager,
+  sessions,
+  practice,
+  read,
+  save,
+  all,
+  registry,
+  course,
+  certificates,
+  demo,
+});
+const ops = services({
+  db,
+  manager,
+  sessions,
+  practice,
+  read,
+  save,
+  all,
+  tools,
+});
 app.disable("x-powered-by");
 if (production) app.set("trust proxy", "loopback");
 app.use((req, res, next) => {
@@ -86,10 +113,11 @@ function shuffle(items) {
   return items;
 }
 function view(u) {
-  const { history, active, ...profile } = u;
+  const { history, active, supplements, archived, lastRequest, ...profile } = u;
   return {
     ...profile,
     active: active && {
+      attempt: active.attempt || String(active.started),
       tiles: active.tiles.map((t) =>
         t.answer != null ? null : { question: t.question, options: t.options },
       ),
@@ -104,11 +132,10 @@ function newAttempt(
   const lesson = segment.source
     ? original[segment.source[0]].lessons[segment.source[1]]
     : null;
-  const used = new Set(
-    u.history
-      .filter((a) => a.module === u.module && a.segment === u.segment)
-      .flatMap((a) => a.tiles.map((t) => t.id)),
-  );
+  const previous = u.history
+    .filter((a) => a.module === u.module && a.segment === u.segment)
+    .flatMap((a) => a.tiles);
+  const used = new Set(previous.map((t) => t.id));
   const tiles = [];
   const profile = registry.profile(u);
   const build = lesson ? scenarioBuilder(profile, segment, lesson) : null;
@@ -121,10 +148,19 @@ function newAttempt(
       correct: options.indexOf(item.options[item.correct]),
     });
   };
-  if (segment.bank) {
-    const pool = shuffle(
-      segment.bank.filter((q) => !used.has(q.id) && priority(q, profile) >= 0),
-    );
+  const extra = u.supplements?.[segment.id];
+  if (
+    segment.bank ||
+    (extra?.length &&
+      lesson.topics.some((t, i) =>
+        ["", "match-"].every(
+          (prefix) =>
+            t.cases.filter((_, j) => !used.has(prefix + i + "-" + j)).length <
+            4,
+        ),
+      ))
+  ) {
+    const pool = shuffle(availableBank(u, segment, profile, previous));
     pool.sort((a, b) => priority(b, profile) - priority(a, profile));
     if (pool.length < 16) return null;
     for (const q of pool.slice(0, 16)) {
@@ -165,6 +201,7 @@ function newAttempt(
   return {
     module: u.module,
     segment: u.segment,
+    attempt: randomUUID(),
     started: Date.now(),
     exits: [],
     tiles: shuffle(tiles),
@@ -181,14 +218,19 @@ function finish(u, result) {
   if (result === "retry") {
     u.segment = 0;
     u.round++;
+    u.credits = u.credits?.filter(
+      (id) => !modules[u.module].lessons.some((l) => l.id === id),
+    );
   }
   if (result === "passed" && ++u.segment === modules[u.module].lessons.length) {
     u.module++;
     u.segment = 0;
     u.round = 1;
   }
+  if (result === "passed") advance(u, modules);
 }
 app.use("/api/course", express.json({ limit: "36mb" }));
+app.use("/api/replenish", express.json({ limit: "8mb" }));
 app.use("/api/trainees", express.json({ limit: "8mb" }));
 app.use(express.json({ limit: "8kb" }));
 app.use("/api", async (req, res, next) => {
@@ -196,6 +238,7 @@ app.use("/api", async (req, res, next) => {
   if (req.method === "POST" && !req.is("application/json"))
     return res.sendStatus(415);
   const key = req.headers.cookie?.match(/(?:^|; *)session=([a-f0-9-]+)/)?.[1];
+  const timedOut = tools.expired(key);
   const id = sessions.get(key);
   const { path, body: b } = req;
   const fail = (error, status = 400) => res.status(status).json({ error });
@@ -208,6 +251,15 @@ app.use("/api", async (req, res, next) => {
     (!b || typeof b !== "object" || Array.isArray(b))
   )
     return fail("Invalid request.");
+  if (timedOut && path !== "/login")
+    return fail("Signed out due to inactivity.", 401);
+  if (id && path !== "/pulse") tools.touch(key);
+  if (
+    id &&
+    req.method === "POST" &&
+    ["/pulse", "/notifications"].includes(path)
+  )
+    return tools.common(id, key, path, b, res);
   if ((await ops.handle(req, res, id, key)) !== false) return;
   if (id && sessions.get(key) !== id) return fail("Please sign in.", 401);
   if (path === "/login" && req.method === "POST") {
@@ -217,7 +269,8 @@ app.use("/api", async (req, res, next) => {
     if (ops.limit("login:" + req.ip + ":" + name, 20, 60000))
       return fail("Please wait a minute and try again.", 429);
     const allowed = await manager.verify(name, b.password, adminPassword);
-    if (!allowed) return fail("Check your employee ID and password.");
+    if (!allowed || tools.account(name)?.disabled)
+      return fail("Check your employee ID and password.");
     if (read(name)?.blockedAt)
       return fail(
         "Account blocked. Ask an administrator to restore access.",
@@ -227,7 +280,8 @@ app.use("/api", async (req, res, next) => {
     practice.delete(key);
     sessions.delete(key);
     sessions.set(token, name);
-    if (name === "ADMIN") ops.log(name, "Sign in");
+    tools.touch(token);
+    if (tools.isAdmin(name)) ops.log(name, "Sign in");
     res.cookie("session", token, {
       secure: production,
       httpOnly: true,
@@ -243,7 +297,7 @@ app.use("/api", async (req, res, next) => {
     return res.json({ logout: true });
   }
   if (path === "/logout" && req.method === "POST") {
-    if (id === "ADMIN") ops.log(id, "Logout");
+    if (tools.isAdmin(id)) ops.log(id, "Logout");
     return logout();
   }
   if (path === "/password" && req.method === "POST") {
@@ -262,10 +316,23 @@ app.use("/api", async (req, res, next) => {
     return res.json({ ok: true });
   }
   if (path.startsWith("/trainees/"))
-    return id === "ADMIN"
+    return tools.isAdmin(id)
       ? manager.handle(req, res)
       : fail("Administrator access required.", 403);
-  if (id === "ADMIN") {
+  if (tools.isAdmin(id)) {
+    if (
+      req.method === "POST" &&
+      ["/admins", "/bulk", "/migrate", "/replenish", "/credential"].includes(
+        path,
+      )
+    ) {
+      try {
+        return res.json(await tools.handle(id, key, path, b, ops));
+      } catch (e) {
+        return fail(e.message);
+      }
+    }
+
     if (path === "/roles" && req.method === "POST") {
       try {
         registry.change(b);
@@ -369,6 +436,9 @@ app.use("/api", async (req, res, next) => {
     if (path === "/state")
       return res.json({
         admin: true,
+        identity: tools.account(id),
+        unread: tools.unread(id),
+        idleMs: tools.idleMs,
         directory: !!process.env.EMPLOYEE_DB,
         learners: all(),
         outline: course.get(course.latest()).outline,
@@ -378,14 +448,7 @@ app.use("/api", async (req, res, next) => {
     if (path === "/unblock" && req.method === "POST") {
       const target = read(b.id);
       if (!target?.blockedAt) return fail("No blocked account found.");
-      (target.restorations ??= []).push({
-        blocked: target.blockedAt,
-        restored: Date.now(),
-        admin: id,
-      });
-      target.blockedAt = null;
-      target.warningAt = null;
-      save(target);
+      tools.restore(target, id);
       return res.json({ learners: all() });
     }
     return fail("Unknown action.", 403);
@@ -406,7 +469,13 @@ app.use("/api", async (req, res, next) => {
   const { modules, outline } = course.forUser(u);
   if (path === "/unblock") return fail("Administrator access required.", 403);
   const state = () =>
-    res.json({ user: view(u), outline, roles: registry.names() });
+    res.json({
+      user: view(u),
+      outline,
+      roles: registry.names(),
+      unread: tools.unread(id),
+      idleMs: tools.idleMs,
+    });
   if (path === "/state") return state();
   if (path === "/certificate" && req.method === "GET" && u.cert)
     return certificates.download(u, res);
@@ -437,17 +506,36 @@ app.use("/api", async (req, res, next) => {
     save(u);
     return state();
   }
-  if (!u.deadline || Date.now() > u.deadline || u.completed)
+  if (path === "/answer" && b.request && u.lastRequest?.id === b.request)
+    return res.json({ user: view(u), result: u.lastRequest.result });
+  if (u.deadline && Date.now() >= u.deadline && !u.completed)
+    return res
+      .status(409)
+      .json({
+        expired: true,
+        deadline: u.deadline,
+        error: "Training deadline passed. Your progress is saved.",
+      });
+  if (!u.deadline || u.completed)
     return fail("This course is not open for submissions.");
   if (path === "/submit" && u.module === modules.length) {
     u.completed = Date.now();
     u.cert = certificates.issue(u.completed);
+    tools.broadcast(u.name + " completed training.");
+    tools.notify(id, "Your certificate is ready.");
     save(u);
     return state();
   }
   if (u.module >= modules.length) return fail("All modules passed.");
   if (path === "/start") {
     if (!u.active) u.active = newAttempt(u);
+    if (!u.active && !u.shortage)
+      tools.broadcast(
+        u.id +
+          " needs more eligible questions in " +
+          modules[u.module].lessons[u.segment].name +
+          ".",
+      );
     u.shortage = !u.active;
     save(u);
     if (u.shortage)
@@ -458,16 +546,25 @@ app.use("/api", async (req, res, next) => {
   }
   const a = u.active;
   if (!a) return fail("No assessment in progress.");
+  if (b.attempt && b.attempt !== (a.attempt || String(a.started)))
+    return fail("This assignment changed. Reopen your training.", 409);
   if (path === "/exit") {
+    if (b.request && a.lastExit === b.request) return state();
+    a.lastExit = b.request;
     a.exits.push(Date.now());
     if (u.warningAt) {
       u.blockedAt = Date.now();
+      tools.broadcast(u.id + " was blocked after a second full-screen exit.");
       finish(u, "interrupted");
       save(u);
       for (const [k, v] of sessions) if (v === id) sessions.delete(k);
       return logout();
     }
     u.warningAt = Date.now();
+    tools.notify(
+      id,
+      "Full-screen warning used. Another exit blocks your account.",
+    );
     save(u);
     return state();
   }
@@ -475,6 +572,7 @@ app.use("/api", async (req, res, next) => {
     const result = grade(a, b);
     if (result === false)
       return fail("Select an unanswered tile and one option.");
+    if (b.request) u.lastRequest = { id: b.request, result };
     if (result) finish(u, result);
     save(u);
     return res.json({ user: view(u), result });

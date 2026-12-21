@@ -181,7 +181,7 @@ function changeQuestion(l, b) {
   l.bank = rows;
   return rows;
 }
-async function parseBank(file) {
+export async function parseBank(file) {
   const book = new ExcelJS.Workbook();
   try {
     await book.xlsx.load(Buffer.from(file, "base64"));
@@ -341,7 +341,7 @@ export function curriculum(db, getRegistry) {
       const structure = outline.map(({ id, title, lessons }) => ({
         id,
         title,
-        lessons: lessons.map(({ name }) => ({ name })),
+        lessons: lessons.map(({ id, name }) => ({ id, name })),
       }));
       cache.set(id, { modules, outline, structure });
     }
@@ -480,6 +480,11 @@ export function curriculum(db, getRegistry) {
           l.bank = bank;
           break;
         case "publish":
+          requireValue(
+            b.acceptShortage === true ||
+              !coverage(modules, getRegistry()).length,
+            "Question shortages detected. Check coverage and confirm to publish.",
+          );
           requireValue(modules.length, "Add at least one module.");
           for (const mod of modules) {
             requireValue(

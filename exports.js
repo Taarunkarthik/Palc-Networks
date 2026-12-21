@@ -29,8 +29,10 @@ function report(u) {
   const logs = u.active ? [...u.history, u.active] : u.history;
   const modules = u.structure.map((m, i) => {
     const items = logs.filter((a) => a.module === i);
-    const passed =
+    const prefix =
       i < u.module ? m.lessons.length : i === u.module ? u.segment : 0;
+    const passed =
+      prefix + m.lessons.filter((l) => u.credits?.includes(l.id)).length;
     const retries = items.filter((a) => a.result === "retry").length;
     const rounds =
       retries + Number(items.length > 0 && items.at(-1).result !== "retry");
@@ -50,9 +52,9 @@ function report(u) {
       const entries = items.filter((a) => a.segment === j);
       const last = entries.at(-1);
       const label =
-        j < passed
+        j < prefix || u.credits?.includes(l.id)
           ? "Passed"
-          : i > u.module || j > passed
+          : i > u.module || j > prefix
             ? "Locked"
             : u.blockedAt
               ? "Blocked"
@@ -231,7 +233,7 @@ export async function workbook(users) {
         : null,
       local(u.deadline),
       local(u.completed),
-      u.cert,
+      u.revoked ? "Revoked · " + u.revoked.cert : u.cert,
       local(u.warningAt),
       local(u.blockedAt),
       u.sample ? "Yes" : "No",
@@ -386,6 +388,18 @@ export function performancePDF(u, res) {
     muted,
   );
   y += 19;
+  if (u.revoked) {
+    text(
+      "Certificate revoked · " + u.revoked.cert,
+      36,
+      y,
+      520,
+      9,
+      false,
+      muted,
+    );
+    y += 16;
+  }
   if (u.cert) {
     text("Certificate ID   " + u.cert, 36, y, 520, 9, false, muted);
     y += 19;

@@ -77,7 +77,13 @@ export function certificateRegistry(db) {
           "SELECT data FROM verification JOIN learners ON cert=json_extract(data,'$.cert') WHERE token=?",
         )
         .get(token);
-      if (!row) return { valid: false };
+      if (!row)
+        return {
+          valid: false,
+          revoked: !!db
+            .prepare("SELECT 1 FROM verification WHERE token=?")
+            .get(token),
+        };
       const { name, cert, completed, sample } = JSON.parse(row.data);
       return { valid: true, name, cert, completed, sample: !!sample };
     },
