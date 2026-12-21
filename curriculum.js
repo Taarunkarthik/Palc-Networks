@@ -254,7 +254,64 @@ function publicOutline(modules) {
     })),
   }));
 }
-export function curriculum(db) {
+// Sweep inclusive question boundaries inside each experience band, including fractional years.
+function coverage(modules, registry) {
+  const alerts = [];
+  const roles = registry.list().filter((r) => !r.removed);
+  for (const m of modules)
+    for (const l of m.lessons) {
+      if (!l.bank && l.source) continue;
+      for (const role of roles) {
+        const profile = registry.profile({ role: role.name, years: 0 });
+        for (const [i, band] of role.bands.entries()) {
+          const end = role.bands[i + 1]?.from ?? 81;
+          const level = ["Easy", "Medium", "Hard"][band.level];
+          const events = new Map([[band.from, [0, 0]]]);
+          function point(at) {
+            if (!events.has(at)) events.set(at, [0, 0]);
+            return events.get(at);
+          }
+          for (const q of l.bank || []) {
+            if (
+              (q.role && !profile.matches(q.role)) ||
+              (q.difficulty && q.difficulty !== level) ||
+              q.max < band.from ||
+              q.min >= end
+            )
+              continue;
+            point(Math.max(band.from, q.min))[0]++;
+            if (q.max < end && q.max < 80) point(q.max)[1]++;
+          }
+          let count = 0,
+            min = Infinity,
+            where = "";
+          for (const at of [...events.keys()].sort((a, b) => a - b)) {
+            const [start, stop] = events.get(at);
+            count += start;
+            if (count < min) {
+              min = count;
+              where = at + " years";
+            }
+            count -= stop;
+            if (count < min) {
+              min = count;
+              where = "just above " + at + " years";
+            }
+          }
+          if (min < 32)
+            alerts.push({
+              segment: m.title + " / " + l.name,
+              role: role.name,
+              level,
+              where,
+              min,
+            });
+        }
+      }
+    }
+  return alerts.sort((a, b) => a.min - b.min);
+}
+export function curriculum(db, getRegistry) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS course_versions (id INTEGER PRIMARY KEY, data TEXT); CREATE TABLE IF NOT EXISTS course_files (id TEXT PRIMARY KEY, data BLOB)",
   );
@@ -347,6 +404,8 @@ export function curriculum(db) {
         "Course changed. Refresh the editor before saving.",
       );
       const modules = pending?.modules || structuredClone(get(version).modules);
+      if (b.action === "coverage")
+        return res.json({ alerts: coverage(modules, getRegistry()) });
       const m = modules.find((x) => x.id === b.module),
         l = m?.lessons.find((x) => x.id === b.lesson);
       let upload;

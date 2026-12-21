@@ -2,4 +2,8 @@ node_modules/
 *.sqlite*
 .env
 admin-password.txt
+local-mail/
+backups/
+.env.*
+!.env.example
 

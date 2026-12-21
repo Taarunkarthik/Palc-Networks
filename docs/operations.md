@@ -1,0 +1,36 @@
+# Operating the training portal
+
+[Project overview](../README.md) · [Administrator guide](admin-guide.md)
+
+## Try the new features locally
+
+- Sign in, select the avatar and open **My profile → Verify email**. Enter your current password. With SMTP unset, open the newest text file in `local-mail/` beside the server. Enter its six-digit code within ten minutes. The directory is private to this computer and excluded from Git. Remove local test messages when finished.
+- Select **Forgot password?** on the login screen. Use the employee ID and a fresh code from the verified address. Successful recovery ends the previous sessions. Codes expire after five guesses or ten minutes. Restarting the server clears outstanding codes. An admin can reset a trainee's password if the trainee has no verified address. Set up the admin recovery address before rollout.
+- Use the sun and moon icon to switch themes. The choice stays in the browser.
+- The server checks deadlines at startup and every 15 minutes while running. For each verified, unfinished account it sends at most one message per deadline in each window. The windows cover 24–72 hours remaining, the last 24 hours and the first 24 hours overdue. Missed windows are skipped. A deadline extension sends a separate message and starts a new schedule.
+- In a trainee report select **Extend deadline**. Add 1–365 days to the later of the current deadline and now. Trainees keep their progress and any account restrictions.
+- **Activity log** searches up to 1,000 recent events. The log includes successful admin changes, downloads of reports, password changes and recovery events. It also records reminder delivery outcomes. All admins currently share one ADMIN identity.
+- Search the directory by name, ID, role, status, certificate or feedback text. Filter by status or role and sort by deadline, progress, attempts, exits, rating or completion. **Export all trainees** always includes the full cohort and the Feedback sheet.
+- Run **Course editor → Check coverage** before publication. The editor repeats this check when you select Publish course. For each active role it checks the configured difficulty and inclusive question limits across fractional experience ranges. Warnings identify the smallest eligible pool in each band. Fewer than 16 can stop a first attempt. Fewer than 32 may prevent a full retake. Resolve shortages before assigning that profile. A warning alone does not block publication.
+- Trainees can leave one named rating and optional comment after submission or from **Certificate → Rate training**. Admins can read responses under **Feedback**, in individual reports and in Excel.
+- A QR code on each new PDF opens a public lookup showing the name, certificate ID and date. Anyone with the link can see those fields. Sample records carry a demo label. A deleted trainee's code stops resolving. The default loopback URL works only on the portal computer. Set the final public origin before distributing certificates. Download fresh copies for the new address.
+
+## Company directory
+
+The default login uses portal credentials. Excel import remains available. For the optional read-only directory, set `EMPLOYEE_DB` to an accessible SQLite snapshot prepared by IT. Provide a table or view named `portal_employees` with fields `id` (text), `name` (text), `role` (text) and `years` (number). Keep employee IDs as text to preserve leading zeros.
+
+Open **Employee directory** in the dashboard. Review and confirm up to 1,000 new people at a time. Existing IDs are skipped. The portal issues its own temporary sign-in details. IT still needs to supply the actual directory mapping and identity provider requirements. This import does not synchronize password changes, disable departures or implement company SSO.
+
+## Deployment checklist for IT
+
+1. Review the demo lessons and replace them with company-approved materials. Verify the question pools, email retention, certificate disclosure and access policy. Test with a pilot group.
+2. Install Node.js 24 and the project under `/opt/palc` on a Linux host. Run `npm ci --omit=dev` and `npm test`. Use a dedicated `palc` service user. Verify the Node executable path in the supplied unit files.
+3. Store a private copy of [.env.example](../.env.example) at `/etc/palc/portal.env`. Set a fresh administrator password, a new persistent database path, the real HTTPS origin, the sender address and the authenticated SMTP URL. Use an SMTP service that supports TLS. Keep demo databases separate. Production startup rejects sample cohorts and disables the two demo logins. Use one process because sessions, practice and one-time codes live in memory.
+4. The files under [deploy](../deploy) are configuration examples. Install the service and backup timer with systemd. Set `PORTAL_DOMAIN` for Caddy to the public DNS hostname. Configure DNS and HTTPS on that host. Keep the Node listener on loopback behind the local proxy. Use the same port for both services. Enable the portal and backup timer after confirming the environment and file permissions.
+5. Verify sign-in, mail delivery, a complete training attempt, certificate lookup from a second device and a backup restore in staging. Arrange an independent security review before using real employee data.
+
+## Backups and recovery
+
+Run `npm run backup` from the project root with the same database configuration as the portal. The script takes a SQLite snapshot, runs a consistency check and reads the trainee count. The example systemd timer schedules this daily at 02:00 server time. The default location is `backups/`. Set `BACKUP_DIR` to change it. Restrict access to snapshots, arrange encrypted off-host copies and choose a retention policy. The script does not delete old backups.
+
+To test recovery, copy a snapshot to a new private location, point a separate instance at that copy using `DB_FILE`, and use a different port with external email disabled. Verify learner histories, issued certificates and attachments before any replacement. Keep a copy of the current database. Never overwrite a running database.

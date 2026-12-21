@@ -75,6 +75,7 @@ async function api(path, data) {
     if (response.status === 401) login();
     throw Error(body.error);
   }
+  if (body.admin) hasDirectory = !!body.directory;
   if (body.user) user = body.user;
   if (body.outline) outline = body.outline;
   if (body.settings) roleConfigs = body.settings;
@@ -108,7 +109,7 @@ function welcome(form) {
       icon("arrow-up-right") +
       '</a></aside><section><div class="form">' +
       brand +
-      '<small class="tag">Employee onboarding</small>' +
+      '<button class="bare themeSwitch" aria-label="Toggle light or dark mode" onclick="toggleTheme()"><i data-lucide="sun-moon"></i></button><small class="tag">Employee onboarding</small>' +
       form +
       "</div></section></div>",
   );
@@ -120,8 +121,12 @@ function login() {
   <form onsubmit="signIn(event)"><label>Employee ID<span>${icon("badge")}<input name="id" placeholder="Enter your employee ID" autocomplete="username" required></span></label>
   <label>Password<span>${icon("lock-keyhole")}<input name="password" placeholder="Enter your password" type="password" autocomplete="current-password" required><button type="button" aria-label="Show or hide password" class="bare" onclick="const p=this.previousElementSibling;p.type=p.type==='text'?'password':'text'">${icon("eye")}</button></span></label>
   <button>Sign in ${icon("arrow-right")}</button></form>
-  <div class="demo"><b>Trainee demo</b><small>Default password is <strong>demo</strong> unless changed.</small>
+  <button class="bare" onclick="recoverAccount()">Forgot password?</button><div class="demo" hidden><b>Trainee demo</b><small>Default password is <strong>demo</strong> unless changed.</small>
   <div class="row">${["DEMO01", "DEMO02"].map((id) => '<button class="light" onclick="fill(this)">' + id + "</button>").join("")}</div><small>Admins sign in with ADMIN and their private password.</small></div>`);
+  const demoBox = document.querySelector(".demo");
+  api("config").then((cfg) => {
+    demoBox.hidden = !cfg.demo;
+  });
 }
 function fill(el) {
   const f = document.forms[0].elements;
@@ -202,7 +207,7 @@ function shell(content, section = "Training", isAdmin = false) {
       ];
   const name = isAdmin ? "Administrator" : user.name;
   paint(`<div class="workspace"><nav>${options.map(([name, ic]) => mini(name, ic, isAdmin ? "adminTab('" + name + "')" : name === "Training" ? "home()" : name === "Modules" ? "home('Modules')" : "certificate()", section === name)).join("")}<hr>${mini("Sign out", "log-out", "logout()")}</nav>
- <div class="workspaceBody"><header>${homeLogo(isAdmin)}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}${accountMenu(name, isAdmin)}</header>
+ <div class="workspaceBody"><header>${homeLogo(isAdmin)}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}${mini("Toggle light or dark mode", "sun-moon", "toggleTheme()")}${accountMenu(name, isAdmin)}</header>
  <div class="wrap">${content}</div></div></div>`);
 }
 function action() {
@@ -227,13 +232,14 @@ function action() {
 }
 function certificate() {
   shell(
-    `<article class="card result">${icon("award")}<h2>${user.completed ? "Certificate of completion" : "Your certificate"}</h2><p>${user.completed ? esc(user.name) + " · " + date(user.completed) : current() ? "Pass all assignments and submit your training to earn your certificate." : "You passed every assignment. Submit your training to receive your certificate."}</p>${action()}</article>`,
+    `<article class="card result">${icon("award")}<h2>${user.completed ? "Certificate of completion" : "Your certificate"}</h2><p>${user.completed ? esc(user.name) + " · " + date(user.completed) : current() ? "Pass all assignments and submit your training to earn your certificate." : "You passed every assignment. Submit your training to receive your certificate."}</p>${action()}${user.completed ? feedbackAction() : ""}</article>`,
     "Certificate",
   );
 }
 async function submitCourse() {
   await api("submit", {});
   certificate();
+  feedbackForm();
 }
 function home(section = "Training") {
   if (preview) return previewLesson(user.segment);
@@ -434,7 +440,8 @@ async function onExit() {
   );
 }
 document.addEventListener("fullscreenchange", onExit);
-init();
+if (location.hash.startsWith("#verify/")) verificationPage();
+else init();
 function accountMenu(name, isAdmin) {
   const id = isAdmin ? "ADMIN" : user.id;
   return `<div class="account">
@@ -466,7 +473,8 @@ for (const type of ["click", "focusin"])
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeAccount();
 });
-function showProfile(isAdmin) {
+async function showProfile(isAdmin) {
+  const account = await api("account");
   const name = isAdmin ? "Administrator" : user.name;
   const fields = isAdmin
     ? [
@@ -496,7 +504,7 @@ function showProfile(isAdmin) {
   managementDialog(
     "My profile",
     `<div class="accountName row">${avatar(name)}<strong>${esc(name)}</strong></div>
- <dl class="accountFields">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`,
+ <dl class="accountFields">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}<div><dt>Verified email</dt><dd>${esc(account.email || "None yet")}</dd></div></dl>${btn(account.email ? "Change email" : "Verify email", "verifyEmail()", "mail", "light")}${account.local ? "<p>Local demo • Messages appear in the project’s local-mail folder.</p>" : ""}`,
   );
 }
 function changePassword() {

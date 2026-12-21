@@ -203,7 +203,18 @@ export async function workbook(users) {
     ["Correct answer", 45],
     ["Result", 16],
   ]);
+  const feedback = sheet("Feedback", [
+    ["Rating / 5", 14],
+    ["Feedback", 65],
+    date("Submitted"),
+  ]);
   for (const u of users) {
+    if (u.feedback)
+      feedback(u, [
+        u.feedback.rating,
+        u.feedback.comment,
+        local(u.feedback.at),
+      ]);
     const { logs, modules, passed } = report(u);
     const total = modules.reduce((n, m) => n + m.lessons.length, 0);
     roster(u, [
@@ -215,7 +226,9 @@ export async function workbook(users) {
       passed / total,
       logs.length,
       exits(logs),
-      u.deadline ? local(u.deadline - 604800000) : null,
+      u.deadline
+        ? local((u.extensions?.[0]?.from || u.deadline) - 604800000)
+        : null,
       local(u.deadline),
       local(u.completed),
       u.cert,

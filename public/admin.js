@@ -1,8 +1,10 @@
+let hasDirectory = false;
 let learners = [],
   tab = "Overview",
   query = "",
   selectedId;
 function admin(list) {
+  resetFilters();
   learners = list;
   tab = "Overview";
   query = "";
@@ -10,6 +12,7 @@ function admin(list) {
   renderAdmin();
 }
 function adminTab(next) {
+  resetFilters();
   tab = next;
   query = "";
   selectedId = null;
@@ -95,7 +98,12 @@ function events() {
         time,
         html: `<button class="event" onclick="inspectUser('${u.id}')">${icon(ic)}<div>${esc(u.name)}<small>${label}</small></div><span class="spacer"></span><small>${date(time)}</small></button>`,
       });
-    if (u.deadline) add(u.deadline - 604800000, "user-plus", "Enrolled");
+    if (u.deadline)
+      add(
+        (u.extensions?.[0]?.from || u.deadline) - 604800000,
+        "user-plus",
+        "Enrolled",
+      );
     else add(u.addedAt, "user-plus", "Account added");
     if (u.completed) add(u.completed, "award", "Certificate issued");
     for (const a of attempts(u)) {
@@ -126,12 +134,25 @@ function records() {
   const filtered = learners
     .filter(
       (u) =>
+        matchesReport(u) &&
         (tab !== "Certificates" || u.cert) &&
-        (u.name + " " + u.id + " " + u.role + " " + status(u))
+        (
+          u.name +
+          " " +
+          u.id +
+          " " +
+          u.role +
+          " " +
+          status(u) +
+          " " +
+          (u.cert || "") +
+          " " +
+          (u.feedback?.comment || "")
+        )
           .toLowerCase()
           .includes(query.toLowerCase()),
     )
-    .sort((a, b) => (b.blockedAt || 0) - (a.blockedAt || 0));
+    .sort(sortReport);
   return (
     filtered
       .map(
@@ -230,10 +251,10 @@ function detail(u) {
   return `<div class="report">
  <div class="title">${btn("Back to " + tab, "closeReport()", "arrow-left", "bare")}
  ${u.cert ? btn("Preview certificate", "previewCertificate(selectedId)", "eye", "light") + '<a class="button light" href="/api/certificate?id=' + encodeURIComponent(u.id) + '" download>Download certificate</a>' : ""} <a class="button" href="/api/performance.pdf?id=${encodeURIComponent(u.id)}" download>${icon("file-down")} Download PDF</a></div>
- <div class="row rosterTools">${btn("Edit trainee", "traineeForm(selectedId)", "pencil", "light")}${btn("Reset password", "confirmAction(&quot;password&quot;,selectedId)", "key-round", "light")}${btn("Remove trainee", "confirmAction(&quot;remove&quot;,selectedId)", "trash-2", "light red")}</div><section class="card profile"><div class="title"><div class="row">${avatar(u.name)}<div><small class="tag">Trainee report · ${u.id}</small><h1>${esc(u.name)}</h1><small>${esc(u.role)} · ${u.years} years of experience</small></div></div>
+ <div class="row rosterTools">${u.deadline && !u.completed ? btn("Extend deadline", "extendDeadline()", "calendar-plus", "light") : ""}${btn("Edit trainee", "traineeForm(selectedId)", "pencil", "light")}${btn("Reset password", "confirmAction(&quot;password&quot;,selectedId)", "key-round", "light")}${btn("Remove trainee", "confirmAction(&quot;remove&quot;,selectedId)", "trash-2", "light red")}</div><section class="card profile"><div class="title"><div class="row">${avatar(u.name)}<div><small class="tag">Trainee report · ${u.id}</small><h1>${esc(u.name)}</h1><small>${esc(u.role)} · ${u.years} years of experience</small></div></div>
  <div>${badge(u)}<small>${u.completed ? "Submitted " + date(u.completed) : u.deadline ? "Due " + date(u.deadline) : "Training not started"}</small></div></div>
  ${u.blockedAt ? '<div class="warning">Blocked ' + date(u.blockedAt) + btn("Unblock", "restore('" + u.id + "')", "lock-open") + "</div>" : ""}
- ${u.shortage ? "<p>Question bank exhausted</p>" : ""}
+ ${extraDetails(u)}${u.shortage ? "<p>Question bank exhausted</p>" : ""}
  ${u.cert ? "<small>Certificate ID · " + esc(u.cert) + "</small>" : ""}
  ${(u.restorations || []).map((r) => "<small>Blocked " + date(r.blocked) + " · Restored by ADMIN " + date(r.restored) + "</small>").join("")}
  <div class="metrics">${metrics.map(([label, value, ic], i) => `<div class="tone${i}">${icon(ic)}<b>${value}</b><small>${label}</small></div>`).join("")}</div></section>
@@ -254,10 +275,10 @@ function renderAdmin() {
   if (selected) return shell(detail(selected), tab, true);
   shell(
     `<div class="title"><div><small class="tag">Training management</small><h1>${tab === "Overview" ? "Overview" : tab === "Access" ? "Account access" : tab}</h1></div><a class="button" href="/api/trainees.xlsx" download>${icon("sheet")} Export all trainees (.xlsx)</a><span class="pill">${icon("calendar-days")}${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span></div>
- ${tab === "Overview" || tab === "Trainees" ? `<div class="row rosterTools">${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${btn("Import Excel", "importTrainees()", "file-up", "light")}</div>` : ""} ${tab === "Overview" ? overview() : ""}
+ ${tab === "Overview" || tab === "Trainees" ? `<div class="row rosterTools">${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${hasDirectory ? btn("Employee directory", "importDirectory()", "building", "light") : ""}${btn("Import Excel", "importTrainees()", "file-up", "light")}${btn("Activity log", "showActivity()", "history", "light")}${btn("Feedback", "feedbackList()", "messages-square", "light")}</div>` : ""} ${tab === "Overview" ? overview() : ""}
  
  <section class="card roster"><div class="title"><h3>${tab === "Certificates" ? "Issued certificates" : "Trainee directory"}</h3><label class="search">${icon("search")}<input aria-label="Search trainees" placeholder="Search trainees" value="${esc(query)}" oninput="query=this.value;document.querySelector('#records').innerHTML=records();lucide.createIcons()"></label></div>
- <div id="records">${records()}</div></section>`,
+ ${reportOptions()}<div id="records">${records()}</div></section>`,
     tab,
     true,
   );
@@ -387,20 +408,27 @@ function importTrainees() {
       });
       const { rows } = await api("trainees/preview", { file: data });
       if (!dialog.open) return;
-      const issues = rows.filter((r) => r.errors.length).length;
-      const preview = managementDialog(
-        "Review import",
-        `<p>${rows.length} trainees · ${issues ? issues + " rows need corrections. Fix the workbook and upload it again." : "All rows are ready. Each trainee will receive a unique login password."}</p>
-   <div class="importRows"><table><thead><tr><th>Row</th><th>Employee ID</th><th>Name</th><th>Role</th><th>Years</th><th>Check</th></tr></thead>
-   <tbody>${rows.map((r) => `<tr><td>${r.line}</td><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.role)}</td><td>${r.years ?? "—"}</td><td class="${r.errors.length ? "red" : "right"}">${r.errors.join(", ") || "Ready"}</td></tr>`).join("")}</tbody></table></div>
-   <div class="row">${btn("Choose another file", "importTrainees()", "upload", "light")}${issues ? "" : '<button id="commitImport">Import ' + rows.length + " trainees</button>"}</div>`,
-        true,
-      );
-      if (!issues)
-        preview.querySelector("#commitImport").onclick = () =>
-          manage(() => saveAccounts("add", { rows }));
+      reviewRows(rows);
     });
   };
+}
+async function importDirectory() {
+  const { rows } = await api("trainees/directory", {});
+  reviewRows(rows, true);
+}
+function reviewRows(rows, directory = false) {
+  const issues = rows.filter((r) => r.errors.length).length;
+  const preview = managementDialog(
+    "Review import",
+    `<p>${rows.length} trainees · ${issues ? issues + " rows need corrections. Check your source and try again." : "All rows are ready. Each trainee will receive a unique login password."}</p>
+   <div class="importRows"><table><thead><tr><th>Row</th><th>Employee ID</th><th>Name</th><th>Role</th><th>Years</th><th>Check</th></tr></thead>
+   <tbody>${rows.map((r) => `<tr><td>${r.line}</td><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.role)}</td><td>${r.years ?? "—"}</td><td class="${r.errors.length ? "red" : "right"}">${r.errors.join(", ") || "Ready"}</td></tr>`).join("")}</tbody></table></div>
+   <div class="row">${directory ? "" : btn("Choose another file", "importTrainees()", "upload", "light")}${issues ? "" : '<button id="commitImport">Import ' + rows.length + " trainees</button>"}</div>`,
+    true,
+  );
+  if (!issues)
+    preview.querySelector("#commitImport").onclick = () =>
+      manage(() => saveAccounts("add", { rows }));
 }
 let roleConfigs = [];
 const levels = ["Easy", "Medium", "Hard"];

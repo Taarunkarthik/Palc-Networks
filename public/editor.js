@@ -52,7 +52,7 @@ function drawEditor() {
         ),
     );
   shell(
-    `<div class="title"><div><small class="tag">Published version ${version} · ${dirty ? "Draft saved" : "Up to date"}</small><h1>Course editor</h1></div><div class="row rosterTools">${dirty ? btn("Discard draft", "confirmCourse('discard')", "undo-2", "light") + btn("Publish course", "confirmCourse('publish')", "send") : ""}</div></div>
+    `<div class="title"><div><small class="tag">Published version ${version} · ${dirty ? "Draft saved" : "Up to date"}</small><h1>Course editor</h1></div><div class="row rosterTools">${btn("Check coverage", "showCoverage()", "list-checks", "light")}${dirty ? btn("Discard draft", "confirmCourse('discard')", "undo-2", "light") + btn("Publish course", "confirmCourse('publish')", "send") : ""}</div></div>
  <p>Changes save as a draft. Publishing updates the course for trainees who haven’t started yet. Current trainees keep their version and scores.</p>
  ${!valid ? '<div class="warning">Each module needs a segment. Add slides or a file and a question bank to every segment before publishing.</div>' : ""}
  <div class="builder"><section class="card tree"><div class="title"><h3>Modules</h3>${mini("Add module", "plus", "moduleForm(false)")}</div>
@@ -163,7 +163,7 @@ function lessonForm(edit) {
     );
   };
 }
-function confirmCourse(action, k) {
+async function confirmCourse(action, k) {
   const file = currentLesson()?.files[k];
   const [title, description, button] = {
     publish: [
@@ -194,9 +194,10 @@ function confirmCourse(action, k) {
       "Remove file",
     ],
   }[action];
+  const warnings = action === "publish" ? await coverageNotice() : "";
   const modal = managementDialog(
     title,
-    `<p>${esc(description)}</p><div class="row">${btn("Cancel", "dismissManager()", "x", "light")}<button class="confirm ${action === "publish" ? "" : "danger"}">${button}</button></div>`,
+    `<p>${esc(description)}</p>${warnings}<div class="row">${btn("Cancel", "dismissManager()", "x", "light")}<button class="confirm ${action === "publish" ? "" : "danger"}">${button}</button></div>`,
   );
   modal.querySelector(".confirm").onclick = () =>
     manage(() => commitCourse(action, { id: file?.id }));

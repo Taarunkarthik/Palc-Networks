@@ -1,0 +1,21 @@
+[Unit]
+Description=PalC training portal
+After=network-online.target
+
+[Service]
+User=palc
+WorkingDirectory=/opt/palc
+EnvironmentFile=/etc/palc/portal.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node server.js
+StateDirectory=palc
+UMask=0077
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/palc
+
+[Install]
+WantedBy=multi-user.target

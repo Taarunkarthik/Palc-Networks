@@ -1,3 +1,4 @@
+import { services, production } from "./services.js";
 import { priority, scenarioBuilder, authored } from "./personalize.js";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
@@ -21,7 +22,7 @@ const adminPassword = localAdminPassword();
 
 const app = express();
 const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite");
-const course = curriculum(db);
+const course = curriculum(db, () => registry);
 const adminRecord = (u) => ({
   ...u,
   certificateTemplate: u.cert ? certificates.current(u.cert) : undefined,
@@ -30,7 +31,9 @@ const adminRecord = (u) => ({
 db.exec("CREATE TABLE IF NOT EXISTS learners(id TEXT PRIMARY KEY, data TEXT)");
 const save = (u) =>
   db
-    .prepare("INSERT OR REPLACE INTO learners VALUES (?,?)")
+    .prepare(
+      "INSERT INTO learners VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+    )
     .run(u.id, JSON.stringify(u));
 const read = (id) =>
   JSON.parse(
@@ -48,7 +51,17 @@ const week = 7 * 24 * 3600000;
 const demo = ["DEMO01", "DEMO02", "ADMIN"];
 const certificates = certificateRegistry(db);
 const registry = roleSettings(db);
+if (
+  production &&
+  db
+    .prepare(
+      "SELECT 1 FROM learners WHERE json_extract(data,'$.sample') IS NOT NULL OR id IN ('DEMO01','DEMO02')",
+    )
+    .get()
+)
+  throw Error("Use a separate database without demo accounts.");
 const manager = traineeManager({
+  adminPassword,
   db,
   read,
   save,
@@ -56,6 +69,14 @@ const manager = traineeManager({
   sessions,
   demo,
   registry,
+});
+const ops = services({ db, manager, sessions, practice, read, save, all });
+app.disable("x-powered-by");
+if (production) app.set("trust proxy", "loopback");
+app.use((req, res, next) => {
+  res.set("Referrer-Policy", "no-referrer");
+  if (production && !req.secure) return res.sendStatus(403);
+  next();
 });
 function shuffle(items) {
   for (let i = items.length - 1; i > 0; i--) {
@@ -178,9 +199,23 @@ app.use("/api", async (req, res, next) => {
   const id = sessions.get(key);
   const { path, body: b } = req;
   const fail = (error, status = 400) => res.status(status).json({ error });
+  if (path === "/config")
+    return res.json({ demo: !production, localMail: !process.env.SMTP_URL });
+  if (path === "/verify" && req.method === "GET")
+    return res.json(certificates.verify(String(req.query.token || "")));
+  if (
+    req.method === "POST" &&
+    (!b || typeof b !== "object" || Array.isArray(b))
+  )
+    return fail("Invalid request.");
+  if ((await ops.handle(req, res, id, key)) !== false) return;
+  if (id && sessions.get(key) !== id) return fail("Please sign in.", 401);
   if (path === "/login" && req.method === "POST") {
     const name = String(b.id).trim().toUpperCase();
-    // Local demo adapter. Replace with the company's identity provider before hosting.
+    if (production && ["DEMO01", "DEMO02"].includes(name))
+      return fail("Demo access is disabled.");
+    if (ops.limit("login:" + req.ip + ":" + name, 20, 60000))
+      return fail("Please wait a minute and try again.", 429);
     const allowed = await manager.verify(name, b.password, adminPassword);
     if (!allowed) return fail("Check your employee ID and password.");
     if (read(name)?.blockedAt)
@@ -192,7 +227,12 @@ app.use("/api", async (req, res, next) => {
     practice.delete(key);
     sessions.delete(key);
     sessions.set(token, name);
-    res.cookie("session", token, { httpOnly: true, sameSite: "strict" });
+    if (name === "ADMIN") ops.log(name, "Sign in");
+    res.cookie("session", token, {
+      secure: production,
+      httpOnly: true,
+      sameSite: "strict",
+    });
     return res.json({ ok: true });
   }
   if (!id) return fail("Please sign in.", 401);
@@ -202,10 +242,14 @@ app.use("/api", async (req, res, next) => {
     res.clearCookie("session");
     return res.json({ logout: true });
   }
-  if (path === "/logout" && req.method === "POST") return logout();
+  if (path === "/logout" && req.method === "POST") {
+    if (id === "ADMIN") ops.log(id, "Logout");
+    return logout();
+  }
   if (path === "/password" && req.method === "POST") {
     try {
       await manager.changePassword(id, key, b.current, b.next, adminPassword);
+      ops.log(id, "Changed password");
     } catch (e) {
       return fail(e.message);
     }
@@ -325,6 +369,7 @@ app.use("/api", async (req, res, next) => {
     if (path === "/state")
       return res.json({
         admin: true,
+        directory: !!process.env.EMPLOYEE_DB,
         learners: all(),
         outline: course.get(course.latest()).outline,
         roles: registry.names(),
@@ -468,6 +513,6 @@ app.use(
   express.static("node_modules/@fontsource-variable/manrope/files"),
 );
 app.use(express.static("public"));
-app.listen(Number(process.env.PORT || 3180), "127.0.0.1", () =>
-  console.log("Training portal ready"),
+const listener = app.listen(Number(process.env.PORT || 3180), "127.0.0.1", () =>
+  console.log("Training portal ready", listener.address().port),
 );

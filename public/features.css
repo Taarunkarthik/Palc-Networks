@@ -1,0 +1,293 @@
+.demo[hidden] {
+  display: none;
+}
+.themeSwitch {
+  float: right;
+}
+[data-theme="light"] .switches button:not(:first-child),
+[data-theme="light"] .option,
+[data-theme="light"] .question .option:hover {
+  color: var(--ink);
+  background: #e4ebff;
+  border-color: #c4cee6;
+}
+[data-theme="light"] .spotlight .glass {
+  color: white;
+}
+[data-theme="light"] .exam .grid button {
+  color: white;
+}
+.reportTools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.reportTools select,
+textarea {
+  width: auto;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  background: #8699bf12;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  height: 43px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+textarea {
+  display: block;
+  padding: 14px;
+  width: 100%;
+  height: auto;
+  margin-top: 10px;
+  resize: vertical;
+}
+.timeline {
+  max-height: 55vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  margin-top: 16px;
+}
+.timeline section {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.timeline small {
+  margin: 4px 0;
+}
+.coverage {
+  max-height: 32vh;
+}
+.result .light {
+  margin-left: 10px;
+}
+header .account {
+  flex-shrink: 1;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ink: #172340;
+  --muted: #52617c;
+  --line: #21345623;
+  --mint: #087658;
+  --blue: #3456df;
+  --bg: #f2f5fb;
+}
+[data-theme="light"] body {
+  background: linear-gradient(140deg, #e6ecfb, #f6f8fc 47%, #e6efff) fixed;
+}
+[data-theme="light"]
+  :is(
+    header,
+    .identity,
+    .bare,
+    .mini,
+    .light,
+    .pill,
+    .event,
+    input,
+    select,
+    .search,
+    .tag,
+    .accountFields,
+    .segmentLine,
+    .questionRow,
+    .modName,
+    .crumb,
+    .form label,
+    .person,
+    .module summary,
+    .notes a,
+    .title a:not(.button),
+    .moduleList,
+    .module small
+  ) {
+  color: var(--ink);
+}
+[data-theme="light"]
+  :is(
+    .card:not(.spotlight, .tile, .player, .hero),
+    article:not(.player),
+    nav,
+    #management,
+    #accountOptions,
+    option
+  ) {
+  background: white;
+  color: var(--ink);
+  border-color: var(--line);
+}
+[data-theme="light"] :is(.homeLogo, .form .brand) {
+  background: #11192c;
+  padding: 7px 12px;
+  border-radius: 10px;
+}
+[data-theme="light"] .form .brand {
+  box-sizing: content-box;
+}
+[data-theme="light"]
+  :is(
+    .spotlight,
+    .player,
+    .welcome aside,
+    .hero,
+    .tile,
+    .exam .grid button,
+    .question .choices button
+  ) {
+  color: white;
+  --ink: white;
+  --line: #ffffff35;
+  --muted: #dce3f5;
+}
+[data-theme="light"]
+  :is(.spotlight, .hero, .player)
+  :is(.light, .bare, .tag, .pill, .mini) {
+  color: white;
+  background: #10234db3;
+}
+[data-theme="light"] :is(.welcome .form, .form) {
+  background: #ffffff85;
+}
+[data-theme="light"]
+  :is(
+    .mini,
+    .light,
+    .pill,
+    .search,
+    .rosterTools .light,
+    .segmentLine,
+    .meter circle:first-of-type,
+    .barrow div,
+    form label span
+  ) {
+  background: #566da310;
+  border-color: #30477330;
+}
+[data-theme="light"]
+  :is(.mini:hover, .light:hover, .record:hover, .event:hover) {
+  background: #4667d51c;
+}
+[data-theme="light"]
+  :is(
+    button:not(
+      .mini,
+      .light,
+      .bare,
+      .person,
+      .event,
+      .identity,
+      .segment,
+      .tile,
+      .homeLogo
+    ),
+    .button:not(.light),
+    .mini.selected
+  ) {
+  color: white;
+}
+[data-theme="light"] #accountOptions button {
+  color: var(--ink);
+}
+[data-theme="light"]
+  :is(
+    .red,
+    .light.red,
+    #accountOptions button:last-child,
+    #management .formError
+  ) {
+  color: #b42043;
+}
+[data-theme="light"] :is(.warning, .amber) {
+  color: #924600;
+}
+[data-theme="light"] .meter circle:first-of-type {
+  stroke: #e6ebf5;
+}
+[data-theme="light"] .divider {
+  background: #22355832;
+}
+[data-theme="light"] .badge:not(.red, .amber) {
+  color: #087658;
+}
+[data-theme="light"] .certControls .button.light {
+  color: var(--ink);
+}
+[data-theme="light"] .certStage {
+  color: white;
+}
+[data-theme="light"] .welcome aside {
+  background-color: #101725;
+}
+[data-theme="light"] .tile:not(.access, .earned) small {
+  color: white;
+}
+[data-theme="light"] .tone1,
+[data-theme="light"] .tone0,
+[data-theme="light"] .tone2 {
+  --tone: #3550a6;
+}
+@media (max-width: 650px) {
+  header {
+    gap: 7px;
+  }
+  .reportTools select {
+    flex: 1;
+    min-width: 130px;
+  }
+  .identity > svg {
+    display: none;
+  }
+  .identity {
+    gap: 4px;
+  }
+  header .mini {
+    width: 34px;
+    height: 36px;
+  }
+  header .brand {
+    width: 92px;
+  }
+  header .identity .avatar {
+    height: 34px;
+    width: 34px;
+  }
+}
+[data-theme="light"] .switches button:not(:first-child) b,
+[data-theme="light"] .switches button:not(:first-child) {
+  color: #172340;
+}
+[data-theme="light"] .tile.access {
+  color: #08372d;
+}
+[data-theme="light"] nav .mini.selected {
+  background: #3456df;
+}
+[data-theme="light"] .spotlight .tag {
+  background: none;
+}
+[data-theme="light"] .form {
+  padding: 24px;
+  border-radius: 22px;
+}
+[data-theme="light"] .form button.bare {
+  color: #243f9c;
+}
+[data-theme="light"] .roster .badge.amber {
+  color: #995409;
+}
+[data-theme="light"] .roleCard strong {
+  color: #284a92;
+}
+[data-theme="light"] .switches button:first-child {
+  color: white;
+}
+[data-theme="light"] .switches button:first-child b {
+  color: white;
+}
+[data-theme="light"] .module summary small {
+  color: #41516e;
+}

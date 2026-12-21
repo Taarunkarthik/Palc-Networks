@@ -4,7 +4,7 @@
 
 **A seven-day onboarding course with role-specific puzzles, progress reports and PDF certificates.**
 
-[Run the demo](#run-the-demo) · [Explore the dashboard](#explore-the-dashboard) · [Course rules](#course-rules) · [Administrator guide](docs/admin-guide.md)
+[Operations guide](docs/operations.md) · [Run the demo](#run-the-demo) · [Explore the dashboard](#explore-the-dashboard) · [Course rules](#course-rules) · [Administrator guide](docs/admin-guide.md)
 
 ![PalC admin dashboard showing 12 trainees, 67% average progress, two blocked accounts and four issued certificates](docs/dashboard.png)
 
@@ -53,6 +53,17 @@ A fresh demo has **4 completed trainees**, **6 still training** and **2 blocked 
 
 For Excel templates, course publishing, question banks and account management, see the **[administrator guide](docs/admin-guide.md)**.
 
+## Portal tools
+
+- **Account recovery** · Verify an address in My profile, then use Forgot password on the sign-in page. The local demo writes test messages to the private `local-mail/` directory. Set up SMTP to deliver email.
+- **Deadlines** · Extend an individual deadline from a report. Verified users receive reminders as the deadline approaches.
+- **Reports** · Filter by role and status, sort by progress or date, search the activity log and review trainee ratings. The Excel export includes a Feedback sheet.
+- **Question coverage** · Review warnings in the editor before publishing. Check both first attempts and retakes.
+- **Certificate verification** · Each PDF includes a QR code. Set `PUBLIC_URL` to the address accessible to your trainees before issuing certificates.
+- **Appearance** · Select the sun and moon icon to switch between light and dark themes.
+
+See [Operations and deployment](docs/operations.md) for email configuration, directory imports, HTTPS and scheduled backups.
+
 ## Course rules
 
 The seven-day deadline starts when a trainee begins training. The default course has **6 modules**, each with **5 segments**. Each segment includes a short slideshow, notes with optional read-aloud audio and a **4 × 4 puzzle**.
@@ -85,6 +96,8 @@ Run these from the repository root. Stop the server with **Ctrl+C** before manag
 
 | Command | Effect |
 | --- | --- |
+| `npm test` | Check permissions, recovery, reminders, reporting and certificate verification with temporary data. |
+| `npm run backup` | Create and check a database snapshot. |
 | `npm run demo` | Add missing sample IDs and start the portal. Existing records keep their progress. |
 | `npm start` | Start the portal with the current database, without adding samples. |
 | `npm run seed` | Run [seed-demo.js](seed-demo.js) without starting the server. |

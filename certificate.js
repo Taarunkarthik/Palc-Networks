@@ -1,3 +1,6 @@
+import QRCode from "qrcode";
+import { randomUUID } from "node:crypto";
+import { site } from "./services.js";
 import PDFDocument from "pdfkit";
 import { readFileSync } from "node:fs";
 const logo = Buffer.from(
@@ -30,6 +33,20 @@ export function certificateRegistry(db) {
       "ALTER TABLE certificate_designs ADD COLUMN template INTEGER CHECK(template BETWEEN 1 AND 4)",
     );
   }
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS verification(token TEXT PRIMARY KEY,cert TEXT UNIQUE)",
+  );
+  const url = (cert) => {
+    db.prepare("INSERT OR IGNORE INTO verification VALUES (?,?)").run(
+      randomUUID(),
+      cert,
+    );
+    return (
+      site +
+      "/#verify/" +
+      db.prepare("SELECT token FROM verification WHERE cert=?").get(cert).token
+    );
+  };
   const update = db.prepare(
     "UPDATE certificate_designs SET template=? WHERE certificate=?",
   );
@@ -54,12 +71,22 @@ export function certificateRegistry(db) {
   }
   return {
     current,
+    verify(token) {
+      const row = db
+        .prepare(
+          "SELECT data FROM verification JOIN learners ON cert=json_extract(data,'$.cert') WHERE token=?",
+        )
+        .get(token);
+      if (!row) return { valid: false };
+      const { name, cert, completed, sample } = JSON.parse(row.data);
+      return { valid: true, name, cert, completed, sample: !!sample };
+    },
     set(cert, design) {
       update.run(design, cert);
     },
     preview(u, res, design) {
       res.type("application/pdf").set("Content-Disposition", "inline");
-      draw(u, design, res);
+      draw(u, design, res, url(u.cert));
     },
     issue(time) {
       let next = db
@@ -78,11 +105,11 @@ export function certificateRegistry(db) {
     },
     download(u, res) {
       res.attachment("PalC-" + u.id + "-certificate.pdf");
-      draw(u, current(u.cert), res);
+      draw(u, current(u.cert), res, url(u.cert));
     },
   };
 }
-export function draw(u, design, out) {
+export function draw(u, design, out, verification) {
   const pdf = new PDFDocument({
     layout: "landscape",
     size: "A4",
@@ -264,5 +291,37 @@ export function draw(u, design, out) {
     .rect(inset, inset, W - inset * 2, H - inset * 2)
     .lineWidth(classic ? 2.5 : 1.3)
     .stroke(classic ? "#d8c9a8" : navy);
+  if (verification) {
+    const qr = QRCode.create(verification, {
+      errorCorrectionLevel: "M",
+    }).modules;
+    const [x, y] = [
+      [707, 151],
+      [700, 60],
+      [711, 450],
+      [681, 318],
+    ][design - 1];
+    const unit = 92 / (qr.size + 8);
+    pdf.rect(x, y, 92, 92).fill("white");
+    for (let i = 0; i < qr.size; i++)
+      for (let j = 0; j < qr.size; j++)
+        if (qr.get(i, j))
+          pdf.rect(
+            x + (j + 4) * unit,
+            y + (i + 4) * unit,
+            unit + 0.05,
+            unit + 0.05,
+          );
+    pdf.fill(navy);
+    label(
+      "Scan to verify",
+      x,
+      y + 93,
+      92,
+      10,
+      true,
+      design === 3 ? "white" : navy,
+    );
+  }
   pdf.end();
 }

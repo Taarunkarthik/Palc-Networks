@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 const derive = promisify(scrypt);
@@ -89,6 +90,7 @@ async function parseFile(encoded) {
 }
 
 export function traineeManager({
+  adminPassword,
   db,
   read,
   save,
@@ -191,6 +193,33 @@ export function traineeManager({
         res.attachment("PalC-trainee-template.xlsx").send(buffer),
       );
     if (req.method !== "POST" || !b) return bad("Invalid request.");
+    if (path === "/trainees/directory" && process.env.EMPLOYEE_DB) {
+      let external;
+      try {
+        external = new DatabaseSync(process.env.EMPLOYEE_DB, {
+          readOnly: true,
+          allowExtension: false,
+        });
+        const rows = [];
+        for (const r of external
+          .prepare(
+            "SELECT id,name,role,years FROM portal_employees ORDER BY id",
+          )
+          .iterate()) {
+          if (!read(String(r.id).trim().toUpperCase()))
+            rows.push({ ...r, id: String(r.id ?? "") });
+          if (rows.length === maxRows) break;
+        }
+        if (!rows.length) return bad("No new employees to import.");
+        return res.json({ rows: validate(rows) });
+      } catch {
+        return bad(
+          "Could not read the employee directory. Check EMPLOYEE_DB and the portal_employees view.",
+        );
+      } finally {
+        external?.close();
+      }
+    }
     if (path === "/trainees/preview") {
       return parseFile(b.file)
         .then((rows) => {
@@ -225,7 +254,9 @@ export function traineeManager({
           const profile = { id, name, role: registry.ensure(role), years };
           if (edit) {
             if (id !== u.id) {
-              db.prepare("DELETE FROM learners WHERE id=?").run(u.id);
+              db.prepare("UPDATE contacts SET id=? WHERE id=?").run(id, u.id);
+              db.prepare("UPDATE sent SET id=? WHERE id=?").run(id, u.id);
+              db.prepare("UPDATE learners SET id=? WHERE id=?").run(id, u.id);
               const moved = db
                 .prepare("UPDATE trainee_login SET id=? WHERE id=?")
                 .run(id, u.id);
@@ -269,6 +300,19 @@ export function traineeManager({
   return {
     handle,
     verify,
+    verifyCurrent: (id, p) => verify(id, p, adminPassword),
+    async recover(id, next, valid) {
+      if (
+        typeof next !== "string" ||
+        next.trim().length < 8 ||
+        next.length > 128
+      )
+        throw Error("Use 8 to 128 characters. Request a fresh code.");
+      const salt = randomBytes(16).toString("hex");
+      const key = await derive(next, salt, 64);
+      if (!valid()) throw Error("Account changed. Request a new code.");
+      credentials.run(id, "scrypt:" + salt + ":" + key.toString("hex"));
+    },
     changePassword,
   };
 }
