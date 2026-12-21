@@ -2,12 +2,12 @@
 // Only the teaching notes go to the lesson player. The server selects and grades cases.
 const syllabus = [
   [
-    "Welcome to the company",
+    "Welcome to PalC Networks",
     "compass",
     [
       "Finding your way",
       "Which resource would help most?",
-      "Company overview|Start here to understand what the organisation offers, who it serves and how teams support its goals.|who our customers are;our main services;what the business does;our mission;which markets we serve;our company history;our product range;our long-term goals",
+      "Company overview|PalC Networks designs and operates networks for data centres, AI platforms and cloud environments. The company overview introduces these services and the customers they support.|who our customers are;our main services;what the business does;our mission;which markets we serve;our company history;our product range;our long-term goals",
       "Team directory|Use the directory to find a person, a team or the right reporting line. Check ownership before sending a request.|who leads the design team;who manages your team;how to contact the finance lead;the name of your onboarding buddy;who runs support;which team owns billing;your project lead’s contact details;who covers for your manager",
       "Training dashboard|The dashboard shows your learning path. Return here to continue a lesson or check the seven-day deadline.|when your course is due;which lesson comes next;how to resume your course;which modules you passed;where to get your certificate;whether your training is complete;which assessment to retry;how many modules remain",
       "IT help desk|Contact IT when your work tools stop functioning. Describe the problem and include the error message without sharing private details.|a laptop that will not start;a broken headset;a failed work account login;a printer that keeps disconnecting;a frozen work app;a faulty keyboard;a failed software installation;a screen that keeps flickering",
@@ -130,17 +130,21 @@ export const roles = {
   "Human resources": ["a new hire checklist", "an onboarding review"],
   Sales: ["a product enquiry", "a proposal review"],
 };
-export const modules = syllabus.map(([title, icon, ...parts]) => ({
+import { additions } from "./topics.js";
+export const modules = syllabus.map(([title, icon, ...parts], index) => ({
   title,
   icon,
-  lessons: parts.map(([name, prompt, ...rows]) => ({
-    name,
-    prompt,
-    topics: rows.map((row) => {
-      const [label, body, list] = row.split("|");
-      return { label, body, cases: list.split(";") };
+  lessons: [...parts, ...additions[index]].map(
+    ([name, prompt, ...rows], segment) => ({
+      name,
+      direct: segment >= parts.length,
+      prompt,
+      topics: rows.map((row) => {
+        const [label, body, list] = row.split("|");
+        return { label, body, cases: list.split(";") };
+      }),
     }),
-  })),
+  ),
 }));
 export const outline = modules.map(({ title, icon, lessons }) => ({
   title,

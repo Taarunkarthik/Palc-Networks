@@ -17,7 +17,8 @@ const esc = (s) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const icon = (n) => '<i data-lucide="' + n + '"></i>';
-const brand = '<div class="brand">' + icon("layers-3") + "Palc Networks</div>";
+const brand =
+  '<img class="brand" src="/palc-logo-white.svg" alt="PalC Networks">';
 const btn = (label, fn, ic = "arrow-right", cls = "") =>
   '<button type="button" class="' +
   cls +
@@ -85,11 +86,15 @@ async function init() {
 }
 function welcome(form) {
   paint(
-    '<div class="welcome"><section>' +
+    '<div class="welcome"><aside>' +
       brand +
-      '<div class="form">' +
+      '<div><span class="pill">Learning portal</span><h1>Inside PalC<br>Networks<span>.</span></h1><p>Explore open networking, cloud platforms and the people behind our infrastructure.</p></div><a href="https://palcnetworks.com/" target="_blank" rel="noopener">Explore PalC Networks ' +
+      icon("arrow-up-right") +
+      '</a></aside><section><div class="form">' +
+      brand +
+      '<small class="tag">Employee onboarding</small>' +
       form +
-      '</div><small>© Palc Networks &nbsp; · &nbsp; Learning portal</small></section><aside><div class="eyebrow">New hire onboarding</div><h2>Your first week<br>at Palc Networks</h2><p>Explore six modules at your own pace and earn your certificate in seven days.</p></aside></div>',
+      "</div></section></div>",
   );
 }
 function login() {
@@ -98,8 +103,8 @@ function login() {
   <form onsubmit="signIn(event)"><label>Employee ID<span>${icon("badge")}<input name="id" placeholder="Enter your employee ID" autocomplete="username" required></span></label>
   <label>Password<span>${icon("lock-keyhole")}<input name="password" placeholder="Enter your password" type="password" autocomplete="current-password" required><button type="button" aria-label="Show or hide password" class="bare" onclick="const p=this.previousElementSibling;p.type=p.type==='text'?'password':'text'">${icon("eye")}</button></span></label>
   <button>Sign in ${icon("arrow-right")}</button></form>
-  <div class="demo"><b>Demo access</b><small>Use password <strong>demo</strong> with any sample ID.</small>
-  <div class="row">${["DEMO01", "DEMO02", "ADMIN"].map((id) => '<button class="light" onclick="fill(this)">' + id + "</button>").join("")}</div></div>`);
+  <div class="demo"><b>Trainee demo</b><small>Use password <strong>demo</strong> with a trainee ID.</small>
+  <div class="row">${["DEMO01", "DEMO02"].map((id) => '<button class="light" onclick="fill(this)">' + id + "</button>").join("")}</div><small>Admins sign in with ADMIN and their private password.</small></div>`);
 }
 function fill(el) {
   const f = document.forms[0].elements;
@@ -129,170 +134,191 @@ async function startCourse(e) {
   await api("enroll", b);
   home();
 }
-function shell(content, label = user?.id) {
-  paint(
-    "<header>" +
-      brand +
-      '<div class="row"><b>' +
-      esc(label) +
-      "</b>" +
-      btn("Sign out", "logout()", "log-out", "bare") +
-      '</div></header><div class="wrap">' +
-      content +
-      "</div>",
-  );
+const total = () => outline.reduce((n, m) => n + m.lessons.length, 0);
+const doneCount = (u) =>
+  outline.slice(0, u.module).reduce((n, m) => n + m.lessons.length, 0) +
+  u.segment;
+const progress = (u) => Math.round((100 * doneCount(u)) / total());
+const current = () => outline[user.module]?.lessons[user.segment];
+const photo = [
+  "netfabric",
+  "sonic-expert",
+  "data-center-modernization",
+  "ai-infrastructure",
+  "sonic-expert",
+  "netfabric",
+];
+const art = (i) => 'style="--art:url(/slider-' + photo[i % 6] + '.webp)"';
+const avatar = (name) =>
+  '<strong class="avatar">' +
+  esc(
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((x) => x[0])
+      .join("")
+      .toUpperCase(),
+  ) +
+  "</strong>";
+const mini = (label, ic, fn, active = false) =>
+  `<button aria-label="${label}" title="${label}" class="mini ${active ? "selected" : ""}" onclick="${fn}">${icon(ic)}</button>`;
+const ring = (percent, caption) =>
+  `<div class="meter"><svg viewBox="0 0 120 120"><defs><linearGradient id="spectrum"><stop stop-color="#617aff"/><stop offset=".55" stop-color="#48edca"/><stop offset="1" stop-color="#ffbc66"/></linearGradient></defs><circle cx="60" cy="60" r="51" pathLength="100"/><circle class="arc" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="${percent * 0.8} 100"/></svg><div><b>${percent}%</b><small>${caption}</small></div></div>`;
+function shell(content, section = "Training", isAdmin = false) {
+  const options = isAdmin
+    ? [
+        ["Overview", "layout-dashboard"],
+        ["Trainees", "users"],
+        ["Access", "shield-alert"],
+        ["Certificates", "award"],
+      ]
+    : [
+        ["Training", "layout-dashboard"],
+        ["Modules", "layers"],
+        ["Certificate", "award"],
+      ];
+  const name = isAdmin ? "Administrator" : user.name;
+  paint(`<div class="workspace"><nav>${options.map(([name, ic]) => mini(name, ic, isAdmin ? "adminTab('" + name + "')" : name === "Training" ? "home()" : name === "Modules" ? "home('Modules')" : "certificate()", section === name)).join("")}<hr>${mini("Sign out", "log-out", "logout()")}</nav>
+ <div class="workspaceBody"><header>${brand}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}<div class="identity">${avatar(name)}<div>${esc(name)}<small>${isAdmin ? "ADMIN" : user.id}</small></div></div></header>
+ <div class="wrap">${content}</div></div></div>`);
 }
-const current = () => outline[user.module].lessons[user.segment];
-function home() {
-  const u = user,
-    done = u.module === outline.length,
-    expired = !u.completed && Date.now() > u.deadline;
-  const action = u.completed
-    ? '<a class="button" href="/api/certificate">Download certificate ' +
+function action() {
+  if (user.completed)
+    return (
+      '<a class="button" href="/api/certificate">Download certificate ' +
       icon("download") +
       "</a>"
-    : expired
-      ? "Deadline passed"
-      : done
-        ? btn("Submit training", "submitCourse()", "send")
-        : btn(
-            u.active
-              ? "Resume assessment"
-              : u.round > 1 && !u.segment
-                ? "Restart module"
-                : u.module || u.segment
-                  ? "Continue learning"
-                  : "Start learning",
-            u.active ? "rules()" : "lesson()",
-          );
-  shell(`<div class="eyebrow">Sample course &nbsp; / &nbsp; ${esc(u.role)}</div><h1>Welcome, ${esc(u.name.split(" ")[0])}</h1>
-  <section class="hero"><div class="eyebrow">${done ? "All modules passed" : "Module 0" + (u.module + 1) + " &nbsp; / &nbsp; Segment " + (u.segment + 1)}</div>
-  <h2>${u.completed ? "Certificate earned" : done ? "Ready to submit" : current().name}</h2>${action}</section>
-  <div class="stats"><b>${u.module} of 6 modules complete</b><progress value="${2 * u.module + u.segment}" max="12"></progress>
-  <span>${icon("calendar-days")} ${u.completed ? "Submitted " + date(u.completed) : "Due " + date(u.deadline)}</span></div>
-  <h3>Your learning path</h3>${outline.map((m, i) => `<button class="module" ${i !== u.module || expired ? "disabled" : ""} onclick="${u.active ? "rules()" : "lesson()"}"><span class="symbol">${icon(m.icon)}</span><div><small>Module 0${i + 1}</small>${m.title}<small>${m.lessons.map((s) => s.name).join(" · ")}</small></div>${icon(i < u.module ? "circle-check" : i === u.module ? "arrow-right" : "lock")}</button>`).join("")}
-  <p>Pass both segment puzzles to unlock the next module. If you need to retry a module, start again from its first lesson. Submit all six modules within seven days.</p>`);
+    );
+  if (Date.now() > user.deadline) return "Deadline passed";
+  if (!current()) return btn("Submit training", "submitCourse()", "send");
+  return btn(
+    user.active
+      ? "Resume assignment"
+      : user.round > 1 && !user.segment
+        ? "Restart module"
+        : doneCount(user)
+          ? "Continue learning"
+          : "Start learning",
+    user.active ? "rules()" : "lesson()",
+  );
+}
+function certificate() {
+  shell(
+    `<article class="card result">${icon("award")}<h2>${user.completed ? "Certificate of completion" : "Your certificate"}</h2><p>${user.completed ? esc(user.name) + " · " + date(user.completed) : current() ? "Pass all 30 assignments and submit your training to earn your certificate." : "You passed every assignment. Submit your training to receive your certificate."}</p>${action()}</article>`,
+    "Certificate",
+  );
 }
 async function submitCourse() {
   await api("submit", {});
-  home();
+  certificate();
 }
-const intros = [
-  [
-    "Your first week",
-    "You have seven days to finish six modules and submit your training. Your dashboard keeps your place between visits.",
-    "Finding support",
-    "A quick question can save hours. Choose the right person by identifying whether you need a decision, a record or technical help.",
-  ],
-  [
-    "Set expectations",
-    "When a task changes, tell the people doing the work and those waiting for it. A short update can prevent duplicate work.",
-    "Working together",
-    "Make room for different voices in a meeting. Pay attention to who gets credit and who may need help taking part.",
-  ],
-  [
-    "Protect your account",
-    "Your account connects you to shared resources. Protect it when you sign in, read messages and step away.",
-    "Protect shared information",
-    "Once a document leaves your control it can be hard to retrieve. Check the audience and the contents before sending it.",
-  ],
-  [
-    "Make work visible",
-    "A task record should tell a teammate whether work can proceed. Change the status whenever the situation changes.",
-    "Keep work moving",
-    "Imagine a teammate taking over tomorrow morning. Leave enough detail for them to start without waiting for you.",
-  ],
-  [
-    "Agree on the task",
-    "Before you begin, find out what the recipient expects. Ask how they will decide whether the result meets their needs.",
-    "Check the result",
-    "Compare the finished work with the request. Review it once more from the perspective of the person who will use it.",
-  ],
-  [
-    "Hear the customer",
-    "Give the customer a chance to explain what happened. Check your understanding before you suggest a solution.",
-    "Bring in the right help",
-    "When a request needs another team, explain what you know and what decision or action you need from them.",
-  ],
-];
-let playing;
-function lesson(intro = user.segment === 0) {
+function home(section = "Training") {
+  const u = user;
+  shell(
+    `<div class="title"><div><small class="tag">Employee onboarding</small><h1>${section === "Modules" ? "Training modules" : "Welcome, " + esc(u.name.split(" ")[0])}</h1></div><span class="pill">${icon("calendar-days")} ${u.completed ? "Submitted " + date(u.completed) : "Due " + date(u.deadline)}</span></div>
+ ${
+   section === "Training"
+     ? `<div class="feature"><section class="hero card" ${art(u.module)}><small class="tag">${current() ? "Module 0" + (u.module + 1) + " &nbsp; / &nbsp; Segment " + (u.segment + 1) + " of 5" : "Course complete"}</small><h2>${current()?.name || "All modules passed"}</h2><p>${current() ? outline[u.module].title : "Your next step is on the certificate page."}</p>${action()}</section>
+ <section class="card progress"><h3>Learning progress</h3>${ring(progress(u), "Completed")}<small>${doneCount(u)} of ${total()} assignments passed</small></section></div>`
+     : ""
+ }
+ <div class="title"><h3>Your learning path</h3><small>6 modules · 30 assignments</small></div>
+ <div class="moduleList">${outline
+   .map(
+     (
+       m,
+       i,
+     ) => `<details class="card module" ${i === u.module ? "open" : ""}><summary><span class="symbol tone${i}">${icon(m.icon)}</span><div><small>Module 0${i + 1}</small><b>${m.title}</b></div><span class="spacer"></span><small>${i < u.module ? "Completed" : i === u.module ? u.segment + " / 5 passed" : "Locked"}</small>${icon("chevron-down")}</summary>
+ ${m.lessons
+   .map((s, j) => {
+     const live = i === u.module && j === u.segment,
+       passed = i < u.module || (i === u.module && j < u.segment);
+     return `<button class="segment ${live ? "live" : ""}" ${live && u.deadline > Date.now() ? 'onclick="' + (u.active ? "rules()" : "lesson()") + '"' : "disabled"}>${icon(passed ? "circle-check" : live ? "circle-play" : "lock-keyhole")} ${j + 1}. ${s.name}<span class="spacer"></span><small>${passed ? "Passed" : live ? "Open lesson" : "Assignment " + (j + 1)}</small></button>`;
+   })
+   .join("")}</details>`,
+   )
+   .join("")}</div>
+ <p class="foot">Each segment ends with a puzzle. Pass all five to unlock the next module. A failed assignment restarts the module.</p>`,
+    section,
+  );
+}
+function lesson() {
+  if (user.active) return rules();
   const m = outline[user.module],
-    a = intros[user.module];
-  const l = (playing = intro
-    ? {
-        name: m.title,
-        topics: [
-          { label: a[0], body: a[1] },
-          { label: m.lessons[0].name, body: m.lessons[0].topics[0].body },
-          { label: a[2], body: a[3] },
-          { label: m.lessons[1].name, body: m.lessons[1].topics[0].body },
-        ],
-      }
-    : current());
-  shell(`${btn("My training", "home()", "house", "bare")}<div class="eyebrow">${intro ? "Module " + (user.module + 1) + " overview" : m.title + " / Segment " + (user.segment + 1)}</div><h1>${l.name}</h1>
-  <section id="show"></section><div class="row controls">${btn("Back", "move(-1)", "chevron-left", "light")}${btn("Play", "playSlides()", "play", "light")}${btn("Next", "move(1)", "chevron-right", "light")}</div>
-  <div class="reading"><div class="row"><h3>Lesson notes</h3>${btn("Listen", "listen()", "headphones", "bare")}</div>
-  ${l.topics.map((t) => "<h4>" + t.label + "</h4><p>" + t.body + "</p>").join("")}
-  ${intro ? btn("Start first segment", "lesson(false)") : btn("Go to assessment", "rules()")}</div>`);
+    l = current();
+  shell(`<div class="crumb">${btn("My training", "home()", "arrow-left", "bare")} / ${m.title}</div>
+ <div class="lessonLayout"><section><small class="tag">Segment ${user.segment + 1} of 5</small><h1>${l.name}</h1>
+ <div class="card player" ${art(user.module)}><div id="slide"></div><div id="controls"></div></div>
+ <div class="card notes"><div class="title"><h3>Lesson notes</h3>${btn("Listen", "listen()", "headphones", "light")}</div>
+ ${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>").join("")}
+ ${user.module === 0 ? '<a href="https://palcnetworks.com/" target="_blank" rel="noopener">Explore PalC Networks ↗</a>' : ""}
+ ${btn("Go to assignment", "rules()")}</div></section>
+ <aside class="card steps"><small class="tag">Module 0${user.module + 1}</small><h3>${m.title}</h3>${m.lessons.map((s, i) => `<div class="step ${i === user.segment ? "live" : ""}">${icon(i < user.segment ? "circle-check" : i === user.segment ? "circle-play" : "lock-keyhole")}<div>${s.name}<small>Assignment ${i + 1} · ${i < user.segment ? "Passed" : i === user.segment ? "Current" : "Locked"}</small></div></div>`).join("")}</aside></div>`);
   slide = 0;
-  drawSlide();
   playSlides();
 }
 function drawSlide() {
-  const t = playing.topics[slide];
-  document.querySelector("#show").innerHTML =
-    `<div class="bar" style="width:${(slide + 1) * 25}%"></div><div><div class="eyebrow">Slide 0${slide + 1} / 04</div><h2>${t.label}</h2><p>${t.body}</p></div><section><b>${playing.name}</b>${playing.topics.map((v, i) => '<div class="' + (i === slide ? "highlight" : "") + '">' + v.label + "</div>").join("")}</section>`;
-}
-function pauseSlides() {
-  clearInterval(timer);
-  timer = null;
-  document.querySelector(".controls button:nth-child(2)").firstChild.nodeValue =
-    "Play";
+  const t = current().topics[slide],
+    last = slide === current().topics.length - 1;
+  document.querySelector("#slide").innerHTML = `<div class="ticks">${current()
+    .topics.map((_, i) => '<i class="' + (i <= slide ? "on" : "") + '"></i>')
+    .join(
+      "",
+    )}</div><small>Slide ${slide + 1} of 4</small><h2>${esc(t.label)}</h2><p>${esc(t.body)}</p>`;
+  document.querySelector("#controls").innerHTML =
+    (slide ? mini("Previous slide", "chevron-left", "move(-1)") : "") +
+    mini(
+      timer ? "Pause" : last ? "Replay" : "Play",
+      timer ? "pause" : last ? "rotate-ccw" : "play",
+      "playSlides()",
+    ) +
+    '<span class="spacer"></span>' +
+    btn(last ? "Go to assignment" : "Next slide", last ? "rules()" : "move(1)");
+  lucide.createIcons();
 }
 function move(delta) {
-  pauseSlides();
-  slide = (slide + delta + 4) % 4;
+  clearInterval(timer);
+  timer = null;
+  slide = Math.min(3, Math.max(0, slide + delta));
   drawSlide();
 }
 function playSlides() {
-  if (timer) return pauseSlides();
-  if (slide === 3) {
-    slide = 0;
-    drawSlide();
-  }
-  document.querySelector(".controls button:nth-child(2)").firstChild.nodeValue =
-    "Pause";
+  if (timer) return move(0);
+  if (slide === 3) slide = 0;
   timer = setInterval(() => {
-    if (slide === 3) return pauseSlides();
+    if (slide === 3) return move(0);
     slide++;
     drawSlide();
   }, 5000);
+  drawSlide();
 }
 function listen() {
   if (!window.speechSynthesis)
-    return toast("Read aloud is unavailable in this browser.");
-  pauseSlides();
-  const b = document.querySelector(".reading button");
+    return toast("Audio is unavailable in this browser.");
+  move(0);
+  const b = document.querySelector(".notes button");
   if (speechSynthesis.speaking) {
     speechSynthesis.cancel();
     b.firstChild.nodeValue = "Listen";
     return;
   }
   speech = new SpeechSynthesisUtterance(
-    playing.topics.map((t) => t.label + ". " + t.body).join(" "),
+    current()
+      .topics.map((t) => t.label + ". " + t.body)
+      .join(" "),
   );
   b.firstChild.nodeValue = "Stop";
   speech.onend = () => (b.firstChild.nodeValue = "Listen");
   speechSynthesis.speak(speech);
 }
 function rules() {
-  shell(`${btn("Dashboard", "home()", "house", "bare")}<article><div class="eyebrow">Segment puzzle</div><h1>${current().name}</h1>
-  <p>Choose any tile and select one answer. Each answer is final. The puzzle ends automatically when you pass or use all 16 tiles.</p>
-  <p>Stay in full screen. We record each exit. You’ll get two warnings. On the third exit you’ll be signed out and this attempt will end.</p>
-  <p>If you need to retry after a failed puzzle, you’ll repeat the whole module with fresh questions.</p>
-  ${btn(user.active ? "Resume assessment" : "Start assessment", "begin()", "maximize")}</article>`);
+  shell(`<article class="card result">${icon("grid-2x2")}<small class="tag">Assignment ${user.segment + 1} of 5</small><h2>${current().name}</h2>
+ <p>Pick any of the 16 tiles. Each answer is final. The puzzle closes when you pass or use all the tiles. If you fail, you’ll repeat the module.</p>
+ <div class="warning">${icon("shield-alert")}${user.warningAt ? "You’ve used your warning. Leaving full screen again will block your account." : "Your first full-screen exit gives you one warning for the entire course. A second exit blocks your account."} Only an administrator can restore access.</div>
+ ${btn(user.active ? "Resume assignment" : "Start assignment", "begin()", "maximize")}${btn("Back to training", "home()", "arrow-left", "bare")}</article>`);
 }
+
 async function begin() {
   if (!document.fullscreenEnabled || !("onfullscreenchange" in document))
     return toast("Use a browser that supports full-screen assessments.");
@@ -329,12 +355,19 @@ async function answer(k) {
       quiz = false;
       if (document.fullscreenElement) await document.exitFullscreen();
       shell(
-        "<article><h2>" +
+        '<article class="card result">' +
+          icon(result === "passed" ? "circle-check" : "rotate-ccw") +
+          "<h2>" +
           (result === "passed"
             ? "You passed this assignment!"
             : "Please retry this module.") +
-          "</h2>" +
-          btn("Back to training", "home()") +
+          "</h2><p>" +
+          (current()
+            ? "Up next — " + current().name
+            : "All modules passed. Submit your training to finish.") +
+          "</p>" +
+          action() +
+          btn("My training", "home()", "house", "bare") +
           "</article>",
       );
     } else grid();
@@ -358,56 +391,17 @@ async function onExit() {
   const r = await api("exit", {});
   if (r.logout) {
     login();
-    return toast("You were signed out after three full-screen exits.");
+    return toast(
+      "Account blocked after a second exit. Ask an administrator to restore access.",
+    );
   }
   paint(
-    "<article><h2>You exited full-screen mode.</h2><p>" +
-      (user.active.exits === 2
-        ? "One more exit will log you out."
-        : "Please return to the assessment.") +
-      "</p>" +
+    '<article class="card result">' +
+      icon("shield-alert") +
+      "<h2>You exited full-screen mode.</h2><p>This is your only warning. If you exit again during an assignment, your account will be blocked until an administrator restores access.</p>" +
       btn("Return to full screen", "begin()", "maximize") +
       "</article>",
   );
 }
 document.addEventListener("fullscreenchange", onExit);
-function admin(list) {
-  shell(
-    '<div class="eyebrow">Administrator</div><h1>Training records</h1>' +
-      btn("Refresh", "init()", "refresh-cw", "light") +
-      (list.length ? "" : "<p>No trainees have enrolled yet.</p>") +
-      list
-        .map(
-          (u) => `<article><h3>${esc(u.name)} · ${u.id}</h3>
-  <p>${esc(u.role)} · ${u.years} years · ${u.module}/6 modules · Due ${date(u.deadline)}</p>
-  ${u.shortage ? "<b>More questions required</b>" : ""}${u.cert ? "Certificate ID " + u.cert : ""}
-  ${[...u.history, ...(u.active ? [u.active] : [])]
-    .map(
-      (
-        a,
-      ) => `<details><summary>${outline[a.module].lessons[a.segment].name} · ${a.result || "Active"} · ${a.correct}/${a.count} correct · Best streak ${a.best} · Exits ${a.exits.length}</summary>
-  <p>Started ${date(a.started)}. Full-screen exits ${a.exits.map(date).join(", ") || "none"}.</p>
-  ${a.tiles
-    .filter((t) => t.order)
-    .sort((x, y) => x.order - y.order)
-    .map(
-      (t) =>
-        "<p>" +
-        t.order +
-        ". " +
-        esc(t.question) +
-        "<br>Selected " +
-        esc(t.options[t.answer]) +
-        " · Correct " +
-        esc(t.options[t.correct]) +
-        "</p>",
-    )
-    .join("")}</details>`,
-    )
-    .join("")}</article>`,
-        )
-        .join(""),
-    "ADMIN",
-  );
-}
 init();

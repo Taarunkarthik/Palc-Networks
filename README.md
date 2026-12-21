@@ -1,24 +1,29 @@
-# Palc Networks training portal
+# PalC Networks training portal
 
-Run locally with Node.js 24 and npm. From the repository directory run `npm ci`, then `npm start`. Open http://127.0.0.1:3180 in a browser with full-screen support. The server listens on loopback. Set PORT to change the port or DB_FILE to select another SQLite file.
+Use Node.js 24. Run `npm ci`, then `npm start` in this directory and visit http://127.0.0.1:3180. The app listens on loopback. Set PORT to change the port or DB_FILE to select another SQLite file.
 
-## Demo accounts
+## Local accounts
 
-Choose DEMO01 or DEMO02 for a trainee, or ADMIN to review attempts. All three use the password `demo`. These sample identities are deliberately available on the login screen. Keep this build local until employee authentication and administrator permissions are configured. Sessions live in memory. Restarting the server signs everyone out and preserves progress in training.sqlite.
+- DEMO01 and DEMO02 use the password `demo`.
+- ADMIN uses ADMIN_PASSWORD if set. Otherwise the first start generates a private password in admin-password.txt beside server.js. This file and SQLite records are excluded from Git and from the public directory. The local demo is for use on a trusted computer.
+- The admin dashboard has Overview, Trainees, Account access and Certificates views. Click a trainee to see answers, attempts and events. Use Account access → Unblock to clear a restriction. Refresh to retrieve new activity.
+- Sessions end on restart. Training progress, warnings and blocks persist in SQLite.
 
 ## Course
 
-- Enrollment starts a seven-day clock. The profile controls the scenario context. Three years is the example cutoff for a lead scenario. Both tracks share questions and standards.
-- Six modules have short introductory slides, two lessons each, optional speech playback and one 16-tile puzzle per lesson. The slideshow runs in the browser for about 20 seconds and can be paused.
-- Eight consecutive correct answers end the assessment early. Otherwise the learner must get at least 12 of 16. A failed assessment restarts the module. An interrupted assessment requires a new attempt at that segment.
-- Browser full-screen exit events prompt two warnings, then sign-out. Browser events cannot enforce a device lock or reliably capture closing a tab.
-- Each segment contains 32 sample cases. Two complete attempts exhaust the bank. The admin dashboard flags a shortage when another attempt is requested. Extend each topic with equal numbers of new cases in course.js. Append cases in place to preserve existing IDs.
-- After the last module, submit training to receive a sample PDF. The ID can be checked against the admin record.
-- Admin reporting is read-only. Company content, branding, user provisioning, password policy and question approval workflows are pending.
+Enrollment starts a seven-day clock. The selected role and experience affect scenario context, with a sample cutoff of three years for lead scenarios. All roles share the same objectives.
 
-## Files
+Each of six modules has five required segments. Each has four slides, read-aloud notes and a 16-tile assignment. Eight consecutive correct answers end the assignment early. Otherwise 12 of 16 pass. A failed assignment restarts the module.
 
-- server.js handles login, progress, scoring, admin records and certificates.
-- course.js defines the syllabus and question material. Keep this file outside the static directory.
-- public/ contains the browser interface, module introductions and artwork.
+The first browser full-screen exit during any assignment uses the account's warning. The second interrupts the assignment, signs out all sessions and blocks the account. An admin can restore access and reset the warning. A new attempt starts at the interrupted segment. The deadline remains unchanged. Browsers cannot enforce a device lock or reliably report a tab closure.
 
+Each segment contains 32 cases. After two standard attempts, matching questions use those examples in reverse for two further attempts. If a segment runs out, the dashboard flags the shortage. Append cases to all four topics, preserving their order so earlier IDs remain valid.
+
+After the last assignment the trainee submits the course and receives a sample PDF. The admin can check its certificate ID.
+
+## Sources and files
+
+- [PalC Networks](https://palcnetworks.com/) supplied the public product and service descriptions, white logo and four homepage slider images. The onboarding examples and demo policies are illustrative pending company review.
+- server.js handles authentication, scoring, restrictions, reporting and PDF certificates.
+- course.js and topics.js contain lesson data and exercises. Keep these files outside public/.
+- public/ contains the browser interface. Employee provisioning and the final company login policy are pending.

@@ -3,6 +3,16 @@ import { DatabaseSync } from "node:sqlite";
 import { randomUUID, randomInt } from "node:crypto";
 import PDFDocument from "pdfkit";
 import { modules, roles, outline } from "./course.js";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
+function localAdminPassword() {
+  if (process.env.ADMIN_PASSWORD) return process.env.ADMIN_PASSWORD;
+  const file = "admin-password.txt";
+  if (!existsSync(file))
+    writeFileSync(file, randomUUID().slice(0, 13), { flag: "wx", mode: 0o600 });
+  return readFileSync(file, "utf8").trim();
+}
+const adminPassword = localAdminPassword();
 
 const app = express();
 const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite");
@@ -59,12 +69,32 @@ function newAttempt(u) {
     const available = shuffle(
       topic.cases.map((v, j) => j).filter((j) => !used.has(i + "-" + j)),
     );
-    if (available.length < 4) return null;
+    // A second exercise asks learners to identify an example of a named concept.
+    if (available.length < 4) {
+      const variants = shuffle(
+        topic.cases
+          .map((v, j) => j)
+          .filter((j) => !used.has("match-" + i + "-" + j)),
+      );
+      if (variants.length < 4) return null;
+      for (const j of variants.slice(0, 4)) {
+        const options = shuffle(lesson.topics.map((t) => t.cases[j]));
+        tiles.push({
+          id: "match-" + i + "-" + j,
+          question:
+            intro + " Which example best matches “" + topic.label + "”?",
+          options,
+          correct: options.indexOf(topic.cases[j]),
+        });
+      }
+      continue;
+    }
     for (const j of available.slice(0, 4)) {
       const options = shuffle(lesson.topics.map((t) => t.label));
       const situation = topic.cases[j];
-      const prompt =
-        u.module === 0 && u.segment === 0
+      const prompt = lesson.direct
+        ? situation
+        : u.module === 0 && u.segment === 0
           ? "You need help with " + situation + "."
           : (experienced ? "Your team flags " : "You encounter ") +
             situation +
@@ -114,8 +144,16 @@ app.use("/api", (req, res, next) => {
   if (path === "/login" && req.method === "POST") {
     const name = String(b.id).trim().toUpperCase();
     // Local demo adapter. Replace with the company's identity provider before hosting.
-    if (!demo.includes(name) || b.password !== "demo")
-      return fail("Check your demo ID and password.");
+    if (
+      !demo.includes(name) ||
+      b.password !== (name === "ADMIN" ? adminPassword : "demo")
+    )
+      return fail("Check your employee ID and password.");
+    if (read(name)?.blockedAt)
+      return fail(
+        "Account blocked. Ask an administrator to restore access.",
+        403,
+      );
     const token = randomUUID();
     sessions.delete(key);
     sessions.set(token, name);
@@ -132,7 +170,20 @@ app.use("/api", (req, res, next) => {
   if (id === "ADMIN") {
     if (path === "/state")
       return res.json({ admin: true, learners: all(), outline });
-    return fail("Administrator access only supports reviewing records.", 403);
+    if (path === "/unblock" && req.method === "POST") {
+      const target = read(b.id);
+      if (!target?.blockedAt) return fail("No blocked account found.");
+      (target.restorations ??= []).push({
+        blocked: target.blockedAt,
+        restored: Date.now(),
+        admin: id,
+      });
+      target.blockedAt = null;
+      target.warningAt = null;
+      save(target);
+      return res.json({ learners: all() });
+    }
+    return fail("Unknown action.", 403);
   }
   const u = read(id) || {
     id,
@@ -142,6 +193,8 @@ app.use("/api", (req, res, next) => {
     history: [],
     active: null,
   };
+  if (u.blockedAt) return logout();
+  if (path === "/unblock") return fail("Administrator access required.", 403);
   const state = () =>
     res.json({ user: view(u), outline, roles: Object.keys(roles) });
   if (path === "/state") return state();
@@ -212,12 +265,14 @@ app.use("/api", (req, res, next) => {
   if (!a) return fail("No assessment in progress.");
   if (path === "/exit") {
     a.exits.push(Date.now());
-    if (a.exits.length >= 3) {
+    if (u.warningAt) {
+      u.blockedAt = Date.now();
       finish(u, "interrupted");
       save(u);
       for (const [k, v] of sessions) if (v === id) sessions.delete(k);
       return logout();
     }
+    u.warningAt = Date.now();
     save(u);
     return state();
   }
