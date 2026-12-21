@@ -18,13 +18,15 @@ const status = (u) =>
     ? "Blocked"
     : u.completed
       ? "Submitted"
-      : u.deadline < Date.now()
-        ? "Overdue"
-        : u.warningAt
-          ? "Warned"
-          : u.active
-            ? "In assignment"
-            : "In progress";
+      : !u.deadline
+        ? "Not started"
+        : u.deadline < Date.now()
+          ? "Overdue"
+          : u.warningAt
+            ? "Warned"
+            : u.active
+              ? "In assignment"
+              : "In progress";
 function report(u) {
   const logs = u.active ? [...u.history, u.active] : u.history;
   const modules = outline.map((m, i) => {
@@ -214,7 +216,7 @@ export async function workbook(users) {
       passed / total,
       logs.length,
       exits(logs),
-      local(u.deadline - 604800000),
+      u.deadline ? local(u.deadline - 604800000) : null,
       local(u.deadline),
       local(u.completed),
       u.cert,

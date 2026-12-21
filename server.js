@@ -4,6 +4,7 @@ import { randomUUID, randomInt } from "node:crypto";
 import PDFDocument from "pdfkit";
 import { modules, roles, outline } from "./course.js";
 import { workbook, performancePDF } from "./exports.js";
+import { traineeManager } from "./trainees.js";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 function localAdminPassword() {
@@ -34,6 +35,7 @@ const all = () =>
 const sessions = new Map();
 const week = 7 * 24 * 3600000;
 const demo = ["DEMO01", "DEMO02", "ADMIN"];
+const manager = traineeManager({ db, read, save, all, sessions, demo });
 function shuffle(items) {
   for (let i = items.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
@@ -62,7 +64,9 @@ function newAttempt(u) {
   );
   const tiles = [];
   const experienced = u.years >= 3;
-  const context = roles[u.role][Number(experienced)];
+  const context = Object.hasOwn(roles, u.role)
+    ? roles[u.role][Number(experienced)]
+    : "a task in " + u.role;
   const intro = experienced
     ? "You’re leading " + context + "."
     : "You’re helping with " + context + ".";
@@ -133,6 +137,7 @@ function finish(u, result) {
     u.round = 1;
   }
 }
+app.use("/api/trainees", express.json({ limit: "8mb" }));
 app.use(express.json({ limit: "8kb" }));
 app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "no-store");
@@ -145,11 +150,13 @@ app.use("/api", (req, res, next) => {
   if (path === "/login" && req.method === "POST") {
     const name = String(b.id).trim().toUpperCase();
     // Local demo adapter. Replace with the company's identity provider before hosting.
-    if (
-      !demo.includes(name) ||
-      b.password !== (name === "ADMIN" ? adminPassword : "demo")
-    )
-      return fail("Check your employee ID and password.");
+    const allowed =
+      name === "ADMIN"
+        ? b.password === adminPassword
+        : manager.has(name)
+          ? manager.valid(name, b.password)
+          : demo.includes(name) && b.password === "demo";
+    if (!allowed) return fail("Check your employee ID and password.");
     if (read(name)?.blockedAt)
       return fail(
         "Account blocked. Ask an administrator to restore access.",
@@ -168,6 +175,10 @@ app.use("/api", (req, res, next) => {
     return res.json({ logout: true });
   }
   if (path === "/logout" && req.method === "POST") return logout();
+  if (path.startsWith("/trainees/"))
+    return id === "ADMIN"
+      ? manager.handle(req, res)
+      : fail("Administrator access required.", 403);
   if (id === "ADMIN") {
     if (req.method === "GET" && path === "/performance.pdf") {
       const trainee = typeof req.query.id === "string" && read(req.query.id);
@@ -180,7 +191,12 @@ app.use("/api", (req, res, next) => {
       );
     }
     if (path === "/state")
-      return res.json({ admin: true, learners: all(), outline });
+      return res.json({
+        admin: true,
+        learners: all(),
+        outline,
+        roles: Object.keys(roles),
+      });
     if (path === "/unblock" && req.method === "POST") {
       const target = read(b.id);
       if (!target?.blockedAt) return fail("No blocked account found.");
@@ -234,6 +250,11 @@ app.use("/api", (req, res, next) => {
   }
   if (req.method !== "POST") return fail("Unavailable.");
   if (path === "/enroll" && !u.deadline) {
+    if (u.name) {
+      u.deadline = Date.now() + week;
+      save(u);
+      return state();
+    }
     if (
       !Object.hasOwn(roles, b.role) ||
       typeof b.name !== "string" ||

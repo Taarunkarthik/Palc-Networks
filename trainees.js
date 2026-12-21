@@ -1,0 +1,225 @@
+import { randomBytes, createHash } from "node:crypto";
+import ExcelJS from "exceljs";
+import { roles } from "./course.js";
+
+const headers = ["Employee ID", "Name", "Role", "Years of experience"];
+const aliases = [
+  ["employeeid", "empid", "employeeids", "id"],
+  ["name", "employeename", "fullname", "traineename", "names"],
+  ["role", "jobrole", "designation", "roles"],
+  [
+    "yearsofexperience",
+    "workexperience",
+    "years",
+    "experience",
+    "yearsofworkexperience",
+    "experienceyears",
+    "experienceinyears",
+  ],
+];
+const hash = (code) => createHash("sha256").update(code).digest("hex");
+const clean = (v) => (typeof v === "string" ? v.trim() : "");
+const normal = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const maxRows = 1000;
+
+async function template() {
+  const book = new ExcelJS.Workbook();
+  const sheet = book.addWorksheet("Trainees", {
+    views: [{ state: "frozen", ySplit: 1 }],
+  });
+  sheet.columns = headers.map((header, i) => ({
+    header,
+    width: [23, 35, 34, 28][i],
+    style: { numFmt: i === 3 ? "General" : "@" },
+  }));
+  sheet.getRow(1).height = 28;
+  sheet.getRow(1).eachCell((c) => {
+    c.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF173260" },
+    };
+    c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    c.alignment = { vertical: "middle", indent: 1 };
+  });
+  sheet.dataValidations.add("D2:D1001", {
+    type: "decimal",
+    operator: "between",
+    formulae: [0, 80],
+    showErrorMessage: true,
+    error: "Enter years from 0 to 80.",
+  });
+  return book.xlsx.writeBuffer();
+}
+async function parseFile(encoded) {
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(Buffer.from(encoded, "base64"));
+  const sheet = book.worksheets[0];
+  const findHeader = sheet.getRow(1).values.map((v) => normal(String(v)));
+  const columns = aliases.map((names) =>
+    findHeader.findIndex((h) => names.includes(h)),
+  );
+  if (columns.includes(-1)) throw Error("Missing columns");
+  const rows = [];
+  sheet.eachRow((row, line) => {
+    if (line === 1) return;
+    const values = columns.map((n) => {
+      const c = row.getCell(n);
+      if (
+        c.formula ||
+        c.type === ExcelJS.ValueType.Date ||
+        c.type === ExcelJS.ValueType.Error
+      )
+        return "";
+      if (
+        n === columns[0] &&
+        typeof c.value === "number" &&
+        /^0+$/.test(c.numFmt)
+      )
+        return c.text.padStart(c.numFmt.length, "0");
+      return c.text.trim();
+    });
+    if (values.some(Boolean)) {
+      const [id, name, role, years] = values;
+      rows.push({ line, id, name, role, years });
+    }
+  });
+  return rows;
+}
+
+export function traineeManager({ db, read, save, all, sessions, demo }) {
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS trainee_login (id TEXT PRIMARY KEY, digest TEXT NOT NULL)",
+  );
+  const credentials = db.prepare(
+    "INSERT OR REPLACE INTO trainee_login VALUES (?,?)",
+  );
+  const check = db.prepare(
+    "SELECT 1 FROM trainee_login WHERE id=? AND digest=?",
+  );
+  const invalidate = (id) => {
+    for (const [key, owner] of sessions) if (owner === id) sessions.delete(key);
+  };
+  function validate(rows, original) {
+    const seen = new Set();
+    return rows.map((row, i) => {
+      const id = clean(row.id).toUpperCase(),
+        name = clean(row.name),
+        raw = clean(row.role);
+      const role =
+        Object.keys(roles).find((r) => r.toLowerCase() === raw.toLowerCase()) ||
+        raw;
+      const years = Number(row.years);
+      const errors = [];
+      if (!/^[A-Z0-9][A-Z0-9_.@-]{0,63}$/.test(id))
+        errors.push("Invalid employee ID");
+      else if (id !== original && (demo.includes(id) || read(id)))
+        errors.push("ID already in use");
+      if (seen.has(id)) errors.push("Duplicate ID in file");
+      seen.add(id);
+      if (!name || name.length > 50)
+        errors.push("Name required (up to 50 characters)");
+      if (!role || role.length > 60)
+        errors.push("Role required (up to 60 characters)");
+      if (!/^\d+(\.\d+)?$/.test(String(row.years).trim()) || years > 80)
+        errors.push("Enter 0 to 80 years");
+      return {
+        line: row.line || i + 2,
+        id,
+        name,
+        role,
+        years: Number.isFinite(years) ? years : null,
+        errors,
+      };
+    });
+  }
+  function issue(id) {
+    const password = randomBytes(15).toString("base64url");
+    credentials.run(id, hash(password));
+    return { id, password };
+  }
+  function handle(req, res) {
+    const { path, body: b } = req;
+    const bad = (error) => res.status(400).json({ error });
+    if (path === "/trainees/template" && req.method === "GET")
+      return template().then((buffer) =>
+        res.attachment("PalC-trainee-template.xlsx").send(buffer),
+      );
+    if (req.method !== "POST" || !b) return bad("Invalid request.");
+    if (path === "/trainees/preview") {
+      return parseFile(b.file)
+        .then((rows) => {
+          if (!rows.length || rows.length > maxRows)
+            return bad("Include 1 to 1,000 trainee rows on the first sheet.");
+          return res.json({ rows: validate(rows) });
+        })
+        .catch(() =>
+          bad(
+            "Use an .xlsx file with Employee ID, Name, Role and Years of experience in the first row.",
+          ),
+        );
+    }
+    const u = typeof b.original === "string" && read(b.original);
+    if (path !== "/trainees/add" && !u)
+      return bad("Trainee no longer exists. Refresh the directory.");
+    const issued = [];
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      if (path === "/trainees/add" || path === "/trainees/edit") {
+        const edit = path === "/trainees/edit";
+        if (
+          !Array.isArray(b.rows) ||
+          !b.rows.length ||
+          b.rows.length > (edit ? 1 : maxRows)
+        )
+          throw Error("Check the number of trainees.");
+        const rows = validate(b.rows, edit ? u.id : null);
+        const invalid = rows.find((r) => r.errors.length);
+        if (invalid) throw Error(invalid.errors.join(". "));
+        for (const { id, name, role, years } of rows) {
+          const profile = { id, name, role, years };
+          if (edit) {
+            if (id !== u.id) {
+              db.prepare("DELETE FROM learners WHERE id=?").run(u.id);
+              const moved = db
+                .prepare("UPDATE trainee_login SET id=? WHERE id=?")
+                .run(id, u.id);
+              if (!moved.changes) issued.push(issue(id));
+              if (demo.includes(u.id)) credentials.run(u.id, "disabled");
+            }
+            save({ ...u, ...profile });
+          } else {
+            save({
+              ...profile,
+              module: 0,
+              segment: 0,
+              history: [],
+              active: null,
+              round: 1,
+              addedAt: Date.now(),
+            });
+            issued.push(issue(id));
+          }
+        }
+      } else if (path === "/trainees/remove") {
+        db.prepare("DELETE FROM learners WHERE id=?").run(u.id);
+        db.prepare("DELETE FROM trainee_login WHERE id=?").run(u.id);
+        if (demo.includes(u.id)) credentials.run(u.id, "disabled");
+      } else if (path === "/trainees/password") {
+        issued.push(issue(u.id));
+      } else throw Error("Unknown action.");
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      return bad(e.message);
+    }
+    if (u && path !== "/trainees/add") invalidate(u.id);
+    res.json({ learners: all(), issued });
+  }
+  return {
+    handle,
+    valid: (id, password) =>
+      typeof password === "string" && !!check.get(id, hash(password)),
+    has: (id) => !!db.prepare("SELECT 1 FROM trainee_login WHERE id=?").get(id),
+  };
+}

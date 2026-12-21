@@ -27,3 +27,12 @@ After the last assignment the trainee submits the course and receives a sample P
 - server.js handles authentication, scoring, restrictions, reporting and PDF certificates.
 - course.js and topics.js contain lesson data and exercises. Keep these files outside public/.
 - public/ contains the browser interface. Employee provisioning and the final company login policy are pending.
+## Managing trainees
+
+In Overview or Trainees, use Add trainee or Import Excel. The import dialog includes an .xlsx template. Put Employee ID, Name, Role and Years of experience on the first sheet, using text for IDs that start with zero. Imports accept up to 1,000 rows and 5 MB. Check the preview before importing. Duplicate IDs and invalid rows stop the entire batch.
+
+IDs use uppercase letters, digits, periods, underscores, @ or hyphens and start with a letter or digit. Enter 0 to 80 years, including fractional years. Roles outside the sample list use generic scenarios.
+
+After creation save the generated passwords from the one-time display. Each password works until an administrator resets it. Passwords are excluded from reports. The seven-day deadline starts when the trainee chooses Begin training.
+
+Open a trainee report to edit the profile, reset their password or remove the account. Editing preserves past attempts and signs out active sessions. Removing permanently deletes the account, its training history and certificate record after confirmation.

@@ -1242,3 +1242,83 @@ article {
     font-size: 13px;
   }
 }
+.rosterTools {
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+#management {
+  background: #181e30;
+  color: var(--ink);
+  border: 1px solid #ffffff22;
+  border-radius: 22px;
+  padding: 24px;
+  width: min(480px, 94vw);
+  max-height: 92dvh;
+  box-shadow: 0 25px 100px #030614aa;
+}
+#management.wide {
+  width: min(920px, 94vw);
+}
+#management::backdrop {
+  background: #050917b8;
+  backdrop-filter: blur(6px);
+}
+#management .row {
+  flex-wrap: wrap;
+}
+#management p {
+  font-size: 14px;
+}
+#management input[type="file"] {
+  padding: 12px 0;
+}
+#management .formError {
+  color: #ff92a8;
+  margin-bottom: 0;
+}
+#management .formError:empty {
+  display: none;
+}
+#management .danger {
+  background: #b7314d;
+}
+.importRows {
+  overflow: auto;
+  max-height: 50vh;
+  margin: 20px 0;
+}
+.importRows table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+}
+.importRows td,
+.importRows th {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  min-width: 74px;
+}
+.importRows th {
+  background: #252f4a;
+  position: sticky;
+  top: 0;
+}
+.importRows code {
+  white-space: nowrap;
+  user-select: all;
+  color: #99edcf;
+}
+@media (max-width: 600px) {
+  .rosterTools button {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .importRows table {
+    min-width: 600px;
+  }
+  #management {
+    padding: 17px;
+  }
+}

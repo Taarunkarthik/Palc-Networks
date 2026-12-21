@@ -78,11 +78,19 @@ async function init() {
   try {
     const data = await api("state");
     if (data.admin) admin(data.learners);
+    else if (user.name && !user.deadline)
+      welcome(
+        `<h1>Welcome, ${esc(user.name)}</h1><p>${esc(user.role)} · ${user.years} years of experience</p><p>Your seven days start when you begin training.</p>${btn("Begin training", "beginEnrolled()")}${btn("Sign out", "logout()", "log-out", "bare")}`,
+      );
     else if (user.name) home();
     else enroll();
   } catch (e) {
     if (e.message !== "Please sign in.") toast(e.message);
   }
+}
+async function beginEnrolled() {
+  await api("enroll", {});
+  home();
 }
 function welcome(form) {
   paint(
