@@ -51,11 +51,19 @@ function toast(s) {
 function stop() {
   clearInterval(timer);
   timer = null;
+  speech = null;
   window.speechSynthesis?.cancel();
 }
 function paint(html) {
   stop();
   main.innerHTML = html;
+  main.dataset.access = identity?.access || "";
+  tick();
+  const heading = main.querySelector(".question h3,.exam h2,.result h2");
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
   lucide.createIcons();
   window.scrollTo(0, 0);
 }
@@ -237,20 +245,29 @@ function certificate() {
 async function submitCourse() {
   await api("submit", {});
   certificate();
-  feedbackForm();
+  celebrate();
+  setTimeout(() => {
+    if (
+      user?.completed &&
+      !user.feedback &&
+      !document.querySelector("dialog[open]") &&
+      document.querySelector(".result")
+    )
+      feedbackForm();
+  }, 850);
 }
 function home(section = "Training") {
   if (preview) return previewLesson(user.segment);
   const u = user;
   shell(
-    `<div class="title"><div><small class="tag">Employee onboarding</small><h1>${section === "Modules" ? "Training modules" : "Welcome, " + esc(u.name.split(" ")[0])}</h1></div><span class="pill">${icon("calendar-days")} ${u.completed ? "Submitted " + date(u.completed) : "Due " + date(u.deadline)}</span></div>
+    `<div class="title"><div><small class="tag">Employee onboarding</small><h1>${section === "Modules" ? "Training modules" : "Welcome, " + esc(u.name.split(" ")[0])}</h1></div><span class="pill">${icon("calendar-days")} ${u.completed ? "Submitted " + date(u.completed) : '<span id="remaining"></span> · ' + date(u.deadline)}</span></div>
  ${
    section === "Training"
      ? `<div class="feature"><section class="hero card" ${art(u.module)}><small class="tag">${current() ? "Module 0" + (u.module + 1) + " &nbsp; / &nbsp; Segment " + (u.segment + 1) + " of " + outline[u.module].lessons.length : "Course complete"}</small><h2>${esc(current()?.name || "") || "All modules passed"}</h2><p>${current() ? esc(outline[u.module].title) : u.completed && !u.feedback ? "A rating is required before you can download your certificate." : "Your next step is on the certificate page."}</p>${action()}</section>
  <section class="card progress"><h3>Learning progress</h3>${ring(progress(u), "Completed")}<small>${doneCount(u)} of ${total()} assignments passed</small></section></div>`
      : ""
  }
- <div class="title"><h3>Your learning path</h3><small>${outline.length} modules · ${total()} assignments</small></div>
+ ${bookmarks()}<div class="title"><h3>Your learning path</h3><small>${outline.length} modules · ${total()} assignments</small></div>
  <div class="moduleList">${outline
    .map(
      (
@@ -264,7 +281,7 @@ function home(section = "Training") {
          i < u.module ||
          (i === u.module && j < u.segment) ||
          u.credits?.includes(s.id);
-     return `<button class="segment ${live ? "live" : ""}" ${live && u.deadline > Date.now() ? 'onclick="' + (u.active ? "rules()" : "lesson()") + '"' : "disabled"}>${icon(passed ? "circle-check" : live ? "circle-play" : "lock-keyhole")} ${j + 1}. ${esc(s.name)}<span class="spacer"></span><small>${passed ? "Passed" : live ? "Open lesson" : "Assignment " + (j + 1)}</small></button>`;
+     return `<button class="segment ${live ? "live" : ""}" ${passed ? 'onclick="lesson(' + i + "," + j + ')"' : live && u.deadline > Date.now() ? 'onclick="' + (u.active ? "rules()" : "lesson()") + '"' : "disabled"}>${icon(passed ? "circle-check" : live ? "circle-play" : "lock-keyhole")} ${j + 1}. ${esc(s.name)}<span class="spacer"></span><small>${passed ? "Review" : live ? "Open lesson" : "Assignment " + (j + 1)}</small></button>`;
    })
    .join("")}</details>`,
    )
@@ -273,29 +290,37 @@ function home(section = "Training") {
     section,
   );
 }
-function lesson() {
-  if (user.active) return rules();
-  const m = outline[user.module],
-    l = current();
+function lesson(mi = user.module, si = user.segment) {
+  reviewing = !preview && (mi !== user.module || si !== user.segment);
+  if (!reviewing && user.active) return rules();
+  const m = outline[mi],
+    l = m.lessons[si];
+  reading = l;
   shell(`<div class="crumb">${preview ? btn("Back to editor", "endPreview()", "arrow-left", "bare") : btn("My training", "home()", "arrow-left", "bare")} / ${esc(m.title)}</div>
- <div class="lessonLayout"><section><small class="tag">Segment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h1>${esc(l.name)}</h1>
- ${(l.files || []).map(resource).join("")}<div ${l.topics.length ? "" : "hidden"} class="card player" ${art(user.module)}><div id="slide"></div><div id="controls"></div></div>
+ <div class="lessonLayout"><section><small class="tag">${reviewing ? "Revision · " : ""}Segment ${si + 1} of ${m.lessons.length}</small><h1>${esc(l.name)}</h1>
+ ${(l.files || []).map(resource).join("")}<div ${l.topics.length ? "" : "hidden"} class="card player" ${art(mi)}><div id="slide"></div><div id="controls"></div></div>
  <div class="card notes"><div class="title" ${l.topics.length ? "" : "hidden"}><h3>Lesson notes</h3>${btn("Listen", "listen()", "headphones", "light")}</div>
  ${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>").join("")}
- ${user.module === 0 ? '<a href="https://palcnetworks.com/" target="_blank" rel="noopener">Explore PalC Networks ↗</a>' : ""}
- ${btn("Go to assignment", "rules()")}</div></section>
- <aside class="card steps"><small class="tag">Module 0${user.module + 1}</small><h3>${esc(m.title)}</h3>${preview ? previewSteps(m) : m.lessons.map((s, i) => `<div class="step ${i === user.segment ? "live" : ""}">${icon(i < user.segment ? "circle-check" : i === user.segment ? "circle-play" : "lock-keyhole")}<div>${esc(s.name)}<small>Assignment ${i + 1} · ${i < user.segment ? "Passed" : i === user.segment ? "Current" : "Locked"}</small></div></div>`).join("")}</aside></div>`);
-  slide = 0;
-  if (l.topics.length) playSlides();
+ ${mi === 0 ? '<a href="https://palcnetworks.com/" target="_blank" rel="noopener">Explore PalC Networks ↗</a>' : ""}
+ ${reviewing ? btn("Back to training", "home()") : btn("Go to assignment", "rules()")}</div>${preview ? "" : studyControls(l)}</section>
+ <aside class="card steps"><small class="tag">Module 0${mi + 1}</small><h3>${esc(m.title)}</h3>${reviewing ? "<p>Revision only. Your progress and assessment results stay unchanged.</p>" : preview ? previewSteps(m) : m.lessons.map((s, i) => `<div class="step ${i === user.segment ? "live" : ""}">${icon(i < user.segment ? "circle-check" : i === user.segment ? "circle-play" : "lock-keyhole")}<div>${esc(s.name)}<small>Assignment ${i + 1} · ${i < user.segment ? "Passed" : i === user.segment ? "Current" : "Locked"}</small></div></div>`).join("")}</aside></div>`);
+  attachMedia(l);
+  slide = Math.max(0, Math.min(position(l, "slide"), l.topics.length - 1));
+  if (l.topics.length) {
+    if (slide || reviewing) drawSlide();
+    else playSlides();
+  }
 }
 function drawSlide() {
-  const t = current().topics[slide],
-    last = slide === current().topics.length - 1;
-  document.querySelector("#slide").innerHTML = `<div class="ticks">${current()
-    .topics.map((_, i) => '<i class="' + (i <= slide ? "on" : "") + '"></i>')
-    .join(
-      "",
-    )}</div><small>Slide ${slide + 1} of ${current().topics.length}</small><h2>${esc(t.label)}</h2><p>${esc(t.body)}</p>`;
+  remember(reading, "slide", slide);
+  const t = reading.topics[slide],
+    last = slide === reading.topics.length - 1;
+  document.querySelector("#slide").innerHTML =
+    `<div class="ticks">${reading.topics
+      .map((_, i) => '<i class="' + (i <= slide ? "on" : "") + '"></i>')
+      .join(
+        "",
+      )}</div><small>Slide ${slide + 1} of ${reading.topics.length}</small><h2>${esc(t.label)}</h2><p>${esc(t.body)}</p>`;
   document.querySelector("#controls").innerHTML =
     (slide ? mini("Previous slide", "chevron-left", "move(-1)") : "") +
     mini(
@@ -304,20 +329,25 @@ function drawSlide() {
       "playSlides()",
     ) +
     '<span class="spacer"></span>' +
-    btn(last ? "Go to assignment" : "Next slide", last ? "rules()" : "move(1)");
+    (last && reviewing
+      ? btn("Back to training", "home()")
+      : btn(
+          last ? "Go to assignment" : "Next slide",
+          last ? "rules()" : "move(1)",
+        ));
   lucide.createIcons();
 }
 function move(delta) {
   clearInterval(timer);
   timer = null;
-  slide = Math.min(current().topics.length - 1, Math.max(0, slide + delta));
+  slide = Math.min(reading.topics.length - 1, Math.max(0, slide + delta));
   drawSlide();
 }
 function playSlides() {
   if (timer) return move(0);
-  if (slide === current().topics.length - 1) slide = 0;
+  if (slide === reading.topics.length - 1) slide = 0;
   timer = setInterval(() => {
-    if (slide === current().topics.length - 1) return move(0);
+    if (slide === reading.topics.length - 1) return move(0);
     slide++;
     drawSlide();
   }, 5000);
@@ -329,23 +359,31 @@ function listen() {
   move(0);
   const b = document.querySelector(".notes button");
   if (speechSynthesis.speaking) {
+    speech = null;
     speechSynthesis.cancel();
     b.firstChild.nodeValue = "Listen";
     return;
   }
-  speech = new SpeechSynthesisUtterance(
-    current()
-      .topics.map((t) => t.label + ". " + t.body)
-      .join(" "),
-  );
+  const l = reading;
+  const text = l.topics.map((t) => t.label + ". " + t.body).join(" ");
+  const start = Math.min(position(l, "speech"), text.length - 1);
+  const utterance = (speech = new SpeechSynthesisUtterance(text.slice(start)));
+  utterance.onboundary = (e) => {
+    if (b.isConnected) remember(l, "speech", start + e.charIndex);
+  };
+  utterance.onend = (e) => {
+    if (b.isConnected && speech === utterance) {
+      remember(l, "speech", 0);
+      b.firstChild.nodeValue = "Listen";
+    }
+  };
   b.firstChild.nodeValue = "Stop";
-  speech.onend = () => (b.firstChild.nodeValue = "Listen");
   speechSynthesis.speak(speech);
 }
 function rules() {
   if (preview) return previewRules();
   shell(`<article class="card result">${icon("grid-2x2")}<small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h2>${esc(current().name)}</h2>
- <p>Pick any of the 16 tiles. Each answer is final. The puzzle closes when you pass or use all the tiles. If you fail, you’ll repeat the module.</p>
+ <p>Pick any of the 16 tiles. Each answer is final. Pass early with 8 correct answers in a row. If your streak breaks, keep going. You can still pass with 12 correct answers out of 16 (70% minimum). If you fail, you’ll repeat the module.</p>
  <div class="warning">${icon("shield-alert")}${user.warningAt ? "You’ve used your warning. Leaving full screen again will block your account." : "Your first full-screen exit gives you one warning for the entire course. A second exit blocks your account."} Only an administrator can restore access.</div>
  ${btn(user.active ? "Resume assignment" : "Start assignment", "begin()", "maximize")}${btn("Back to training", "home()", "arrow-left", "bare")}</article>`);
 }
@@ -509,7 +547,16 @@ async function showProfile(isAdmin) {
   const fields = isAdmin
     ? [
         ["Account ID", identity.id],
-        ["Access", "Administrator"],
+        [
+          "Access",
+          identity.id === "ADMIN"
+            ? "Owner"
+            : {
+                editor: "Course editor",
+                viewer: "Report viewer",
+                full: "Full administrator",
+              }[identity.access],
+        ],
       ]
     : [
         ["Employee ID", user.id],
@@ -534,7 +581,7 @@ async function showProfile(isAdmin) {
   managementDialog(
     "My profile",
     `<div class="accountName row">${avatar(name)}<strong>${esc(name)}</strong></div>
- <dl class="accountFields">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}<div><dt>Verified email</dt><dd>${esc(account.email || "None yet")}</dd></div></dl>${btn(account.email ? "Change email" : "Verify email", "verifyEmail()", "mail", "light")}${account.local ? "<p>Local demo • Messages appear in the project’s local-mail folder.</p>" : ""}`,
+ ${readingPrefs()}<dl class="accountFields">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}<div><dt>Verified email</dt><dd>${esc(account.email || "None yet")}</dd></div></dl>${btn(account.email ? "Change email" : "Verify email", "verifyEmail()", "mail", "light")}${account.local ? "<p>Local demo • Messages appear in the project’s local-mail folder.</p>" : ""}`,
   );
 }
 function changePassword() {

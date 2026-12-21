@@ -32,7 +32,11 @@ async function restore(id) {
   renderAdmin();
   toast("Access restored for " + id);
 }
-const attempts = (u) => (u.active ? [...u.history, u.active] : u.history);
+const attempts = (u) => [
+  ...(u.archived || []).map((r) => ({ ...r.attempt, module: -1 })),
+  ...u.history,
+  ...(u.active ? [u.active] : []),
+];
 const status = (u) =>
   u.blockedAt
     ? "Blocked"
@@ -163,7 +167,7 @@ function records() {
     filtered
       .map(
         (u) =>
-          `<div class="record ${tab === "Certificates" ? "" : "selectable"}" data-trainee="${u.id}" onclick="if(!event.target.closest('button,input'))inspectUser(this.dataset.trainee)">${rowSelection(u)}<button class="person" onclick="inspectUser('${u.id}')">${avatar(u.name)}<div>${esc(u.name)}<small>${u.id} · ${esc(u.role)}</small></div></button><div>${tab === "Certificates" ? date(u.completed) : tab === "Access" ? attempts(u).flatMap((a) => a.exits).length + " exits" : doneCount(u) + " / " + total(u) + " passed"}</div>${u.revoked ? '<span class="badge red">Revoked</span>' : badge(u)}${tab === "Certificates" && u.revoked ? btn("Reissue", "inspectUser('" + u.id + "');certificateChange()", "award", "light") : tab === "Certificates" ? btn("Preview", "previewCertificate('" + u.id + "')", "eye", "light") : tab === "Access" && u.blockedAt ? btn("Unblock", "restore('" + u.id + "')", "lock-open") : mini("View " + u.id, "chevron-right", "inspectUser('" + u.id + "')")}</div>`,
+          `<div class="record ${tab === "Certificates" ? "" : "selectable"}" data-trainee="${u.id}" onclick="if(!event.target.closest('button,input'))inspectUser(this.dataset.trainee)">${rowSelection(u)}<button class="person" onclick="inspectUser('${u.id}')">${avatar(u.name)}<div>${esc(u.name)}<small>${u.id} · ${esc(u.role)}</small></div></button><div>${tab === "Certificates" ? date(u.completed) : tab === "Access" ? attempts(u).flatMap((a) => a.exits).length + " exits" : doneCount(u) + " / " + total(u) + " passed"}</div>${u.revoked ? '<span class="badge red">Revoked</span>' : badge(u)}${tab === "Certificates" && u.revoked ? (identity.access === "viewer" ? "" : btn("Reissue", "inspectUser('" + u.id + "');certificateChange()", "award", "light")) : tab === "Certificates" ? btn("Preview", "previewCertificate('" + u.id + "')", "eye", "light") : tab === "Access" && u.blockedAt && identity.access !== "viewer" ? btn("Unblock", "restore('" + u.id + "')", "lock-open") : mini("View " + u.id, "chevron-right", "inspectUser('" + u.id + "')")}</div>`,
       )
       .join("") || "<p>No matching records.</p>"
   );
@@ -262,7 +266,7 @@ function detail(u) {
  <div class="row rosterTools">${u.deadline && !u.completed ? btn("Extend deadline", "extendDeadline()", "calendar-plus", "light") : ""}${btn("Edit trainee", "traineeForm(selectedId)", "pencil", "light")}${btn("Reset password", "confirmAction(&quot;password&quot;,selectedId)", "key-round", "light")}${btn("Remove trainee", "confirmAction(&quot;remove&quot;,selectedId)", "trash-2", "light red")}</div><section class="card profile"><div class="title"><div class="row">${avatar(u.name)}<div><small class="tag">Trainee report · ${u.id}</small><h1>${esc(u.name)}</h1><small>${esc(u.role)} · ${u.years} years of experience</small></div></div>
  <div>${badge(u)}<small>${u.completed ? "Submitted " + date(u.completed) : u.deadline ? "Due " + date(u.deadline) : "Training not started"}</small></div></div>
  ${u.blockedAt ? '<div class="warning">Blocked ' + date(u.blockedAt) + btn("Unblock", "restore('" + u.id + "')", "lock-open") + "</div>" : ""}
- ${reportActions(u)}${extraDetails(u)}${u.shortage ? "<p>Question bank exhausted</p>" : ""}
+ ${identity.access === "viewer" ? "" : reportActions(u)}${extraDetails(u)}${u.shortage ? "<p>Last attempt needed more questions. Retry after updating the bank.</p>" : ""}
  ${u.cert ? "<small>Certificate ID · " + esc(u.cert) + "</small>" : ""}
  ${(u.restorations || []).map((r) => "<small>Blocked " + date(r.blocked) + " · Restored by " + esc(r.admin || "ADMIN") + " " + date(r.restored) + "</small>").join("")}
  <div class="metrics">${metrics.map(([label, value, ic], i) => `<div class="tone${i}">${icon(ic)}<b>${value}</b><small>${label}</small></div>`).join("")}</div></section>
@@ -277,13 +281,15 @@ function closeReport() {
 }
 
 function renderAdmin() {
+  if (identity.access === "editor") tab = "Course editor";
+  if (tab === "Analytics") return analytics();
   if (tab === "Roles") return rolesPage();
   if (tab === "Course editor") return loadEditor();
   const selected = learners.find((u) => u.id === selectedId);
   if (selected) return shell(detail(selected), tab, true);
   shell(
     `<div class="title"><div><small class="tag">Training management</small><h1>${tab === "Overview" ? "Overview" : tab === "Access" ? "Account access" : tab}</h1></div><a class="button" href="/api/trainees.xlsx" download>${icon("sheet")} Export all trainees (.xlsx)</a><span class="pill">${icon("calendar-days")}${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span></div>
- ${tab === "Overview" || tab === "Trainees" ? `<div class="row rosterTools">${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${hasDirectory ? btn("Employee directory", "importDirectory()", "building", "light") : ""}${btn("Import Excel", "importTrainees()", "file-up", "light")}${btn("Activity log", "showActivity()", "history", "light")}${identity.id === "ADMIN" ? btn("Administrators", "administrators()", "shield-check", "light") : ""}${btn("Feedback", "feedbackList()", "messages-square", "light")}</div>` : ""} ${tab === "Overview" ? overview() : ""}
+ ${identity.access !== "viewer" && (tab === "Overview" || tab === "Trainees") ? `<div class="row rosterTools">${btn("Analytics", "adminTab(&quot;Analytics&quot;)", "chart-column", "light")}${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${hasDirectory ? btn("Employee directory", "importDirectory()", "building", "light") : ""}${btn("Import Excel", "importTrainees()", "file-up", "light")}${btn("Activity log", "showActivity()", "history", "light")}${identity.id === "ADMIN" ? btn("Administrators", "administrators()", "shield-check", "light") : ""}${btn("Feedback", "feedbackList()", "messages-square", "light")}${identity.access === "full" ? btn("Trash", "trashPanel(false)", "trash-2", "light") : ""}</div>` : ""} ${tab === "Overview" ? overview() : ""}
  
  <section class="card roster"><div class="title"><h3>${tab === "Certificates" ? "Issued certificates" : "Trainee directory"}</h3><label class="search">${icon("search")}<input aria-label="Search trainees" placeholder="Search trainees" value="${esc(query)}" oninput="query=this.value;document.querySelector('#records').innerHTML=records();lucide.createIcons()"></label></div>
  ${reportOptions()}${selectionBar()}<div id="records">${records()}</div></section>`,
@@ -315,12 +321,16 @@ async function manage(task) {
   const err = modal.querySelector(".formError");
   err.textContent = "";
   const buttons = modal.querySelectorAll("button:enabled");
+  modal.setAttribute("aria-busy", "true");
+  err.textContent = "Working…";
   buttons.forEach((b) => (b.disabled = true));
   try {
     await task();
   } catch (e) {
     err.textContent = e.message;
   } finally {
+    modal.removeAttribute("aria-busy");
+    if (err.textContent === "Working…") err.textContent = "";
     buttons.forEach((b) => (b.disabled = false));
   }
 }
@@ -351,7 +361,7 @@ function confirmAction(action, id) {
   managementDialog(
     remove ? "Remove trainee?" : "Reset password?",
     `<p><strong>${esc(u.name)} · ${u.id}</strong></p>
- <p>${remove ? "This permanently deletes the account, training history and certificate record." : "This signs the trainee out and generates a new password. Any account block stays in place."}</p>
+ <p>${remove ? "This moves the account and history to Trash. Restoring it issues a new password." : "This signs the trainee out and generates a new password. Any account block stays in place."}</p>
  <div class="row">${btn("Cancel", "dismissManager()", "x", "light")}${btn(remove ? "Remove trainee" : "Reset password", "manage(()=>saveAccounts('" + action + "',{original:'" + id + "'}))", remove ? "trash-2" : "key-round", remove ? "danger" : "")}</div>`,
   );
 }

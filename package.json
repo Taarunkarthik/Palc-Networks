@@ -10,7 +10,9 @@
     "demo": "node seed-demo.js && node server.js",
     "seed": "node seed-demo.js",
     "seed:clear": "node seed-demo.js --clear",
-    "test": "node --test portal.test.js",
+    "test": "node --test --test-concurrency=1 portal.test.js assessment.test.js",
+    "restore": "node restore.js",
+    "test:browser": "node --test browser.test.js",
     "backup": "node backup.js"
   },
   "dependencies": {
@@ -22,5 +24,8 @@
     "pdfjs-dist": "^5.7.284",
     "pdfkit": "^0.21.0",
     "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
   }
 }

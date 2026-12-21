@@ -22,12 +22,14 @@ function localAdminPassword() {
 }
 const adminPassword = localAdminPassword();
 
+import { composeRetake, assessmentLocks } from "./retakes.js";
 const app = express();
 const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite");
 const course = curriculum(db, () => registry);
 const adminRecord = (u) => ({
   ...u,
   supplements: undefined,
+  study: undefined,
   enrolledVersion: versionOf(u),
   latestVersion: course.latest(),
   structure: course.forUser(u).structure,
@@ -49,6 +51,7 @@ const all = () =>
     .all()
     .map((row) => adminRecord(JSON.parse(row.data)));
 const sessions = new Map();
+const lease = assessmentLocks(sessions);
 // One temporary practice attempt per admin session. Never write it to learners.
 const practice = new Map();
 const week = 7 * 24 * 3600000;
@@ -87,6 +90,8 @@ const tools = operations({
   certificates,
   demo,
 });
+import { initializeRecords, restoreLearner, permitted } from "./records.js";
+initializeRecords(db);
 const ops = services({
   db,
   manager,
@@ -147,6 +152,28 @@ function newAttempt(
       correct: options.indexOf(item.options[item.correct]),
     });
   };
+  const fallback = () => {
+    const candidates = availableBank(u, segment, profile, []).map((q) => {
+      if (!q.sample) return { ...q, question: authored(q, profile) };
+      const [i, j] = q.id.split("-").map(Number);
+      return { id: q.id, ...build(i, j) };
+    });
+    if (!segment.bank && lesson)
+      lesson.topics.forEach((t, i) =>
+        t.cases.forEach((_, j) => {
+          candidates.push(
+            { id: i + "-" + j, ...build(i, j) },
+            { id: "match-" + i + "-" + j, ...build(i, j, true) },
+          );
+        }),
+      );
+    if (candidates.length < 16) return false;
+    const set = composeRetake(shuffle(candidates), previous, shuffle);
+    if (!set) return false;
+    tiles.length = 0;
+    for (const q of set) add(q.id, q);
+    return true;
+  };
   const extra = u.supplements?.[segment.id];
   if (
     segment.bank ||
@@ -161,13 +188,15 @@ function newAttempt(
   ) {
     const pool = shuffle(availableBank(u, segment, profile, previous));
     pool.sort((a, b) => priority(b, profile) - priority(a, profile));
-    if (pool.length < 16) return null;
-    for (const q of pool.slice(0, 16)) {
-      if (q.sample) {
-        const [i, j] = q.id.split("-").map(Number);
-        add(q.id, build(i, j));
-      } else add(q.id, { ...q, question: authored(q, profile) });
-    }
+    if (pool.length < 16) {
+      if (!previous.length || !fallback()) return null;
+    } else
+      for (const q of pool.slice(0, 16)) {
+        if (q.sample) {
+          const [i, j] = q.id.split("-").map(Number);
+          add(q.id, build(i, j));
+        } else add(q.id, { ...q, question: authored(q, profile) });
+      }
   } else {
     for (const [i, topic] of lesson.topics.entries()) {
       const available = shuffle(
@@ -179,7 +208,10 @@ function newAttempt(
             .map((_, j) => j)
             .filter((j) => !used.has("match-" + i + "-" + j)),
         );
-        if (variants.length < 4) return null;
+        if (variants.length < 4) {
+          if (!fallback()) return null;
+          break;
+        }
         for (const j of variants.slice(0, 4))
           add("match-" + i + "-" + j, build(i, j, true));
       } else {
@@ -197,6 +229,13 @@ function newAttempt(
       }
     }
   }
+  const priorPrompts = new Set(previous.map((q) => q.question));
+  if (
+    (tiles.some((t) => priorPrompts.has(t.question)) ||
+      new Set(tiles.map((t) => t.question)).size < 16) &&
+    !fallback()
+  )
+    return null;
   return {
     module: u.module,
     segment: u.segment,
@@ -252,6 +291,11 @@ app.use("/api", async (req, res, next) => {
     return fail("Invalid request.");
   if (timedOut && path !== "/login")
     return fail("Signed out due to inactivity.", 401);
+  const tabId = req.get("X-Portal-Tab") || "default";
+  if (id && path === "/pulse" && b?.exam) lease(id, key, tabId, "renew");
+  const access = id && tools.account(id)?.access;
+  if (!permitted(access, path))
+    return fail("Your administrator role does not allow this action.", 403);
   if (id && path !== "/pulse") tools.touch(key);
   if (
     id &&
@@ -319,6 +363,24 @@ app.use("/api", async (req, res, next) => {
       ? manager.handle(req, res)
       : fail("Administrator access required.", 403);
   if (tools.isAdmin(id)) {
+    if (path === "/trash" && req.method === "GET")
+      return res.json({
+        items: db
+          .prepare(
+            "SELECT token,kind,label,at FROM recycle WHERE kind='Trainee' ORDER BY at DESC",
+          )
+          .all(),
+      });
+    if (path === "/trash" && req.method === "POST") {
+      try {
+        return res.json({
+          login: restoreLearner(db, manager, b.token),
+          learners: all(),
+        });
+      } catch (e) {
+        return fail(e.message);
+      }
+    }
     if (
       req.method === "POST" &&
       ["/admins", "/bulk", "/migrate", "/replenish", "/credential"].includes(
@@ -419,7 +481,7 @@ app.use("/api", async (req, res, next) => {
         unread: tools.unread(id),
         idleMs: tools.idleMs,
         directory: !!process.env.EMPLOYEE_DB,
-        learners: all(),
+        learners: access === "editor" ? [] : all(),
         outline: course.get(course.latest()).outline,
         roles: registry.names(),
         settings: registry.list(),
@@ -455,6 +517,21 @@ app.use("/api", async (req, res, next) => {
       unread: tools.unread(id),
       idleMs: tools.idleMs,
     });
+  if (path === "/study" && req.method === "POST") {
+    const segment = modules
+      .flatMap((m) => m.lessons)
+      .find((l) => l.id === b.id);
+    if (
+      !segment ||
+      typeof b.note !== "string" ||
+      b.note.length > 3000 ||
+      typeof b.star !== "boolean"
+    )
+      return fail("Check the segment and use up to 3,000 characters.");
+    (u.study ??= {})[segment.id] = { note: b.note, star: b.star };
+    save(u);
+    return res.json({ ok: true });
+  }
   if (path === "/state") return state();
   if (path === "/certificate" && req.method === "GET" && u.cert) {
     if (!u.feedback)
@@ -462,6 +539,14 @@ app.use("/api", async (req, res, next) => {
         "Rate your training before downloading your certificate.",
         403,
       );
+    const cert = u.cert;
+    res.once("finish", () => {
+      const person = read(id);
+      if (person?.cert === cert && res.statusCode === 200) {
+        person.downloadedAt = Date.now();
+        save(person);
+      }
+    });
     return certificates.download(u, res);
   }
   if (req.method !== "POST") return fail("Unavailable.");
@@ -513,6 +598,14 @@ app.use("/api", async (req, res, next) => {
     return state();
   }
   if (u.module >= modules.length) return fail("All modules passed.");
+  if (
+    ["/start", "/answer", "/exit"].includes(path) &&
+    !lease(id, key, tabId, "claim")
+  )
+    return fail(
+      "This puzzle is open in another tab or device. Close it and wait 25 seconds before resuming here.",
+      409,
+    );
   if (path === "/start") {
     if (!u.active) u.active = newAttempt(u);
     if (!u.active && !u.shortage)
@@ -523,6 +616,31 @@ app.use("/api", async (req, res, next) => {
           ".",
       );
     u.shortage = !u.active;
+    if (!u.active) lease(id, key, tabId, "release");
+    else {
+      const segment = modules[u.module].lessons[u.segment];
+      const prior = u.history
+        .filter((a) => a.module === u.module && a.segment === u.segment)
+        .flatMap((a) => a.tiles);
+      const left = segment.bank
+        ? availableBank(u, segment, registry.profile(u), [
+            ...prior,
+            ...u.active.tiles,
+          ]).length
+        : Math.max(0, 64 - prior.length - 16);
+      const warning = segment.id + ":" + left;
+      if (left < 16 && u.bankWarning !== warning) {
+        tools.broadcast(
+          u.id +
+            " · " +
+            segment.name +
+            " has " +
+            left +
+            " unused standalone questions. Add more before the next retake or the portal will combine existing questions.",
+        );
+        u.bankWarning = warning;
+      }
+    }
     save(u);
     if (u.shortage)
       return fail(
@@ -546,6 +664,7 @@ app.use("/api", async (req, res, next) => {
       for (const [k, v] of sessions) if (v === id) sessions.delete(k);
       return logout();
     }
+    lease(id, key, tabId, "release");
     u.warningAt = Date.now();
     tools.notify(
       id,
@@ -559,7 +678,10 @@ app.use("/api", async (req, res, next) => {
     if (result === false)
       return fail("Select an unanswered tile and one option.");
     if (b.request) u.lastRequest = { id: b.request, result };
-    if (result) finish(u, result);
+    if (result) {
+      finish(u, result);
+      lease(id, key, tabId, "release");
+    }
     save(u);
     return res.json({ user: view(u), result });
   }
@@ -597,6 +719,8 @@ app.use(
   express.static("node_modules/@fontsource-variable/manrope/files"),
 );
 app.use(express.static("public"));
+import { scheduleBackups } from "./snapshots.js";
+scheduleBackups(db);
 const listener = app.listen(Number(process.env.PORT || 3180), "127.0.0.1", () =>
   console.log("Training portal ready", listener.address().port),
 );

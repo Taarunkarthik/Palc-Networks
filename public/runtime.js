@@ -1,3 +1,4 @@
+const assessmentTab = crypto.randomUUID();
 let identity = null,
   currentAccount = "",
   unreadCount = 0,
@@ -13,6 +14,9 @@ function loading(delta) {
   pendingLoads = Math.max(0, pendingLoads + delta);
   document.body.classList.toggle("loading", pendingLoads > 0);
   main.setAttribute("aria-busy", String(pendingLoads > 0));
+  document.querySelector("#loadStatus").textContent = pendingLoads
+    ? "Loading…"
+    : "";
 }
 function accountReady(body) {
   identity = body.identity || null;
@@ -95,7 +99,10 @@ async function request(path, data, silent = false) {
         ? {}
         : {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              "X-Portal-Tab": assessmentTab,
+            },
             body: JSON.stringify(data),
           }),
     });

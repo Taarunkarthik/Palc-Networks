@@ -7,7 +7,10 @@ function adminSidebar(section) {
   )?.offsetTop;
   const blocked = learners.filter((u) => u.blockedAt).length;
   const item = (page, symbol, label = page, count, action) =>
-    `<button class="railLink" aria-label="${label}" ${page === section ? 'aria-current="page"' : ""} onclick="closeDrawer();${action || "adminTab('" + page + "')"}">
+    (identity.access === "editor" && page !== "Course editor") ||
+    (identity.access === "viewer" && ["Roles", "Course editor"].includes(page))
+      ? ""
+      : `<button class="railLink" aria-label="${label}" ${page === section ? 'aria-current="page"' : ""} onclick="closeDrawer();${action || "adminTab('" + page + "')"}">
       ${icon(symbol)}<span>${label}</span>${count ? "<b>" + count + "</b>" : ""}</button>`;
   requestAnimationFrame(() => {
     const rail = document.querySelector("#adminRail");
@@ -55,6 +58,7 @@ function adminSidebar(section) {
     <div class="railScroll">
     <div class="railGroup"><small>Main</small>
     ${item("Overview", "layout-dashboard")}
+    ${item("Analytics", "chart-column")}
     ${item("Trainees", "users", "Trainees", learners.length)}
     ${item("Access", "shield-alert", "Account access", blocked)}
     ${item("Certificates", "award")}

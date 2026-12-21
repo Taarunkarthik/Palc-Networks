@@ -52,7 +52,7 @@ function drawEditor() {
         ),
     );
   shell(
-    `<div class="title"><div><small class="tag">Published version ${version} · ${dirty ? "Draft saved" : "Up to date"}</small><h1>Course editor</h1></div><div class="row rosterTools">${btn("Check coverage", "showCoverage()", "list-checks", "light")}${dirty ? btn("Discard draft", "confirmCourse('discard')", "undo-2", "light") + btn("Publish course", "confirmCourse('publish')", "send") : ""}</div></div>
+    `<div class="title"><div><small class="tag">Published version ${version} · ${dirty ? "Draft saved" : "Up to date"}</small><h1>Course editor</h1></div><div class="row rosterTools">${btn("Compare versions", "compareVersions()", "git-compare", "light")}${btn("Course trash", "trashPanel(true)", "trash-2", "light")}${btn("Check coverage", "showCoverage()", "list-checks", "light")}${dirty ? btn("Discard draft", "confirmCourse('discard')", "undo-2", "light") + btn("Publish course", "confirmCourse('publish')", "send") : ""}</div></div>
  <p>Changes save as a draft. Publishing updates the course for trainees who haven’t started yet. Current trainees keep their version and scores.</p>
  ${!valid ? '<div class="warning">Each module needs a segment. Add slides or a file and a question bank to every segment before publishing.</div>' : ""}
  <div class="builder"><section class="card tree"><div class="title"><h3>Modules</h3>${mini("Add module", "plus", "moduleForm(false)")}</div>
@@ -72,7 +72,7 @@ function drawEditor() {
  <hr><h4>Assignment questions</h4>
  <p>${l.count} questions · ${l.count < 16 ? 16 - l.count + " more needed to publish" : l.custom ? "Custom bank" : "Sample bank"}</p>
  <div class="row rosterTools">${btn("Try puzzle", "openPreview(lessonIndex,true)", "grid-2x2", "light")}${btn("Manage questions", "questionList()", "list-checks")}${btn("Add question", "questionForm()", "plus", "light")}${btn("Upload questions", "uploadDialog(true)", "file-up", "light")}<a href="/api/course/template" download>${icon("sheet")} Excel template</a></div>
- <small>Each puzzle draws 16 matching questions. Include at least 32 per trainee for one full retake.</small>
+ <small>Each puzzle draws 16 matching questions. Provide 32 for a full standalone retake. Later retakes can pair different questions.</small>
  </section>`
      : '<section class="card"><p>Add the first segment to start building this module.</p></section>'
  }`
@@ -92,6 +92,7 @@ const requestCourse = (action, data = {}) =>
   });
 async function commitCourse(action, data = {}) {
   const response = await requestCourse(action, data);
+  document.querySelector("#management")?.clearDraft?.();
   dismissManager();
   catalog = response;
   if (action === "module" && !data.module) {
@@ -119,6 +120,7 @@ function moduleForm(edit) {
     edit ? "Edit module" : "Add module",
     `<form><label>Module name<span><input name="title" required maxlength="65" value="${esc(m?.title || "")}"></span></label><button>Save module</button></form>`,
   );
+  autosaveForm(dialog, "module", m?.id);
   dialog.querySelector("form").onsubmit = (e) => {
     e.preventDefault();
     manage(() =>
@@ -141,6 +143,7 @@ function lessonForm(edit) {
  <button type="button" class="light addSlide">Add slide</button><button>Save segment</button></form>`,
     true,
   );
+  autosaveForm(dialog, "lesson", l?.id);
   dialog.querySelector(".addSlide").onclick = () => {
     dialog
       .querySelector(".slideFields")
@@ -356,6 +359,7 @@ function questionForm(q = null, after = null, cancel = null) {
  <div class="row rosterTools"><button type="button" class="light cancel">Cancel</button><button>Save question</button></div></form>`,
     true,
   );
+  autosaveForm(modal, "question", [currentLesson()?.id, q?.id]);
   modal.querySelector(".cancel").onclick = cancel || dismissManager;
   modal.querySelector("form").onsubmit = (e) => {
     e.preventDefault();

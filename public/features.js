@@ -146,6 +146,11 @@ function extraDetails(u) {
       .join("") +
     (u.feedback
       ? `<p>Training feedback · ${stars(u.feedback.rating)}<br>${esc(u.feedback.comment)}</p>`
+      : u.completed
+        ? "<p>Training feedback pending</p>"
+        : "") +
+    (u.downloadedAt
+      ? "<p>Last trainee download · " + date(u.downloadedAt) + "</p>"
       : "")
   );
 }
@@ -180,6 +185,9 @@ function resetFilters() {
 }
 function matchesReport(u) {
   return (
+    (!(tab === "Access" && !filters.status && !filters.everyone) ||
+      u.blockedAt ||
+      u.warningAt) &&
     (!filters.status || status(u) === filters.status) &&
     (!filters.role || u.role === filters.role)
   );
@@ -222,7 +230,7 @@ function reportOptions() {
         ...[...new Set(learners.map(fn))].sort().map((s) => [s, s]),
       ]),
     );
-  return `<div class="reportTools"><select aria-label="Filter by role" onchange="filterReport('role',this.value)">${choices("role", "All roles", (u) => u.role)}</select>
+  return `<div class="reportTools">${tab === "Access" ? `<label><input type="checkbox" ${filters.everyone ? "checked" : ""} onchange="filterReport('everyone',this.checked)"> Show everyone</label>` : ""}<select aria-label="Filter by role" onchange="filterReport('role',this.value)">${choices("role", "All roles", (u) => u.role)}</select>
  <select aria-label="Filter by status" onchange="filterReport('status',this.value)">${choices("status", "All statuses", status)}</select>
  <select aria-label="Sort reports" onchange="filterReport('sort',this.value)">${options("sort", { priority: "Blocked first", name: "Name A–Z", id: "Employee ID", progress: "Most progress", deadline: "Earliest deadline", attempts: "Most attempts", exits: "Most exits", recent: "Recently completed", rating: "Highest rating" })}</select>
  ${btn("Reset", "resetFilters();query='';renderAdmin()", "rotate-ccw", "bare")}</div>`;
@@ -236,7 +244,7 @@ async function coverageNotice() {
   const { alerts } = await requestCourse("coverage");
   if (!alerts.length)
     return "<p>Every active role and experience range has enough questions for two full attempts.</p>";
-  return `<div class="warning">${alerts.length} question coverage warnings. Fewer than 16 questions prevent an attempt. Fewer than 32 may prevent a retake.</div><div class="timeline coverage">${alerts.map((a) => `<section><strong>${esc(a.segment)}</strong><small>${esc(a.role)} · ${esc(a.where)} · ${a.level} · ${a.min} eligible</small></section>`).join("")}</div>`;
+  return `<div class="warning">${alerts.length} question coverage warnings. Fewer than 16 questions prevent an attempt. Fewer than 32 can require paired questions on a retake.</div><div class="timeline coverage">${alerts.map((a) => `<section><strong>${esc(a.segment)}</strong><small>${esc(a.role)} · ${esc(a.where)} · ${a.level} · ${a.min} eligible</small></section>`).join("")}</div>`;
 }
 async function showCoverage() {
   managementDialog("Question coverage", await coverageNotice(), true);

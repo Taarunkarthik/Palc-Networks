@@ -69,7 +69,16 @@ function report(u) {
     });
     return { title: m.title, passed, state, rounds, lessons, items };
   });
-  return { logs, modules, passed: modules.reduce((n, m) => n + m.passed, 0) };
+  const archived = (u.archived || []).map((r) => ({
+    ...r.attempt,
+    archive: r.title + " / " + r.name,
+    version: r.version,
+  }));
+  return {
+    logs: [...logs, ...archived],
+    modules,
+    passed: modules.reduce((n, m) => n + m.passed, 0),
+  };
 }
 
 // Excel stores wall-clock dates without offsets. Both exports use Indian Standard Time.
@@ -157,6 +166,8 @@ export async function workbook(users) {
     date("Blocked"),
     ["Sample record", 19],
     ["Needs questions", 20],
+    date("Latest trainee download"),
+    ["Feedback status", 24],
   ]);
   const mod = sheet("Modules", [
     moduleCol,
@@ -238,7 +249,36 @@ export async function workbook(users) {
       local(u.blockedAt),
       u.sample ? "Yes" : "No",
       u.shortage ? "Yes" : "No",
+      local(u.downloadedAt),
+      u.feedback ? "Received" : u.completed ? "Pending" : "Not yet eligible",
     ]);
+    for (const [i, a] of logs.filter((a) => a.archive).entries()) {
+      const key = ["Archived v" + a.version, a.archive];
+      attempt(u, [
+        ...key,
+        i + 1,
+        outcome(a),
+        a.correct,
+        a.count,
+        score(a),
+        a.best,
+        a.exits.length,
+        local(a.started),
+        local(a.ended),
+      ]);
+      for (const t of a.exits)
+        events(u, [local(t), "Full-screen exit", ...key]);
+      for (const t of answers(a))
+        answer(u, [
+          ...key,
+          i + 1,
+          t.order,
+          t.question,
+          t.options[t.answer],
+          t.options[t.correct],
+          t.answer === t.correct ? "Correct" : "Incorrect",
+        ]);
+    }
     for (const m of modules) {
       mod(u, [
         m.title,
@@ -497,18 +537,19 @@ export function performancePDF(u, res) {
   }
   const counts = new Map();
   for (const a of logs) {
-    const key = a.module + "." + a.segment;
+    const key = a.archive || a.module + "." + a.segment;
     counts.set(key, (counts.get(key) || 0) + 1);
-    const name = modules[a.module].lessons[a.segment].name;
-    const title =
-      a.module +
-      1 +
-      "." +
-      (a.segment + 1) +
-      "   " +
-      name +
-      "   /   Attempt " +
-      counts.get(key);
+    const name = a.archive || modules[a.module].lessons[a.segment].name;
+    const title = a.archive
+      ? "Archived v" + a.version + " · " + name
+      : a.module +
+        1 +
+        "." +
+        (a.segment + 1) +
+        "   " +
+        name +
+        "   /   Attempt " +
+        counts.get(key);
     const heading = (continued) => {
       band(y, 24, "#E2ECFF");
       text(

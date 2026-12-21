@@ -89,6 +89,7 @@ async function parseFile(encoded) {
   return rows;
 }
 
+import { archive } from "./records.js";
 export function traineeManager({
   adminPassword,
   db,
@@ -283,6 +284,7 @@ export function traineeManager({
           }
         }
       } else if (path === "/trainees/remove") {
+        archive(db, "Trainee", u.name + " · " + u.id, u);
         db.prepare("DELETE FROM learners WHERE id=?").run(u.id);
         db.prepare("DELETE FROM trainee_login WHERE id=?").run(u.id);
         if (demo.includes(u.id)) credentials.run(u.id, "disabled");

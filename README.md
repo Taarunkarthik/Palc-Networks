@@ -78,6 +78,8 @@ Admins can preview and download certificates while feedback is pending. Every PD
 
 | When you need to… | Where to go |
 | --- | --- |
+| Review results by date | Open **Analytics**. Compare module failure rates, attempts per segment, missed questions, daily completions, feedback and certificate downloads. |
+| Recover deleted work | Use **Trash** for trainees or **Course editor → Course trash** for modules, segments and questions. Restored content goes into the draft. |
 | Give another administrator access | Sign in as **ADMIN** and open **Administrators**. Save the one-time password for the new account. Only the original owner manages admin logins. |
 | Extend several deadlines | Filter **Trainees**, choose **Select filtered → Manage selected**, then review the names. You can also assign roles, restore access or remove records here. |
 | Help a trainee resume | Open their report. Extend an expired deadline or use **Add questions** to replenish a depleted bank between attempts. |
@@ -109,9 +111,18 @@ Admins can change these ranges for each role. The built-in exercises use authore
 
 The first full-screen exit during an assessment triggers an account warning. A second exit blocks the account and ends the session. An admin can restore access and reset the warning. The trainee restarts the interrupted segment with the original deadline. Browser full-screen mode cannot lock the device or reliably detect tab closures.
 
-Each built-in segment contains 32 cases. After two standard attempts, the portal reverses the matching exercises for two more attempts. If eligible questions run out, the dashboard flags the shortage. For custom banks, allow 16 eligible questions per attempt for each profile.
+Each built-in segment contains 32 cases. The portal uses fresh individual questions first, including reverse matching exercises. When these run short, it builds new two-part questions from eligible cases and checks the prompt against past attempts. No external service is involved. Prepare at least 16 eligible questions per profile and preferably 32 for a standalone retake. Admins receive an alert when fewer than 16 standalone questions remain.
+
+Only one tab or device may control a puzzle. If you close that tab, allow up to 25 seconds before resuming elsewhere.
 
 </details>
+
+## Learning tools
+
+- Use **Bookmark segment** or **Save notes** on a lesson. Bookmarks appear on the training home page. Notes stay out of admin reports.
+- Choose **Review** on a passed segment to revisit the material without opening another assessment. The countdown on Home shows the time remaining.
+- Slides and uploaded audio and video resume in the same browser. Read-aloud resumes from word boundaries when the browser voice provides them.
+- Open **My profile → Accessibility** for larger text and reduced motion.
 
 ## Local commands
 
@@ -120,11 +131,15 @@ Run these from the repository root. Stop the server with **Ctrl+C** before manag
 | Command | Effect |
 | --- | --- |
 | `npm test` | Check permissions, recovery, reminders, reporting and certificate verification with temporary data. |
+| `npm run test:browser` | Run the isolated browser walkthrough in Microsoft Edge. Set `BROWSER_CHANNEL=chrome` to use installed Chrome. |
+| `npm run restore -- backups/daily-YYYY-MM-DD.sqlite restored.sqlite` | Verify a snapshot and restore it to a new file. Use that file as `DB_FILE` when starting the portal. |
 | `npm run backup` | Create and check a database snapshot. |
 | `npm run demo` | Add missing sample IDs and start the portal. Existing records keep their progress. |
 | `npm start` | Start the portal with the current database, without adding samples. |
 | `npm run seed` | Run [seed-demo.js](seed-demo.js) without starting the server. |
 | `npm run seed:clear` | Remove marked sample trainees, including edits to those records, and their associated logins and certificate records. |
+
+The default local database gets a daily backup while the portal runs. The newest 14 daily snapshots are retained. [Read the recovery instructions](docs/operations.md) before restoring.
 
 To reset the demo dates and progress, run `npm run seed:clear` followed by `npm run demo`. To start without samples after clearing, run `npm start`.
 

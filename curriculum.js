@@ -78,6 +78,14 @@ function text(value, limit = 120) {
   );
   return s;
 }
+const promptKey = (value) =>
+  value
+    .normalize("NFKC")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[.?!]+$/, "")
+    .trim();
 function validateQuestion(
   { question, options, correct, role, min, max },
   seen,
@@ -87,7 +95,7 @@ function validateQuestion(
     question && question.length <= 600,
     "Enter a question up to 600 characters.",
   );
-  const q = question.toLowerCase().replace(/\s+/g, " ");
+  const q = promptKey(question);
   valid(!seen.has(q), "Duplicate question.");
   seen.add(q);
   valid(
@@ -163,9 +171,7 @@ function changeQuestion(l, b) {
       max: String(data.max ?? "").trim(),
     };
     const seen = new Set(
-      rows
-        .filter((_, i) => i !== index)
-        .map((q) => q.question.toLowerCase().replace(/\s+/g, " ")),
+      rows.filter((_, i) => i !== index).map((q) => promptKey(q.question)),
     );
     validateQuestion(item, seen);
     item.min = Number(item.min);
@@ -311,6 +317,7 @@ function coverage(modules, registry) {
     }
   return alerts.sort((a, b) => a.min - b.min);
 }
+import { archive, compareCourse } from "./records.js";
 export function curriculum(db, getRegistry) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS course_versions (id INTEGER PRIMARY KEY, data TEXT); CREATE TABLE IF NOT EXISTS course_files (id TEXT PRIMARY KEY, data BLOB)",
@@ -381,6 +388,15 @@ export function curriculum(db, getRegistry) {
       for (const m of value.modules || value)
         for (const l of m.lessons) for (const file of l.files) ids.add(file.id);
     }
+    for (const row of db
+      .prepare(
+        "SELECT kind,item FROM recycle WHERE kind IN ('Module','Segment')",
+      )
+      .all()) {
+      const { value } = JSON.parse(row.item);
+      for (const l of row.kind === "Module" ? value.lessons : [value])
+        for (const f of l.files) ids.add(f.id);
+    }
     for (const { id } of db.prepare("SELECT id FROM course_files").all())
       if (!ids.has(id))
         db.prepare("DELETE FROM course_files WHERE id=?").run(id);
@@ -408,8 +424,75 @@ export function curriculum(db, getRegistry) {
         return res.json({ alerts: coverage(modules, getRegistry()) });
       const m = modules.find((x) => x.id === b.module),
         l = m?.lessons.find((x) => x.id === b.lesson);
-      let upload;
+      let upload, removed;
+      if (b.action === "compare") {
+        const versionData = (v) => {
+          if (v === "draft") return modules;
+          requireValue(
+            Number.isInteger(v) && v >= 1 && v <= version,
+            "Unknown version",
+          );
+          return get(v).modules;
+        };
+        return res.json({
+          changes: compareCourse(versionData(b.from), versionData(b.to)),
+        });
+      }
+      if (b.action === "trash")
+        return res.json({
+          items: db
+            .prepare(
+              "SELECT token,kind,label,at FROM recycle WHERE kind!='Trainee' ORDER BY at DESC",
+            )
+            .all(),
+        });
+      if (b.action === "removeModule" && m)
+        removed = ["Module", m.title, { value: m, index: modules.indexOf(m) }];
+      if (b.action === "removeLesson" && l)
+        removed = [
+          "Segment",
+          l.name,
+          { value: l, module: m.id, index: m.lessons.indexOf(l) },
+        ];
+      if (b.action === "removeQuestion" && l) {
+        const rows = segmentQuestions(l),
+          q = rows.find((x) => x.id === b.id);
+        if (q)
+          removed = [
+            "Question",
+            q.question,
+            { value: q, module: m.id, lesson: l.id, index: rows.indexOf(q) },
+          ];
+      }
       switch (b.action) {
+        case "restore": {
+          const row = db
+            .prepare("SELECT * FROM recycle WHERE token=? AND kind!='Trainee'")
+            .get(b.token);
+          requireValue(row, "Item already restored.");
+          const { value, module, lesson, index } = JSON.parse(row.item);
+          const parent = modules.find((x) => x.id === module);
+          const target = parent?.lessons.find((x) => x.id === lesson);
+          const list =
+            row.kind === "Module"
+              ? modules
+              : row.kind === "Segment"
+                ? parent?.lessons
+                : target && segmentQuestions(target);
+          requireValue(list, "Restore the parent module or segment first.");
+          requireValue(
+            !list.some(
+              (x) =>
+                x.id === value.id ||
+                (value.question &&
+                  promptKey(x.question) === promptKey(value.question)),
+            ),
+            "Item already present in draft.",
+          );
+          list.splice(index, 0, value);
+          if (target) target.bank = list;
+          break;
+        }
         case "practice":
           requireValue(l, "Select a segment to preview.");
           return startPractice(l, modules.indexOf(m), m.lessons.indexOf(l));
@@ -510,6 +593,9 @@ export function curriculum(db, getRegistry) {
       }
       db.exec("BEGIN IMMEDIATE");
       try {
+        if (removed) archive(db, ...removed);
+        if (b.action === "restore")
+          db.prepare("DELETE FROM recycle WHERE token=?").run(b.token);
         if (upload)
           db.prepare("INSERT INTO course_files VALUES (?,?)").run(
             upload.id,

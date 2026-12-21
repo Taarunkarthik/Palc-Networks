@@ -1,0 +1,133 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+import { testPortal } from "./test-portal.js";
+
+test("Responsive dashboard, editor recovery, learning tools and mandatory feedback", async (t) => {
+  const { db, password, base } = await testPortal(t);
+  const browser = await chromium.launch({
+    channel: process.env.BROWSER_CHANNEL || "msedge",
+  });
+  t.after(() => browser.close());
+  const p = await browser.newPage();
+  p.setDefaultTimeout(5500);
+  const errors = [];
+  p.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.log(e.message);
+  });
+  const click = (name) =>
+    p.getByRole("button", { name, exact: true }).first().click();
+  const post = async (path, data) => {
+    const r = await p.request.post(base + "/api/" + path, { data });
+    assert.ok(r.ok(), path + " " + r.status());
+  };
+  const go = async (width) => {
+    await p.setViewportSize({ width, height: 800 });
+    await p.waitForTimeout(500);
+    const scroll = await p.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(
+      scroll <= width + 1,
+      "Horizontal overflow " + scroll + " at " + width,
+    );
+  };
+  await post("login", { id: "ADMIN", password });
+  await p.goto(base);
+  await p.waitForSelector(".bento");
+  await go(1280);
+  await p.locator(".railLink[aria-label='Account access']").click();
+  assert.equal(await p.locator("#records .record").count(), 3);
+  await p.getByLabel("Show everyone").check();
+  assert.equal(await p.locator("#records .record").count(), 12);
+  await p.locator(".railLink[aria-label=Analytics]").click();
+  await p.waitForSelector(".insightGrid");
+  await p.selectOption("#period", "month");
+  for (const width of [1366, 1024, 768, 390]) await go(width);
+  await click("Open navigation");
+  await click("Course editor");
+  await p.waitForSelector(".builder");
+  await go(1280);
+  await click("Edit module");
+  await p.fill("input[name=title]", "Unsaved title");
+  await p.keyboard.press("Escape");
+  await click("Edit module");
+  assert.equal(await p.inputValue("input[name=title]"), "Unsaved title");
+  await click("Discard local edits");
+  await click("Compare versions");
+  await p.getByText("No changes between these versions.").waitFor();
+  await p.keyboard.press("Escape");
+  await post("logout", {});
+  await post("login", { id: "DEMO02", password: "demo" });
+  await post("enroll", { name: "Test Learner", years: 2, role: "Sales" });
+  await p.goto(base);
+  await p.waitForSelector("#remaining");
+  await click("Start learning");
+  await p.fill("#journalText", "My notes");
+  await click("Bookmark segment");
+  await p.getByText("Saved to your profile").waitFor();
+  await click("Next slide");
+  await p.reload();
+  await p.waitForSelector(".hero");
+  await click("Start learning");
+  assert.equal(await p.inputValue("#journalText"), "My notes");
+  assert.match(await p.innerText("#slide"), /Slide 2 of/);
+  await go(768);
+  await click("Go to assignment");
+  await p.getByText(/8 correct answers in a row/).waitFor();
+  await go(1280);
+  await click("Start assignment");
+  await p.waitForSelector(".exam");
+  const active = () =>
+    JSON.parse(
+      db.prepare("select data from learners where id='DEMO02'").get().data,
+    ).active;
+  const attempt = active();
+  for (let i = 0; i < 16; i++) {
+    const index = 15 - i;
+    await p.locator(".grid button").nth(index).click();
+    await p
+      .locator(".option")
+      .nth((attempt.tiles[index].correct + 1) % 4)
+      .click();
+  }
+  await click("Restart module");
+  await p.locator(".notes button").last().click();
+  await click("Start assignment");
+  await p.waitForSelector(".exam");
+  const next = active();
+  assert.ok(
+    next.tiles.every(
+      (q) => !attempt.tiles.some((old) => old.question === q.question),
+    ),
+  );
+  for (let i = 0; i < 8; i++) {
+    await p.locator(".grid button").nth(i).click();
+    await p.locator(".option").nth(next.tiles[i].correct).click();
+  }
+  await p.getByText("You passed this assignment!").waitFor();
+  db.prepare(
+    "UPDATE learners SET data=json_set(data,'$.module',6,'$.segment',0) WHERE id='DEMO02'",
+  ).run();
+  await p.reload();
+  await p.locator("details.module summary").first().click();
+  await p.locator(".segment").first().click();
+  await p.getByText(/Revision only/).waitFor();
+  assert.equal(await p.getByText("Go to assignment").count(), 0);
+  await click("Back to training");
+  await click("Submit training");
+  await p.waitForSelector("select[name=rating]");
+  await p.keyboard.press("Escape");
+  assert.equal((await p.request.get(base + "/api/certificate")).status(), 403);
+  await click("Rate training to unlock certificate");
+  await p.selectOption("select[name=rating]", "5");
+  await click("Send feedback");
+  await p.waitForSelector('a[href="/api/certificate"]');
+  assert.equal((await p.request.get(base + "/api/certificate")).status(), 200);
+  await p.waitForTimeout(200);
+  assert.ok(
+    JSON.parse(
+      db.prepare("select data from learners where id='DEMO02'").get().data,
+    ).downloadedAt,
+  );
+  assert.deepEqual(errors, []);
+});

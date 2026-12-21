@@ -1,5 +1,6 @@
 const selectedTrainees = new Set();
 function rowSelection(u) {
+  if (identity.access === "viewer") return "";
   if (tab === "Certificates") return "";
   return `<input type="checkbox" class="pick" aria-label="Select ${esc(u.name)}" ${selectedTrainees.has(u.id) ? "checked" : ""} onchange="pickTrainee(this)">`;
 }
@@ -27,6 +28,7 @@ function pickAll(select) {
   updateSelection();
 }
 function selectionBar() {
+  if (identity.access === "viewer") return "";
   return tab === "Certificates"
     ? ""
     : `<div class="row rosterTools bulkBar">${btn("Select filtered", "pickAll(true)", "list-checks", "bare")}${btn("Clear selection", "pickAll(false)", "x", "bare")}<button id="bulkAction" ${!selectedTrainees.size ? "disabled" : ""} onclick="bulkDialog()">Manage selected (${selectedTrainees.size})${icon("users")}</button></div>`;
@@ -57,7 +59,7 @@ function bulkDialog() {
       unblock:
         "<p>Select blocked accounts only. This clears their full-screen warnings.</p>",
       role: `<label>New role<span><select name="role">${roles.map((r) => "<option>" + esc(r) + "</option>").join("")}</select></span></label><p>Select unfinished trainees with no open puzzle.</p>`,
-      remove: `<div class="warning">This deletes training history and invalidates certificates for all ${ids.length} people. This cannot be undone.</div><label>Type REMOVE to confirm<span><input required pattern="REMOVE" name="confirm" autocomplete="off"></span></label>`,
+      remove: `<div class="warning">Move ${ids.length} accounts to Trash. Their certificates will be inactive until restored.</div><label>Type REMOVE to confirm<span><input required pattern="REMOVE" name="confirm" autocomplete="off"></span></label>`,
     }[input.value];
   };
   input.onchange();
@@ -72,8 +74,8 @@ async function administrators(data) {
    .map(
      (
        a,
-     ) => `<section class="title"><div><strong>${esc(a.name)}</strong><small>${esc(a.id)} · ${a.disabled ? "Disabled" : "Active"}</small></div>
- ${a.id === "ADMIN" ? "Owner" : `<div class="row">${btn("Reset password", "adminChange('reset','" + a.id + "')", "key-round", "light")}${btn(a.disabled ? "Enable" : "Disable", "adminChange('" + (a.disabled ? "enable" : "disable") + "','" + a.id + "')", a.disabled ? "user-check" : "user-x", "light")}</div>`}</section>`,
+     ) => `<section class="title"><div><strong>${esc(a.name)}</strong><small>${esc(a.id)} · ${a.disabled ? "Disabled" : "Active"} · ${a.access}</small></div>
+ ${a.id === "ADMIN" ? "Owner" : `<div class="row">${btn("Permissions", "accessForm('" + a.id + "','" + a.access + "')", "settings", "light")}${btn("Reset password", "adminChange('reset','" + a.id + "')", "key-round", "light")}${btn(a.disabled ? "Enable" : "Disable", "adminChange('" + (a.disabled ? "enable" : "disable") + "','" + a.id + "')", a.disabled ? "user-check" : "user-x", "light")}</div>`}</section>`,
    )
    .join("")}</div>`,
     true,
@@ -83,7 +85,7 @@ async function administrators(data) {
 function addAdmin() {
   featureForm(
     "Add administrator",
-    `<p>This grants access to all trainee reports and course settings.</p><label>Full name<span><input name="name" required maxlength="60"></span></label><label>Admin ID<span><input name="id" required maxlength="64"></span></label>`,
+    `${accessOptions("full")}<label>Full name<span><input name="name" required maxlength="60"></span></label><label>Admin ID<span><input name="id" required maxlength="64"></span></label>`,
     "Create administrator",
     (data) => changeAdmin({ action: "create", ...data }),
   );

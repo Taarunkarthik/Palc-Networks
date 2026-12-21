@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { migration, replenish, versionOf } from "./enrollment.js";
 import { parseBank } from "./curriculum.js";
 
+import { archive } from "./records.js";
 export function operations({
   db,
   read,
@@ -32,7 +33,7 @@ export function operations({
   const notify = (id, message) => postNotice.run(id, Date.now(), message);
   const broadcast = (message) =>
     admins()
-      .filter((a) => !a.disabled)
+      .filter((a) => !a.disabled && a.access !== "editor")
       .forEach((a) => notify(a.id, message));
   const unread = (id) =>
     db
@@ -160,6 +161,9 @@ export function operations({
         .toUpperCase();
       if (!/^[A-Z0-9][A-Z0-9_.@-]{0,63}$/.test(target) || demo.includes(target))
         throw Error("Use a unique administrator ID.");
+      const access = b.access ?? "full";
+      if (!["full", "editor", "viewer"].includes(access))
+        throw Error("Choose an access level.");
       let login;
       transaction(() => {
         if (b.action === "create") {
@@ -172,10 +176,9 @@ export function operations({
             db.prepare("SELECT 1 FROM trainee_login WHERE id=?").get(target)
           )
             throw Error("Use an unused ID and a name of up to 60 characters.");
-          db.prepare("INSERT INTO administrators(id,name) VALUES (?,?)").run(
-            target,
-            name,
-          );
+          db.prepare(
+            "INSERT INTO administrators(id,name,access) VALUES (?,?,?)",
+          ).run(target, name, access);
           login = manager.issue(target);
           notify(
             target,
@@ -183,7 +186,12 @@ export function operations({
           );
         } else {
           if (!account(target)) throw Error("Administrator not found.");
-          if (b.action === "reset") login = manager.issue(target);
+          if (b.action === "access")
+            db.prepare("UPDATE administrators SET access=? WHERE id=?").run(
+              access,
+              target,
+            );
+          else if (b.action === "reset") login = manager.issue(target);
           else if (["enable", "disable"].includes(b.action))
             db.prepare("UPDATE administrators SET disabled=? WHERE id=?").run(
               Number(b.action === "disable"),
@@ -225,6 +233,7 @@ export function operations({
             save(u);
             notify(u.id, "Your training role changed to " + u.role + ".");
           } else if (b.action === "remove" && b.confirm === "REMOVE") {
+            archive(db, "Trainee", u.name + " · " + u.id, u);
             db.prepare("DELETE FROM learners WHERE id=?").run(u.id);
             db.prepare("DELETE FROM trainee_login WHERE id=?").run(u.id);
             if (demo.includes(u.id))
@@ -291,6 +300,7 @@ export function operations({
         message =
           "Certificate " + u.cert + " was revoked. Contact your administrator.";
         u.cert = null;
+        delete u.downloadedAt;
       } else if (b.action === "reissue" && u.revoked && !u.cert) {
         (u.previousCertificates ??= []).push(u.revoked);
         u.cert = certificates.issue(Date.now());

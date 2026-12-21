@@ -1,0 +1,241 @@
+main[data-access="viewer"]
+  :is(
+    .report .rosterTools,
+    .report .warning button,
+    [onclick^="extendDeadline"],
+    [onclick^="certificateChange"],
+    #adminRail .railGroup:not(:has(button))
+  ) {
+  display: none;
+}
+main[data-access="editor"] #adminRail .railGroup:not(:has(button)) {
+  display: none;
+}
+:focus-visible {
+  outline: 3px solid #579cff;
+  outline-offset: 3px;
+}
+.largeType
+  :is(
+    .wrap p,
+    .wrap button,
+    .option,
+    .notes,
+    .journal,
+    .card small,
+    .question h3,
+    .report,
+    .dialogBody,
+    input,
+    select,
+    textarea
+  ) {
+  font-size: 1.14rem;
+  line-height: 1.65;
+}
+.lessMotion * {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+.lessMotion .celebrate {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebrate {
+    display: none;
+  }
+}
+.celebrate {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 90;
+}
+.celebrate i {
+  position: absolute;
+  top: -14px;
+  width: 8px;
+  height: 14px;
+  animation: fall 1.35s ease-in forwards;
+}
+@keyframes fall {
+  to {
+    transform: translate(-55px, 105vh) rotate(520deg);
+  }
+}
+.question h3 {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.insightGrid,
+.journal,
+.diff,
+.insightDates label {
+  display: grid;
+  gap: 14px;
+}
+.insightGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 18px 0;
+}
+.insightGrid .card {
+  max-height: 440px;
+  overflow: auto;
+}
+.insightDates {
+  margin: 24px 0;
+  flex-wrap: wrap;
+}
+.insightDates label {
+  gap: 6px;
+  color: var(--muted);
+}
+.insightDates :is(input, select) {
+  background: var(--line);
+  color: var(--ink);
+  padding: 12px;
+  border-radius: 12px;
+}
+.metricsRow {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metricsRow h2 {
+  font-variant-numeric: tabular-nums;
+  margin: 8px 0;
+  color: #89a6ff;
+}
+[data-theme="light"] .metricsRow h2 {
+  color: #274bc5;
+}
+.statLine {
+  margin: 15px 0;
+}
+.statLine div,
+.trashEntry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+}
+.statLine strong {
+  white-space: nowrap;
+  font-size: 13px;
+}
+.statLine progress {
+  width: 100%;
+  accent-color: #657dff;
+  height: 10px;
+}
+.trashEntry,
+.diff p {
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+}
+.journal {
+  margin: 18px 0;
+  justify-items: start;
+}
+.journal label,
+.journal textarea {
+  width: 100%;
+}
+.journal textarea {
+  display: block;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--line);
+  color: var(--ink);
+  font: inherit;
+}
+.journal input {
+  width: auto;
+}
+#remaining {
+  font-variant-numeric: tabular-nums;
+}
+button:disabled {
+  cursor: default;
+}
+main[data-access="viewer"] .record.selectable {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+#management form > small[role="status"]:empty {
+  display: none;
+}
+#management .diff {
+  max-height: 50vh;
+  overflow: auto;
+}
+#management .journal label {
+  display: flex;
+  gap: 10px;
+}
+#management .journal label input {
+  height: auto;
+}
+#management select[name="access"] {
+  width: 100%;
+  background: var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
+@media (max-width: 760px) {
+  main[data-access="viewer"] .record.selectable {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 900px) {
+  .metricsRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .insightGrid:not(.metricsRow) {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .insightGrid .card {
+    padding: 15px;
+  }
+  .statLine div {
+    flex-wrap: wrap;
+  }
+  .insightDates label {
+    width: 100%;
+  }
+  .insightDates input {
+    min-width: 0;
+    width: 100%;
+  }
+  .metricsRow h2 {
+    font-size: 21px;
+  }
+  .question {
+    padding: 20px;
+  }
+  .question h3 {
+    font-size: 18px;
+  }
+}
+
+#management[aria-busy="true"] .formError {
+  color: var(--muted);
+}
+#loadStatus:not(:empty) {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 8px 16px;
+  border-radius: 16px;
+  z-index: 22;
+  animation: appear 0.4s 0.45s both;
+}

@@ -163,6 +163,19 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
     [],
   );
   const bank = await admin("course", { ...params, action: "questions" });
+  const duplicate = await admin(
+    "course",
+    {
+      ...params,
+      action: "addQuestion",
+      item: {
+        ...bank.questions[0],
+        question: bank.questions[0].question.toUpperCase() + "?",
+      },
+    },
+    400,
+  );
+  assert.match(duplicate.error, /Duplicate question/);
   const updated = await admin("course", {
     ...params,
     action: "removeQuestion",
@@ -252,7 +265,12 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
   db.prepare("UPDATE learners SET data=? WHERE id='DEMO01'").run(
     JSON.stringify(fixture),
   );
-  await user("start", {}, 400);
+  const retry = (await user("start", {})).user.active;
+  assert.equal(retry.tiles.length, 16);
+  assert.equal(new Set(retry.tiles.map((q) => q.question)).size, 16);
+  db.prepare("UPDATE learners SET data=? WHERE id='DEMO01'").run(
+    JSON.stringify(fixture),
+  );
   const book = new ExcelJS.Workbook(),
     sheet = book.addWorksheet("Questions");
   sheet.addRow([
@@ -275,6 +293,16 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
   const fileData = Buffer.from(await book.xlsx.writeBuffer()).toString(
     "base64",
   );
+  sheet.addRow([" UNIQUE   Question 0?", "Yes", "No", "Maybe", "Unknown", "B"]);
+  const repeated = await admin(
+    "course",
+    {
+      action: "preview",
+      file: Buffer.from(await book.xlsx.writeBuffer()).toString("base64"),
+    },
+    400,
+  );
+  assert.match(repeated.error, /Duplicate question/);
   await admin("replenish", {
     id: "DEMO01",
     module: 0,
