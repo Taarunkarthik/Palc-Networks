@@ -70,8 +70,8 @@ function drawEditor() {
  ${l.files.map((f, k) => `<div class="title fileRow"><a href="/api/material?id=${f.id}" target="_blank" rel="noopener">${icon("file-text")}${esc(f.name)}</a>${mini("Remove file", "trash-2", "confirmCourse('removeFile'," + k + ")")}</div>`).join("")}
  ${btn("Upload material", "uploadDialog(false)", "upload", "light")}
  <hr><h4>Assignment questions</h4>
- <p>${l.count ? l.count + " questions · " + (l.custom ? "Uploaded bank" : "Sample bank") : "No questions uploaded"}</p>
- <div class="row rosterTools">${btn("Upload questions", "uploadDialog(true)", "file-up")}<a href="/api/course/template" download>${icon("sheet")} Excel template</a></div>
+ <p>${l.count} questions · ${l.count < 16 ? 16 - l.count + " more needed to publish" : l.custom ? "Custom bank" : "Sample bank"}</p>
+ <div class="row rosterTools">${btn("Manage questions", "questionList()", "list-checks")}${btn("Add question", "questionForm()", "plus", "light")}${btn("Upload questions", "uploadDialog(true)", "file-up", "light")}<a href="/api/course/template" download>${icon("sheet")} Excel template</a></div>
  <small>Each puzzle draws 16 matching questions. Include at least 32 per trainee for one full retake.</small>
  </section>`
      : '<section class="card"><p>Add the first segment to start building this module.</p></section>'
@@ -239,6 +239,122 @@ function uploadDialog(bank) {
       );
       modal.querySelector(".confirm").onclick = () =>
         manage(() => commitCourse("bank", { file }));
+    });
+  };
+}
+async function questionList(search = "", page = 0) {
+  const lesson = currentLesson();
+  const { questions } = await requestCourse("questions");
+  if (tab !== "Course editor" || lesson !== currentLesson()) return;
+  const modal = managementDialog(
+    "Manage questions",
+    `<p>${esc(lesson.name)} · ${questions.length} questions</p>
+ <div class="title"><label class="search">${icon("search")}<input placeholder="Search questions or roles" aria-label="Search questions" value="${esc(search)}"></label>
+ <button type="button" class="create">${icon("plus")}Add question</button></div>
+ <div class="questionRows"></div><div class="title pages"></div>`,
+    true,
+  );
+  const container = modal.querySelector(".questionRows");
+  const field = modal.querySelector("input");
+  const back = () => questionList(search, page);
+  modal.querySelector(".create").onclick = () =>
+    questionForm(
+      null,
+      () => questionList("", Math.floor(questions.length / 10)),
+      back,
+    );
+  field.oninput = () => {
+    search = field.value;
+    page = 0;
+    render();
+  };
+  function render() {
+    const results = questions.filter((q) =>
+      [q.question, q.role, ...q.options]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+    );
+    const pages = Math.max(1, Math.ceil(results.length / 10));
+    page = Math.max(0, Math.min(page, pages - 1));
+    const shown = results.slice(page * 10, page * 10 + 10);
+    container.innerHTML =
+      shown
+        .map(
+          (
+            q,
+            i,
+          ) => `<div class="questionRow"><details><summary>${page * 10 + i + 1}. ${esc(q.question)}</summary>
+  <ol type="A">${q.options.map((o, j) => '<li class="' + (q.correct === j ? "right" : "") + '">' + esc(o) + (q.correct === j ? " ✓" : "") + "</li>").join("")}</ol></details>
+  <div class="row"><button class="mini edit" title="Edit question" aria-label="Edit question">${icon("pencil")}</button><button class="mini remove red" title="Remove question" aria-label="Remove question">${icon("trash-2")}</button></div>
+  <small>${esc(q.role || "All roles")} · ${!q.min && q.max === 80 ? "All experience levels" : q.min + "–" + q.max + " years"} · Correct answer ${"ABCD"[q.correct]}</small></div>`,
+        )
+        .join("") || "<p>No matching questions.</p>";
+    container.querySelectorAll(".questionRow").forEach((row, i) => {
+      row.querySelector(".edit").onclick = () =>
+        questionForm(shown[i], back, back);
+      row.querySelector(".remove").onclick = () => {
+        const q = shown[i];
+        const dialog = managementDialog(
+          "Remove question?",
+          `<p>${esc(q.question)}</p><small>${questions.length - 1} questions will remain in this draft.${questions.length <= 16 ? " Add more before publishing." : ""}</small><div class="row rosterTools"><button class="light cancel">Cancel</button><button class="danger">Remove question</button></div>`,
+        );
+        dialog.querySelector(".cancel").onclick = back;
+        dialog.querySelector(".danger").onclick = () =>
+          manage(async () => {
+            await commitCourse("removeQuestion", { id: q.id });
+            await back();
+          });
+      };
+    });
+    const footer = modal.querySelector(".pages");
+    footer.innerHTML = `<button class="light" ${page === 0 ? "disabled" : ""}>Previous</button><small>${results.length} results · Page ${page + 1} of ${pages}</small><button class="light" ${page + 1 >= pages ? "disabled" : ""}>Next</button>`;
+    footer.firstElementChild.onclick = () => {
+      page--;
+      render();
+    };
+    footer.lastElementChild.onclick = () => {
+      page++;
+      render();
+    };
+    container.scrollTop = 0;
+    lucide.createIcons();
+  }
+  render();
+}
+function questionForm(q = null, after = null, cancel = null) {
+  const modal = managementDialog(
+    q ? "Edit question" : "Add question",
+    `<p>${esc(currentLesson().name)}</p>
+ <form class="questionForm">
+ <label>Question<textarea name="question" maxlength="600" rows="3" required>${esc(q?.question || "")}</textarea></label>
+ <h4>Answer options</h4><small>Select the circle beside the correct answer.</small>
+ ${[..."ABCD"].map((letter, i) => `<div class="answerField"><label><input type="radio" name="correct" value="${i}" aria-label="Mark ${letter} correct" required ${q?.correct === i ? "checked" : ""}>${letter}</label><input name="option" aria-label="Option ${letter}" placeholder="Option ${letter}" required maxlength="240" value="${esc(q?.options[i] || "")}"></div>`).join("")}
+ <div class="targeting"><label>Role (optional)<span><input name="role" list="questionRoles" maxlength="60" placeholder="All roles" value="${esc(q?.role || "")}"></span></label>
+ <datalist id="questionRoles">${[...new Set([...roles, ...learners.map((u) => u.role)])].map((role) => '<option value="' + esc(role) + '"></option>').join("")}</datalist>
+ <label>Min years<span><input name="min" type="number" step="any" min="0" max="80" placeholder="0" value="${q?.min ?? ""}"></span></label>
+ <label>Max years<span><input name="max" type="number" step="any" min="0" max="80" placeholder="80" value="${q?.max ?? ""}"></span></label></div>
+ <div class="row rosterTools"><button type="button" class="light cancel">Cancel</button><button>Save question</button></div></form>`,
+    true,
+  );
+  modal.querySelector(".cancel").onclick = cancel || dismissManager;
+  modal.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const item = {
+      question: form.get("question"),
+      options: form.getAll("option"),
+      correct: Number(form.get("correct")),
+      role: form.get("role"),
+      min: form.get("min"),
+      max: form.get("max"),
+    };
+    manage(async () => {
+      await commitCourse(q ? "editQuestion" : "addQuestion", {
+        id: q?.id,
+        item,
+      });
+      if (after) await after();
     });
   };
 }

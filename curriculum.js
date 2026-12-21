@@ -71,6 +71,98 @@ function text(value, limit = 120) {
   );
   return s;
 }
+function validateQuestion(
+  { question, options, correct, role, min, max },
+  seen,
+  valid = requireValue,
+) {
+  valid(
+    question && question.length <= 600,
+    "Enter a question up to 600 characters.",
+  );
+  const q = question.toLowerCase().replace(/\s+/g, " ");
+  valid(!seen.has(q), "Duplicate question.");
+  seen.add(q);
+  valid(
+    options.length === 4 &&
+      options.every((v) => v && v.length <= 240) &&
+      new Set(options.map((v) => v.toLowerCase())).size === 4,
+    "Enter four distinct options up to 240 characters each.",
+  );
+  valid(
+    Number.isInteger(correct) && correct >= 0 && correct < 4,
+    "Correct answer must be A, B, C or D.",
+  );
+  valid(
+    role.length <= 60 &&
+      [min, max].every((v) => !v || /^\d+(\.\d+)?$/.test(v)) &&
+      Number(min) <= Number(max || 80) &&
+      Number(max || 80) <= 80,
+    "Check the role and experience limits (0–80).",
+  );
+}
+function segmentQuestions(l) {
+  if (l.bank) return l.bank;
+  if (!l.source) return [];
+  const [m, s] = l.source;
+  const lesson = initial[m].lessons[s];
+  return lesson.topics.flatMap((topic, i) =>
+    topic.cases.map((v, j) => ({
+      id: i + "-" + j,
+      question:
+        (lesson.direct
+          ? v
+          : (m === 0 && s === 0 ? "You need help with " : "You encounter ") +
+            v +
+            ".") +
+        " " +
+        lesson.prompt,
+      options: lesson.topics.map((t) => t.label),
+      correct: i,
+      role: "",
+      min: 0,
+      max: 80,
+      sample: true,
+    })),
+  );
+}
+function changeQuestion(l, b) {
+  const rows = segmentQuestions(l);
+  const index = rows.findIndex((q) => q.id === b.id);
+  if (b.action === "questions") return rows;
+  if (b.action !== "addQuestion")
+    requireValue(index >= 0, "Question not found. Refresh the editor.");
+  if (b.action === "removeQuestion") rows.splice(index, 1);
+  else {
+    const data = b.item;
+    const item = {
+      id: index < 0 ? randomUUID() : rows[index].id,
+      question: text(data.question, 600),
+      options: data.options.map((o) => text(o, 240)),
+      correct: data.correct,
+      role: String(data.role ?? "").trim(),
+      min: String(data.min ?? "").trim(),
+      max: String(data.max ?? "").trim(),
+    };
+    const seen = new Set(
+      rows
+        .filter((_, i) => i !== index)
+        .map((q) => q.question.toLowerCase().replace(/\s+/g, " ")),
+    );
+    validateQuestion(item, seen);
+    item.min = Number(item.min);
+    item.max = Number(item.max || 80);
+    if (b.action === "addQuestion") {
+      requireValue(
+        index < 0 && rows.length < 2000,
+        "A bank supports up to 2,000 questions.",
+      );
+      rows.push(item);
+    } else rows[index] = item;
+  }
+  l.bank = rows;
+  return rows;
+}
 async function parseBank(file) {
   const book = new ExcelJS.Workbook();
   try {
@@ -102,28 +194,17 @@ async function parseBank(file) {
       correct = "ABCD".indexOf(letter.toUpperCase());
     const valid = (ok, msg) => requireValue(ok, "Row " + n + " — " + msg);
     valid(!cells.some((c) => c?.formula), "Use values instead of formulas.");
-    valid(
-      question && question.length <= 600,
-      "Enter a question up to 600 characters.",
-    );
-    const q = question.toLowerCase().replace(/\s+/g, " ");
-    valid(!seen.has(q), "Duplicate question.");
-    seen.add(q);
-    valid(
-      options.every((v) => v && v.length <= 240) &&
-        new Set(options.map((v) => v.toLowerCase())).size === 4,
-      "Enter four distinct options up to 240 characters each.",
-    );
-    valid(
-      letter.length === 1 && correct >= 0,
-      "Correct answer must be A, B, C or D.",
-    );
-    valid(
-      role.length <= 60 &&
-        [min, max].every((v) => !v || /^\d+(\.\d+)?$/.test(v)) &&
-        Number(min) <= Number(max || 80) &&
-        Number(max || 80) <= 80,
-      "Check the role and experience limits (0–80).",
+    validateQuestion(
+      {
+        question,
+        options,
+        correct: letter.length === 1 ? correct : -1,
+        role,
+        min,
+        max,
+      },
+      seen,
+      valid,
     );
     rows.push({
       id: randomUUID(),
@@ -204,7 +285,7 @@ export function curriculum(db) {
     editor.forEach((m, i) =>
       m.lessons.forEach((l, j) => {
         const src = modules[i].lessons[j];
-        l.count = src.bank?.length || (src.source ? 32 : 0);
+        l.count = src.bank?.length ?? (src.source ? 32 : 0);
         l.custom = !!src.bank;
       }),
     );
@@ -251,6 +332,15 @@ export function curriculum(db) {
         l = m?.lessons.find((x) => x.id === b.lesson);
       let upload;
       switch (b.action) {
+        case "questions":
+        case "addQuestion":
+        case "editQuestion":
+        case "removeQuestion": {
+          requireValue(l, "Segment not found.");
+          const questions = changeQuestion(l, b);
+          if (b.action === "questions") return res.json({ questions });
+          break;
+        }
         case "module":
           if (b.module) m.title = text(b.title, 65);
           else
@@ -320,7 +410,7 @@ export function curriculum(db) {
                 seg.name + " needs training material.",
               );
               requireValue(
-                seg.source || seg.bank?.length >= 16,
+                seg.bank ? seg.bank.length >= 16 : !!seg.source,
                 seg.name + " needs questions.",
               );
             }

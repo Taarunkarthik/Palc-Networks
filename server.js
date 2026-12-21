@@ -89,7 +89,7 @@ function newAttempt(u) {
       const options = shuffle([...q.options]);
       tiles.push({
         id: q.id,
-        question: q.question,
+        question: q.sample ? intro + " " + q.question : q.question,
         options,
         correct: options.indexOf(q.options[q.correct]),
       });

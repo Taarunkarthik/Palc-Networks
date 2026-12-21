@@ -45,3 +45,8 @@ Sign in as ADMIN and select Course editor. Add or rename a module, then select a
 - Plan at least 16 eligible questions per attempt, or 32 for two full attempts. A shortage for a specific profile stops the attempt and flags the trainee. Published custom banks are fixed for a trainee's course version.
 - Publish course applies the draft to future starts, including provisioned accounts that have not yet begun. Existing trainees keep their original course, files and scoring history. The dashboard compares completion by module ID. Reports and exports use each trainee's version.
 - Back up the SQLite database with its course versions and attachments. Version 1 contains the initial six modules. The original sample question generators use course.js and topics.js.
+### Individual questions
+
+Select a segment in Course editor and choose Manage questions to search the bank, expand answers, edit or remove a question. Add question works even in an empty segment. Each question has four choices, a correct answer and optional role and experience limits. Changes save to the draft. Publish course when ready.
+
+Editing a sample bank turns its 32 base questions into a custom bank. The automatic reverse exercises apply only to untouched sample banks. Excel uploads still replace the entire selected bank. Include enough matching questions for all intended attempts.
