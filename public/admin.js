@@ -109,8 +109,7 @@ function events() {
 }
 function inspectUser(id) {
   selectedId = id;
-  if (tab === "Overview") tab = "Trainees";
-  query = "";
+
   renderAdmin();
 }
 function records() {
@@ -127,51 +126,123 @@ function records() {
     filtered
       .map(
         (u) =>
-          `<div class="record"><button class="person" onclick="inspectUser('${u.id}')">${avatar(u.name)}<div>${esc(u.name)}<small>${u.id} · ${esc(u.role)}</small></div></button><div>${tab === "Certificates" ? date(u.completed) : tab === "Access" ? attempts(u).flatMap((a) => a.exits).length + " exits" : doneCount(u) + " / 30 passed"}</div>${badge(u)}${tab === "Access" && u.blockedAt ? btn("Unblock", "restore('" + u.id + "')", "lock-open") : mini("View " + u.id, "chevron-right", "inspectUser('" + u.id + "')")}</div>`,
+          `<div class="record" data-trainee="${u.id}" onclick="if(!event.target.closest('button'))inspectUser(this.dataset.trainee)"><button class="person" onclick="inspectUser('${u.id}')">${avatar(u.name)}<div>${esc(u.name)}<small>${u.id} · ${esc(u.role)}</small></div></button><div>${tab === "Certificates" ? date(u.completed) : tab === "Access" ? attempts(u).flatMap((a) => a.exits).length + " exits" : doneCount(u) + " / 30 passed"}</div>${badge(u)}${tab === "Access" && u.blockedAt ? btn("Unblock", "restore('" + u.id + "')", "lock-open") : mini("View " + u.id, "chevron-right", "inspectUser('" + u.id + "')")}</div>`,
       )
       .join("") || "<p>No matching records.</p>"
   );
 }
-function detail(u) {
-  return `<article class="card detail"><div class="title"><h3>${esc(u.name)} · ${u.id}</h3>${mini("Close details", "x", "adminTab('" + tab + "')")}</div>
- <p>${esc(u.role)} · ${u.years} years · Due ${date(u.deadline)}</p>
- ${u.blockedAt ? '<div class="warning">Blocked ' + date(u.blockedAt) + btn("Unblock", "restore('" + u.id + "')", "lock-open") + "</div>" : badge(u)}
- ${u.shortage ? "<p>Question bank exhausted</p>" : ""}${u.cert ? "<p>Certificate ID " + u.cert + "</p>" : ""}
- ${(u.restorations || []).map((r) => "<p>Blocked " + date(r.blocked) + " · Restored by ADMIN " + date(r.restored) + "</p>").join("")}
- <h3>Assignment history</h3>${
-   attempts(u)
-     .reverse()
-     .map(
-       (
-         a,
-       ) => `<details><summary>${outline[a.module].lessons[a.segment].name} · ${a.result || "Active"} · ${a.correct}/${a.count} correct · Best streak ${a.best}</summary>
- <p>Started ${date(a.started)} · Full-screen exits ${a.exits.map(date).join(", ") || "none"}</p>
- ${a.tiles
-   .filter((t) => t.order)
-   .sort((x, y) => x.order - y.order)
-   .map(
-     (t) =>
-       "<p>" +
-       t.order +
-       ". " +
-       esc(t.question) +
-       "<br>Selected answer — " +
-       esc(t.options[t.answer]) +
-       "<br>Correct answer — " +
-       esc(t.options[t.correct]) +
-       "</p>",
-   )
-   .join("")}</details>`,
-     )
-     .join("") || "<p>No attempts yet.</p>"
- }</article>`;
+function exitTotal(list) {
+  return list.reduce((sum, attempt) => sum + attempt.exits.length, 0);
 }
+function marks(a) {
+  return a?.count
+    ? a.correct +
+        "/" +
+        a.count +
+        " · " +
+        Math.round((100 * a.correct) / a.count) +
+        "%"
+    : "—";
+}
+const outcome = (a) =>
+  ({ passed: "Passed", retry: "Retry required", interrupted: "Interrupted" })[
+    a.result
+  ] || "In progress";
+function attemptLog(a, index) {
+  const answers = a.tiles
+    .filter((t) => t.order)
+    .sort((x, y) => x.order - y.order);
+  return `<div class="attemptLog">
+   <div class="title"><b>Attempt ${index + 1} · ${outcome(a)}</b><strong>${marks(a)}</strong></div>
+   <small>${date(a.started)} · Best streak ${a.best} · ${a.exits.length} full-screen exits${a.exits.length ? " (" + a.exits.map(date).join(", ") + ")" : ""}</small>
+   ${answers.length ? `<details><summary>Review ${answers.length} answers</summary>${answers.map((t) => `<p>${t.order}. ${esc(t.question)}<br><span class="${t.answer === t.correct ? "right" : "red"}">Selected — ${esc(t.options[t.answer])}</span>${t.answer !== t.correct ? "<br>Correct — " + esc(t.options[t.correct]) : ""}</p>`).join("")}</details>` : "<small>No answers submitted</small>"}
+   </div>`;
+}
+function moduleReport(u, m, i, list) {
+  const logs = list.filter((a) => a.module === i);
+  const passed =
+    i < u.module ? m.lessons.length : i === u.module ? u.segment : 0;
+  const resets = logs.filter((a) => a.result === "retry").length;
+  const rounds =
+    resets + Number(logs.length > 0 && logs.at(-1).result !== "retry");
+  const state =
+    passed === m.lessons.length
+      ? "Complete"
+      : i > u.module
+        ? "Locked"
+        : u.blockedAt
+          ? "Blocked"
+          : logs.at(-1)?.result === "retry"
+            ? "Retry required"
+            : logs.length
+              ? "In progress"
+              : "Not started";
+  return `<details class="card moduleReport tone${i}" ${i === Math.min(u.module, outline.length - 1) ? "open" : ""}>
+  <summary><span class="symbol">${icon(m.icon)}</span><div class="modName"><small>Module ${i + 1} · ${state}</small><b>${esc(m.title)}</b></div>
+  <div class="modProgress"><small>${passed} / ${m.lessons.length} passed</small><div><i style="width:${(passed * 100) / m.lessons.length}%"></i></div></div>
+  <small>${rounds} module ${rounds === 1 ? "attempt" : "attempts"}<br>${exitTotal(logs)} full-screen exits</small>${icon("chevron-down")}</summary>
+  <div class="segmentLine headings"><span>Segment</span><span>Status</span><span>Latest marks</span><span>Attempts</span><span>Exits</span></div>
+  ${m.lessons
+    .map((lesson, j) => {
+      const entries = logs.filter((a) => a.segment === j);
+      const last = entries.at(-1);
+      const label =
+        j < passed
+          ? "Passed"
+          : i > u.module
+            ? "Locked"
+            : j > passed
+              ? "Locked"
+              : u.blockedAt
+                ? "Blocked"
+                : last && !last.result
+                  ? "In progress"
+                  : resets
+                    ? "Retry required"
+                    : last
+                      ? "Interrupted"
+                      : "Not started";
+      const row = `<span>${j + 1}. ${esc(lesson.name)}</span><span class="${label === "Passed" ? "right" : label === "Blocked" ? "red" : ""}">${label}</span><span>${marks(last)}</span><span>${entries.length}</span><span>${exitTotal(entries)}</span>`;
+      return entries.length
+        ? `<details class="segmentReport"><summary class="segmentLine">${row}${icon("chevron-down")}</summary>${entries.map(attemptLog).reverse().join("")}</details>`
+        : `<div class="segmentLine empty">${row}</div>`;
+    })
+    .join("")}</details>`;
+}
+function detail(u) {
+  const logs = attempts(u);
+  const metrics = [
+    ["Modules passed", u.module + " / " + outline.length, "layers"],
+    ["Segments passed", doneCount(u) + " / " + total(), "circle-check"],
+    ["Assignment attempts", logs.length, "grid-2x2"],
+    ["Full-screen exits", exitTotal(logs), "monitor-off"],
+  ];
+  return `<div class="report">
+ ${btn("Back to " + tab, "closeReport()", "arrow-left", "bare")}
+ <section class="card profile"><div class="title"><div class="row">${avatar(u.name)}<div><small class="tag">Trainee report · ${u.id}</small><h1>${esc(u.name)}</h1><small>${esc(u.role)} · ${u.years} years of experience</small></div></div>
+ <div>${badge(u)}<small>${u.completed ? "Submitted " + date(u.completed) : "Due " + date(u.deadline)}</small></div></div>
+ ${u.blockedAt ? '<div class="warning">Blocked ' + date(u.blockedAt) + btn("Unblock", "restore('" + u.id + "')", "lock-open") + "</div>" : ""}
+ ${u.shortage ? "<p>Question bank exhausted</p>" : ""}
+ ${u.cert ? "<small>Certificate ID · " + esc(u.cert) + "</small>" : ""}
+ ${(u.restorations || []).map((r) => "<small>Blocked " + date(r.blocked) + " · Restored by ADMIN " + date(r.restored) + "</small>").join("")}
+ <div class="metrics">${metrics.map(([label, value, ic], i) => `<div class="tone${i}">${icon(ic)}<b>${value}</b><small>${label}</small></div>`).join("")}</div></section>
+ <h3>Module progress</h3><p>Expand a segment to review each attempt. Marks show correct answers out of questions answered. Active and interrupted attempts show partial marks.</p>
+ ${outline.map((m, i) => moduleReport(u, m, i, logs)).join("")}</div>`;
+}
+function closeReport() {
+  const id = selectedId;
+  selectedId = null;
+  renderAdmin();
+  document.querySelector('[data-trainee="' + id + '"] .person')?.focus();
+}
+
 function renderAdmin() {
   const selected = learners.find((u) => u.id === selectedId);
+  if (selected) return shell(detail(selected), tab, true);
   shell(
     `<div class="title"><div><small class="tag">Training management</small><h1>${tab === "Overview" ? "Overview" : tab === "Access" ? "Account access" : tab}</h1></div><span class="pill">${icon("calendar-days")}${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span></div>
  ${tab === "Overview" ? overview() : ""}
- ${selected ? detail(selected) : ""}
+ 
  <section class="card roster"><div class="title"><h3>${tab === "Certificates" ? "Issued certificates" : "Trainee directory"}</h3><label class="search">${icon("search")}<input aria-label="Search trainees" placeholder="Search trainees" value="${esc(query)}" oninput="query=this.value;document.querySelector('#records').innerHTML=records();lucide.createIcons()"></label></div>
  <div id="records">${records()}</div></section>`,
     tab,
