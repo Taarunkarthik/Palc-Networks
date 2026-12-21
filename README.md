@@ -4,7 +4,7 @@
 
 **A seven-day onboarding course with role-specific puzzles, progress reports and PDF certificates.**
 
-[Operations guide](docs/operations.md) · [Run the demo](#run-the-demo) · [Explore the dashboard](#explore-the-dashboard) · [Course rules](#course-rules) · [Administrator guide](docs/admin-guide.md)
+[Run the demo](#run-the-demo) · [Explore the dashboard](#explore-the-dashboard) · [Trainee walkthrough](#trainee-walkthrough) · [Admin workflows](#admin-workflows) · [Course rules](#course-rules) · [Administrator guide](docs/admin-guide.md)
 
 ![PalC admin dashboard showing 12 trainees, 67% average progress, two blocked accounts and four issued certificates](docs/dashboard.png)
 
@@ -33,6 +33,8 @@ If you set `ADMIN_PASSWORD` before the first start, use that value instead of th
 > [!TIP]
 > Sign in as **ADMIN** first. The 12 fictional **SAMPLE** records populate the reports. Use **DEMO01** or **DEMO02** to take the course yourself. A private browser window lets you keep both views open.
 
+Use the sun or moon icon to switch themes. The profile menu lets you change your password or sign out. Inactive sessions expire after 30 minutes by default. Connected full-screen puzzles stay active.
+
 ## Explore the dashboard
 
 A fresh demo has **4 completed trainees**, **6 still training** and **2 blocked accounts**. Here are four places to start.
@@ -53,22 +55,28 @@ A fresh demo has **4 completed trainees**, **6 still training** and **2 blocked 
 
 For Excel templates, course publishing, question banks and account management, see the **[administrator guide](docs/admin-guide.md)**.
 
-## Portal tools
+## Trainee walkthrough
 
-- **Administrator accounts** · Create individual logins from ADMIN, use the notification bell and review actions by account ID.
-- **Cohort management** · Select trainees to extend deadlines, restore access, assign roles or remove records in bulk.
-- **Course updates** · Replenish an existing question bank or migrate an unfinished enrollment to a published version. Review [progress and recovery rules](docs/admin-guide.md#helping-a-trainee-resume).
-- **Assessment recovery** · The portal pauses when the deadline expires or connectivity drops. Keep the tab open to retry unconfirmed submissions.
-- **Certificate status** · Revoke a certificate or issue a replacement with a new ID and QR code.
+1. Sign in as **DEMO01** in a private window. Choose a role and enter your experience to see how the course adapts.
+2. Open the first segment. Play the slides, listen to the notes or read at your own pace. Start the puzzle when you’re ready for full screen.
+3. Pick any tile. After the assignment, switch to the admin window and open the trainee’s report to compare the trainee’s pass or retry message with the detailed marks.
+4. Open **My profile** to verify an email address for password recovery and deadline reminders. In the local demo, look in `local-mail/` for test messages. Check the bell for deadline and account updates.
 
-- **Account recovery** · Verify an address in My profile, then use Forgot password on the sign-in page. The local demo writes test messages to the private `local-mail/` directory. Set up SMTP to deliver email.
-- **Deadlines** · Extend an individual deadline from a report. Verified users receive reminders as the deadline approaches.
-- **Reports** · Filter by role and status, sort by progress or date, search the activity log and review trainee ratings. The Excel export includes a Feedback sheet.
-- **Question coverage** · Review warnings in the editor before publishing. Check both first attempts and retakes.
-- **Certificate verification** · Each PDF includes a QR code. Set `PUBLIC_URL` to the address accessible to your trainees before issuing certificates.
-- **Appearance** · Select the sun and moon icon to switch between light and dark themes.
+> [!TIP]
+> If the connection drops during a puzzle, stay in full screen and keep the tab open. The portal checks saved answers and retries pending submissions when you reconnect. Closing the tab can lose unconfirmed answers.
 
-See [Operations and deployment](docs/operations.md) for email configuration, directory imports, HTTPS and scheduled backups.
+## Admin workflows
+
+| When you need to… | Where to go |
+| --- | --- |
+| Give another administrator access | Sign in as **ADMIN** and open **Administrators**. Save the one-time password for the new account. Only the original owner manages admin logins. |
+| Extend several deadlines | Filter **Trainees**, choose **Select filtered → Manage selected**, then review the names. You can also assign roles, restore access or remove records here. |
+| Help a trainee resume | Open their report. Extend an expired deadline or use **Add questions** to replenish a depleted bank between attempts. |
+| Update an active course | Check question coverage for first attempts and retakes before publishing. Use **Migrate course** on an unfinished enrollment to review which passes carry over. Finish any active puzzle first. |
+| Review engagement | Check the notification bell for completions and feedback. Search the activity log by account and open the **Feedback** sheet in the Excel export for ratings. |
+| Replace a certificate | Revoke it in the trainee’s report, then reissue it. The original QR code stops validating. The replacement keeps the completion date and design with a new ID and QR code. |
+
+See the [recovery and migration guide](docs/admin-guide.md#helping-a-trainee-resume) for progress rules. The [operations guide](docs/operations.md) covers email delivery, backups and setting `PUBLIC_URL` so certificate QR codes work on other devices.
 
 ## Course rules
 
@@ -119,7 +127,7 @@ To reset the demo dates and progress, run `npm run seed:clear` followed by `npm 
 | Server | Node.js 24 and Express in [server.js](server.js) |
 | Storage | SQLite via `node:sqlite` for progress, course versions, attachments and account settings |
 | Course | [Lesson content](course.js), [topics](topics.js), [profile matching](personalize.js) and [role settings](role-settings.js) |
-| Documents | ExcelJS for spreadsheets, PDFKit for reports and certificates, PDF.js for browser previews |
+| Documents | ExcelJS for spreadsheets, PDFKit for reports and certificates, PDF.js for browser previews and QRCode for verification links |
 
 The server listens on `127.0.0.1`. Set `PORT` to change the default port or `DB_FILE` to select another database. Sessions end on restart. Training progress, warnings and access restrictions persist.
 
