@@ -606,7 +606,16 @@ app.use("/api", async (req, res, next) => {
       "This puzzle is open in another tab or device. Close it and wait 25 seconds before resuming here.",
       409,
     );
+  const learningKey = [versionOf(u), u.module, u.segment, u.round || 1].join(":");
+  if (path === "/learning-complete") {
+    if (b.confirm !== true) return fail("Confirm that you completed the lesson.");
+    u.learningComplete = learningKey;
+    save(u);
+    return state();
+  }
   if (path === "/start") {
+    if (!u.active && u.learningComplete !== learningKey)
+      return fail("Complete the lesson and confirm it before starting the assessment.", 409);
     if (!u.active) u.active = newAttempt(u);
     if (!u.active && !u.shortage)
       tools.broadcast(

@@ -113,7 +113,7 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
   assert.equal(await p.inputValue("#journalText"), "My notes");
   assert.match(await p.innerText("#slide"), /Slide 2 of/);
   await go(768);
-  await click("Go to assignment");
+  await click("I have completed this lesson");
   await p.getByText(/8 correct answers in a row/).waitFor();
   await go(1280);
   await click("Start assignment");

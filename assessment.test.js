@@ -17,6 +17,8 @@ test("Repeated failures, interruptions, account access, concurrent sessions and 
     JSON.parse(
       db.prepare("SELECT data FROM learners WHERE id='DEMO01'").get().data,
     );
+  await u("start", {}, 409);
+  await u("learning-complete", { confirm: true });
   const first = await u("start", {});
   await other("login", login);
   await other("start", {}, 409);
@@ -29,6 +31,7 @@ test("Repeated failures, interruptions, account access, concurrent sessions and 
   await u("login", login);
   let prior = [];
   async function play(bits, result) {
+    await u("learning-complete", { confirm: true });
     const state = await u("start", {});
     const { tiles, attempt } = record().active;
     assert.equal(tiles.length, 16);
@@ -133,4 +136,21 @@ test("Administrator scopes, trash, draft comparison and verified database restor
   const target = join(cwd, "restored.sqlite");
   assert.equal(await restoreSnapshot(file, target), 12);
   await assert.rejects(restoreSnapshot(file, target));
+});
+
+ test("Exhausted banks reuse questions while preserving fresh priority and unique tiles", async () => {
+  const { composeRetake } = await import("./retakes.js");
+  const pool = Array.from({ length: 16 }, (_, id) => ({ id: String(id), question: "Question " + id, options: ["A", "B", "C", "D"], correct: 0 }));
+  const shuffle = (items) => items;
+  const history = [...pool];
+  for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) if (a !== b)
+    history.push({ question: "Choose the answers for 1 and 2, in that order.\n1. " + pool[a].question + "\n2. " + pool[b].question });
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const tiles = composeRetake(pool, history, shuffle);
+    assert.equal(tiles.length, 16);
+    assert.equal(new Set(tiles.map(q => q.question)).size, 16);
+    history.push(...tiles);
+  }
+  const fresh = { ...pool[0], id: "new", question: "New question" };
+  assert.equal(composeRetake([...pool, fresh], history, shuffle)[0].question, fresh.question);
 });

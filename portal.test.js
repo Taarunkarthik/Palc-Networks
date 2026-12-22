@@ -234,6 +234,7 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
   assert.equal(plan.from, 1);
   await admin("migrate", { id: "DEMO01", confirm: true, plan });
   assert.equal((await user("state")).user.version, 2);
+  await user("learning-complete", { confirm: true });
   const attempt = (await user("start", {})).user.active.attempt;
   const payload = { attempt, answer: 0, tile: 0, request: randomUUID() };
   await user("answer", payload);
@@ -247,6 +248,7 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
   ).run();
   await user("answer", { ...payload, tile: 1, request: randomUUID() }, 409);
   await admin("extend", { id: "DEMO01", days: 1 });
+  await user("learning-complete", { confirm: true });
   assert.equal((await user("start", {})).user.active.attempt, attempt);
   // Fill the first bank's history so the next attempt must use fresh questions.
   const fixture = JSON.parse(
@@ -265,6 +267,7 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
   db.prepare("UPDATE learners SET data=? WHERE id='DEMO01'").run(
     JSON.stringify(fixture),
   );
+  await user("learning-complete", { confirm: true });
   const retry = (await user("start", {})).user.active;
   assert.equal(retry.tiles.length, 16);
   assert.equal(new Set(retry.tiles.map((q) => q.question)).size, 16);
@@ -310,6 +313,7 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
     version: 2,
     file: fileData,
   });
+  await user("learning-complete", { confirm: true });
   const fresh = (await user("start", {})).user;
   assert.ok(
     fresh.active.tiles.every((t) => t.question.startsWith("Unique question")),

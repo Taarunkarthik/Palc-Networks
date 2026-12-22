@@ -136,3 +136,8 @@ function readingPrefs() {
   );
 }
 applyReadingPrefs();
+
+async function completeLearning() {
+  if (!preview) await api("learning-complete", { confirm: true });
+  rules();
+}

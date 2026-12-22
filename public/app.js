@@ -295,7 +295,7 @@ function lesson(mi = user.module, si = user.segment) {
  <div class="card notes"><div class="title" ${l.topics.length ? "" : "hidden"}><h3>Lesson notes</h3>${btn("Listen", "listen()", "headphones", "light")}</div>
  ${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>").join("")}
  ${mi === 0 ? '<a href="https://palcnetworks.com/" target="_blank" rel="noopener">Explore PalC Networks ↗</a>' : ""}
- ${reviewing ? btn("Back to training", "home()") : btn("Go to assignment", "rules()")}</div>${preview ? "" : studyControls(l)}</section>
+ ${reviewing ? btn("Back to training", "home()") : btn("I have completed this lesson", "completeLearning()")}</div>${preview ? "" : studyControls(l)}</section>
  <aside class="card steps"><small class="tag">Module 0${mi + 1}</small><h3>${esc(m.title)}</h3>${reviewing ? "<p>Revision only. Your progress and assessment results stay unchanged.</p>" : preview ? previewSteps(m) : m.lessons.map((s, i) => `<div class="step ${i === user.segment ? "live" : ""}">${icon(i < user.segment ? "circle-check" : i === user.segment ? "circle-play" : "lock-keyhole")}<div>${esc(s.name)}<small>Assignment ${i + 1} · ${i < user.segment ? "Passed" : i === user.segment ? "Current" : "Locked"}</small></div></div>`).join("")}</aside></div>`);
   attachMedia(l);
   slide = Math.max(0, Math.min(position(l, "slide"), l.topics.length - 1));
@@ -326,7 +326,7 @@ function drawSlide() {
       ? btn("Back to training", "home()")
       : btn(
           last ? "Go to assignment" : "Next slide",
-          last ? "rules()" : "move(1)",
+          last ? "completeLearning()" : "move(1)",
         ));
   lucide.createIcons();
 }

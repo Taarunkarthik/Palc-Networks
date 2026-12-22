@@ -40,6 +40,13 @@ export function composeRetake(pool, previous, shuffle) {
       if (chosen.length === 16) return chosen;
     }
   }
+  // Reuse only after all fresh standalone and combined prompts are exhausted.
+  for (const q of shuffle([...pool])) {
+    if (prompts.has(signature(q))) continue;
+    chosen.push(q);
+    prompts.add(signature(q));
+    if (chosen.length === 16) return chosen;
+  }
   return null;
 }
 export function assessmentLocks(sessions) {
