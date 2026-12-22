@@ -4,7 +4,7 @@
 
 **A seven-day onboarding course with role-specific lessons and tests, progress reports and PDF certificates.**
 
-[Download the PowerPoint presentation (21 slides)](docs/media/PalC-Training-Portal.pptx?raw=true) · [Download the narrated walkthrough (MP4, 2 min 42 sec)](docs/media/PalC-Portal-Walkthrough.mp4?raw=true)
+[Download the PowerPoint presentation (22 slides)](docs/media/PalC-Training-Portal.pptx?raw=true) · [Download the narrated walkthrough (MP4, 2 min 49 sec)](docs/media/PalC-Portal-Walkthrough.mp4?raw=true)
 
 [Run the demo](#run-the-demo) · [Explore the dashboard](#explore-the-dashboard) · [Trainee walkthrough](#trainee-walkthrough) · [Admin workflows](#admin-workflows) · [Course rules](#course-rules) · [Administrator guide](docs/admin-guide.md)
 
@@ -101,6 +101,8 @@ Admins can preview and download certificates while feedback is pending. Every PD
 | Update an active course | Check question coverage for first attempts and retakes before publishing. Use **Migrate course** on an unfinished enrollment to review which passes carry over. Finish any active puzzle first. |
 | Review engagement | Check the notification bell for completions and feedback. Search the activity log by account and open the **Feedback** sheet in the Excel export for ratings. |
 | Replace a certificate | Revoke it in the trainee’s report, then reissue it. The replacement keeps the completion date and receives a new ID. Existing verification links for the original stop validating. |
+
+![Result of an employee list upload: 8 accounts created, 7 people emailed and one temporary password](docs/upload.png)
 
 See the [recovery and migration guide](docs/admin-guide.md#helping-a-trainee-resume) for progress rules. The [operations guide](docs/operations.md) covers email delivery, backups and setting `PUBLIC_URL` so certificate QR codes work on other devices.
 
