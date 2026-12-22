@@ -317,7 +317,7 @@ function reportOptions() {
       key,
       Object.fromEntries([
         ["", label],
-        ...[...new Set(learners.map(fn))].sort().map((s) => [s, s]),
+        ...[...new Set(learners.map(fn).filter(Boolean))].sort().map((s) => [s, s]),
       ]),
     );
   return `<div class="reportTools">${tab === "Access" ? `<label><input type="checkbox" ${filters.everyone ? "checked" : ""} onchange="filterReport('everyone',this.checked)"> Show everyone</label>` : ""}<select aria-label="Filter by role" onchange="filterReport('role',this.value)">${choices("role", "All roles", (u) => u.role)}</select>

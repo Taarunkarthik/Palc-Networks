@@ -386,7 +386,7 @@ if (ssoLabel) {
 }
 app.use("/api/course", express.json({ limit: "36mb" }));
 app.use("/api/replenish", express.json({ limit: "8mb" }));
-app.use("/api/trainees", express.json({ limit: "8mb" }));
+app.use("/api/trainees", express.json({ limit: "28mb" }));
 app.use(express.json({ limit: "8kb" }));
 app.use("/api", async (req, res, next) => {
   res.set("Cache-Control", "no-store");
@@ -762,27 +762,24 @@ app.use("/api", async (req, res, next) => {
   if (req.method !== "POST") return fail("Unavailable.");
   if (path === "/enroll" && !u.deadline) {
     u.version = course.latest();
-    if (u.name) {
-      u.deadline = Date.now() + week;
-      save(u);
-      return state();
-    }
+    // An employee list can leave out parts of the profile. Ask only for those.
+    const needs = {
+      name: !u.name || u.name === u.id,
+      role: !u.role,
+      years: !Number.isFinite(u.years),
+    };
     if (
-      !registry.names().includes(b.role) ||
-      typeof b.name !== "string" ||
-      !b.name.trim() ||
-      b.name.length > 50 ||
-      !Number.isInteger(b.years) ||
-      b.years < 0 ||
-      b.years > 80
+      (needs.role && !registry.names().includes(b.role)) ||
+      (needs.name &&
+        (typeof b.name !== "string" || !b.name.trim() || b.name.length > 50)) ||
+      (needs.years &&
+        (!Number.isInteger(b.years) || b.years < 0 || b.years > 80))
     )
       return fail("Check your profile details.");
-    Object.assign(u, {
-      name: b.name.trim(),
-      role: b.role,
-      years: b.years,
-      deadline: Date.now() + week,
-    });
+    if (needs.name) u.name = b.name.trim();
+    if (needs.role) u.role = b.role;
+    if (needs.years) u.years = b.years;
+    u.deadline = Date.now() + week;
     save(u);
     return state();
   }

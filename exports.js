@@ -229,8 +229,8 @@ export async function workbook(users) {
     const { logs, modules, passed } = report(u);
     const total = modules.reduce((n, m) => n + m.lessons.length, 0);
     roster(u, [
-      u.role,
-      u.years,
+      u.role || "Not set",
+      u.years ?? "",
       status(u),
       u.module,
       passed,
@@ -401,9 +401,9 @@ export function performancePDF(u, res) {
   }
   start("Training performance");
   text(
-    u.role +
+    (u.role || "Role not set") +
       "   /   " +
-      u.years +
+      (u.years ?? "—") +
       " years of experience   /   " +
       status(u) +
       (u.sample ? "   /   Sample record" : ""),

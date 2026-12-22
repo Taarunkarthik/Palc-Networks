@@ -10,7 +10,7 @@
     "demo": "node seed-demo.js && node server.js",
     "seed": "node seed-demo.js",
     "seed:clear": "node seed-demo.js --clear",
-    "test": "node --test --test-concurrency=1 portal.test.js assessment.test.js access.test.js",
+    "test": "node --test --test-concurrency=1 portal.test.js assessment.test.js access.test.js upload.test.js",
     "restore": "node restore.js",
     "test:browser": "node --test browser.test.js",
     "backup": "node backup.js",

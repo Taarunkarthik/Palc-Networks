@@ -94,7 +94,8 @@ Admins can preview and download certificates while feedback is pending. Every PD
 | Recover deleted work | Use **Trash** for trainees or **Course editor → Course trash** for modules, segments and questions. Restored content goes into the draft. |
 | Give another administrator access | Sign in as **ADMIN** and open **Administrators**. Save the one-time password for the new account. Only the original owner manages admin logins. |
 | Let a team lead follow their own trainees | Add an administrator with **Team manager** access, then choose that person as **Manager** on each trainee. See [team managers](docs/admin-guide.md#team-managers). |
-| Invite new trainees by email | Enter an email address when adding or importing trainees. Each person receives a link to choose a password. |
+| Add everyone from an employee file | Choose **Upload employee list** and pick an Excel, CSV or SQLite file. The portal finds the employee IDs and emails, creates the accounts straight away and emails each person a link to choose a password. See [managing trainees](docs/admin-guide.md#managing-trainees). |
+| Invite one person by email | Enter an email address in **Add trainee**. |
 | Extend several deadlines | Filter **Trainees**, choose **Select filtered → Manage selected**, then review the names. You can also assign roles, restore access or remove records here. |
 | Help a trainee resume | Open their report. Extend an expired deadline or use **Add questions** to replenish a depleted bank between attempts. |
 | Update an active course | Check question coverage for first attempts and retakes before publishing. Use **Migrate course** on an unfinished enrollment to review which passes carry over. Finish any active puzzle first. |
@@ -160,7 +161,7 @@ Run these from the repository root. Stop the server with **Ctrl+C** before manag
 
 | Command | Effect |
 | --- | --- |
-| `npm test` | Check permissions, invitations, sign-in, recovery, reminders, reporting and certificate verification with temporary data. |
+| `npm test` | Check permissions, employee uploads, invitations, sign-in, recovery, reminders, reporting and certificate verification with temporary data. |
 | `npm run test:browser` | Run the isolated browser walkthrough in Microsoft Edge. Set `BROWSER_CHANNEL=chrome` to use installed Chrome. |
 | `npm run restore -- backups/daily-YYYY-MM-DD.sqlite restored.sqlite` | Verify a snapshot and restore it to a new file. Use that file as `DB_FILE` when starting the portal. |
 | `npm run reset-two-step -- ADMIN` | Remove two-step sign-in for an administrator who lost the phone and the recovery codes. |
@@ -201,4 +202,4 @@ The browser tests cover the first-exit warning popup, returning to the assignmen
 
 Retakes prefer unused eligible questions, then unused combinations. When those are exhausted, previously used eligible questions fill the remaining tiles. Each puzzle still contains 16 distinct questions with shuffled options. Repetition therefore never blocks another retake, provided the segment contains at least 16 eligible distinct questions for the trainee's profile. Administrators must supply that minimum when authoring a course.
 
-GitHub runs the 17 backend tests and the two browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.
+GitHub runs the 19 backend tests and the three browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.

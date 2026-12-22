@@ -211,3 +211,53 @@ test("First full-screen exit shows a popup and second explains the block", async
   await page.getByText(/a second time after receiving a warning/).waitFor();
   assert.equal(await page.getByRole("button", {name:"Back to sign in",exact:true}).count(),1);
 });
+test("Uploading an employee list shows the results and starts each person's account", async (t) => {
+  const { password, base, mail } = await testPortal(t);
+  const browser = await chromium.launch({
+    channel: process.env.BROWSER_CHANNEL || "msedge",
+  });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 1280, height: 850 } });
+  p.setDefaultTimeout(5500);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.request.post(base + "/api/login", { data: { id: "ADMIN", password } });
+  await p.goto(base);
+  await p.getByRole("button", { name: "Upload employee list" }).first().click();
+  await p.locator("input[type=file]").setInputFiles({
+    name: "staff.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Emp Code,Official Email,Full Name\nZ1,z1@example.com,Priya Nair\nZ2,,Dev Shah\nZ 3,z3@example.com,Eva Paul",
+    ),
+  });
+  await p.getByRole("button", { name: "Create accounts and send emails" }).click();
+  const dialog = p.locator("#management");
+  await dialog.getByRole("heading", { name: "2 accounts created" }).waitFor();
+  await dialog.getByText("Invalid employee ID").waitFor();
+  await dialog.getByText("“Official Email”").waitFor();
+  const download = p.waitForEvent("download");
+  await dialog.getByRole("button", { name: /Save passwords/ }).click();
+  assert.equal((await download).suggestedFilename(), "PalC-login-details.txt");
+  await dialog.getByRole("button", { name: "Done", exact: true }).click();
+  await p.locator('[data-trainee="Z1"]').getByText("Role not set").waitFor();
+  await p.locator('[data-trainee="Z1"] .person').click();
+  await p.getByText("Invited at z1@example.com").waitFor();
+  const link = mail().find((m) => m.startsWith("z1@")).match(/#invite\/\S+/)[0];
+  const q = await (await browser.newContext()).newPage();
+  q.setDefaultTimeout(5500);
+  q.on("pageerror", (e) => errors.push(e.message));
+  await q.goto(base + "/" + link);
+  await q.fill("input[name=next]", "my own password");
+  await q.fill("input[name=confirm]", "my own password");
+  await q.getByRole("button", { name: "Save and sign in" }).click();
+  await q.getByRole("heading", { name: "Welcome, Priya Nair" }).waitFor();
+  await q.selectOption("select[name=role]", "Sales");
+  assert.equal(await q.locator("input[name=name]").count(), 0);
+  await q.fill("input[name=years]", "2");
+  await q.getByRole("button", { name: "Begin training" }).click();
+  await q.waitForFunction(() => user?.deadline);
+  await q.reload();
+  await q.waitForFunction(() => user?.deadline && !document.querySelector(".welcome"));
+  assert.deepEqual(errors, []);
+});

@@ -103,11 +103,11 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
   await admin("login", { id: "ADMIN", password });
   await user("login", { id: "DEMO01", password: "demo" });
   await done("login", { id: "DEMO02", password: "demo" });
-  const batch = await admin("trainees/directory", {});
-  assert.equal(batch.rows[0].id, "EMP0001");
-  const { issued } = await admin("trainees/add", batch);
+  const { issued } = await admin("trainees/directory", {});
+  assert.equal(issued[0].id, "EMP0001");
   await client()("login", issued[0]);
-  await admin("trainees/directory", {}, 400);
+  const again = await admin("trainees/directory", {});
+  assert.deepEqual([again.created, again.existed], [0, 1]);
   await user("activity", undefined, 403);
   await user(
     "verify-email",

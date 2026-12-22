@@ -17,9 +17,9 @@
 
 ## Company directory
 
-The default login uses portal credentials. Excel import remains available. For the optional read-only directory, set `EMPLOYEE_DB` to an accessible SQLite snapshot prepared by IT. Provide a table or view named `portal_employees` with fields `id` (text), `name` (text), `role` (text) and `years` (number). It can also include `email` (text) and `manager` (an administrator ID). Keep employee IDs as text to preserve leading zeros.
+The default login uses portal credentials. Administrators can also upload an employee file. For the optional read-only directory, set `EMPLOYEE_DB` to an accessible SQLite snapshot prepared by IT. Provide a table or view named `portal_employees` with an `id` field (text). Include `email` (text) so people receive their link, and `name` (text), `role` (text), `years` (number) and `manager` (an administrator ID) if available. Keep employee IDs as text to preserve leading zeros.
 
-Open **Employee directory** in the dashboard. Review and confirm up to 1,000 new people at a time. Existing IDs are skipped. The portal issues its own temporary sign-in details. IT still needs to supply the actual directory mapping and identity provider requirements. This import does not synchronize password changes or disable departures.
+Open **Employee directory** in the dashboard. Accounts are created and links are emailed immediately, for up to 5,000 people, with the same rules as an [uploaded list](admin-guide.md#managing-trainees). IT still needs to supply the actual directory mapping and identity provider requirements. This import does not synchronize password changes or disable departures.
 
 ## Sign-in options
 

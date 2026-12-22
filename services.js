@@ -222,8 +222,7 @@ export function services({
           !(
             path === "/course" &&
             ["questions", "practice", "preview", "coverage"].includes(b.action)
-          ) &&
-          path !== "/trainees/preview") ||
+          )) ||
         ["/performance.pdf", "/trainees.xlsx"].includes(path)
       ) {
         res.once("finish", () => {
@@ -231,7 +230,8 @@ export function services({
             log(
               id,
               event,
-              b.original ||
+              res.locals.target ||
+                b.original ||
                 (Array.isArray(b.rows) &&
                   b.rows.map((r) => r?.id).join(", ")) ||
                 b.name ||

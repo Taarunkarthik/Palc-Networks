@@ -182,7 +182,7 @@ function records() {
       .slice(0, shown)
       .map(
         (u) =>
-          `<div class="record ${tab === "Certificates" ? "" : "selectable"}" data-trainee="${u.id}" onclick="if(!event.target.closest('button,input'))inspectUser(this.dataset.trainee)">${rowSelection(u)}<button class="person" onclick="inspectUser('${u.id}')">${avatar(u.name)}<div>${esc(u.name)}<small>${u.id} · ${esc(u.role)}</small></div></button><div>${tab === "Certificates" ? date(u.completed) : tab === "Access" ? u.exits + " exits" : doneCount(u) + " / " + total(u) + " passed"}</div>${u.revoked ? '<span class="badge red">Revoked</span>' : badge(u)}${tab === "Certificates" && u.revoked ? (readOnly() ? "" : btn("Reissue", "inspectUser('" + u.id + "').then(certificateChange)", "award", "light")) : tab === "Certificates" ? btn("Preview", "previewCertificate('" + u.id + "')", "eye", "light") : tab === "Access" && u.blockedAt && !readOnly() ? btn("Unblock", "restore('" + u.id + "')", "lock-open") : mini("View " + u.id, "chevron-right", "inspectUser('" + u.id + "')")}</div>`,
+          `<div class="record ${tab === "Certificates" ? "" : "selectable"}" data-trainee="${u.id}" onclick="if(!event.target.closest('button,input'))inspectUser(this.dataset.trainee)">${rowSelection(u)}<button class="person" onclick="inspectUser('${u.id}')">${avatar(u.name)}<div>${esc(u.name)}<small>${u.id} · ${esc(u.role || "Role not set")}</small></div></button><div>${tab === "Certificates" ? date(u.completed) : tab === "Access" ? u.exits + " exits" : doneCount(u) + " / " + total(u) + " passed"}</div>${u.revoked ? '<span class="badge red">Revoked</span>' : badge(u)}${tab === "Certificates" && u.revoked ? (readOnly() ? "" : btn("Reissue", "inspectUser('" + u.id + "').then(certificateChange)", "award", "light")) : tab === "Certificates" ? btn("Preview", "previewCertificate('" + u.id + "')", "eye", "light") : tab === "Access" && u.blockedAt && !readOnly() ? btn("Unblock", "restore('" + u.id + "')", "lock-open") : mini("View " + u.id, "chevron-right", "inspectUser('" + u.id + "')")}</div>`,
       )
       .join("") +
       (filtered.length > shown
@@ -279,7 +279,7 @@ function detail(u) {
   return `<div class="report">
  <div class="title">${btn("Back to " + tab, "closeReport()", "arrow-left", "bare")}
  ${u.cert ? btn("Preview certificate", "previewCertificate(selectedId)", "eye", "light") + '<a class="button light" href="/api/certificate?id=' + encodeURIComponent(u.id) + '" download>Download certificate</a>' : ""} <a class="button" href="/api/performance.pdf?id=${encodeURIComponent(u.id)}" download>${icon("file-down")} Download PDF</a></div>
- <div class="row rosterTools">${u.deadline && !u.completed ? btn("Extend deadline", "extendDeadline()", "calendar-plus", "light") : ""}${btn("Edit trainee", "traineeForm(selectedId)", "pencil", "light")}${btn(u.invitation ? "Resend invitation" : "Email invitation", "inviteForm()", "mail", "light")}${btn("Reset password", "confirmAction(&quot;password&quot;,selectedId)", "key-round", "light")}${btn("Remove trainee", "confirmAction(&quot;remove&quot;,selectedId)", "trash-2", "light red")}</div><section class="card profile"><div class="title"><div class="row">${avatar(u.name)}<div><small class="tag">Trainee report · ${u.id}</small><h1>${esc(u.name)}</h1><small>${esc(u.role)} · ${u.years} years of experience${u.manager ? " · Manager " + esc(u.manager) : ""}</small><small>${esc(inviteStatus(u))}</small></div></div>
+ <div class="row rosterTools">${u.deadline && !u.completed ? btn("Extend deadline", "extendDeadline()", "calendar-plus", "light") : ""}${btn("Edit trainee", "traineeForm(selectedId)", "pencil", "light")}${btn(u.invitation ? "Resend invitation" : "Email invitation", "inviteForm()", "mail", "light")}${btn("Reset password", "confirmAction(&quot;password&quot;,selectedId)", "key-round", "light")}${btn("Remove trainee", "confirmAction(&quot;remove&quot;,selectedId)", "trash-2", "light red")}</div><section class="card profile"><div class="title"><div class="row">${avatar(u.name)}<div><small class="tag">Trainee report · ${u.id}</small><h1>${esc(u.name)}</h1><small>${esc(u.role || "Role not set")} · ${u.years ?? "—"} years of experience${u.manager ? " · Manager " + esc(u.manager) : ""}</small><small>${esc(inviteStatus(u))}</small></div></div>
  <div>${badge(u)}<small>${u.completed ? "Submitted " + date(u.completed) : u.deadline ? "Due " + date(u.deadline) : "Training not started"}</small></div></div>
  ${u.blockedAt ? '<div class="warning">Blocked ' + date(u.blockedAt) + btn("Unblock", "restore('" + u.id + "')", "lock-open") + "</div>" : ""}
  ${readOnly() ? "" : reportActions(u)}${extraDetails(u)}${u.shortage ? "<p>Last attempt needed more questions. Retry after updating the bank.</p>" : ""}
@@ -330,7 +330,7 @@ function renderAdmin() {
   if (selectedId) return openReport();
   shell(
     `<div class="title"><div><small class="tag">Training management</small><h1>${tab === "Overview" ? "Overview" : tab === "Access" ? "Account access" : tab}</h1></div><a class="button" href="/api/trainees.xlsx" download>${icon("sheet")} Export all trainees (.xlsx)</a><span class="pill">${icon("calendar-days")}${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span></div>
- ${!readOnly() && (tab === "Overview" || tab === "Trainees") ? `<div class="row rosterTools">${btn("Analytics", "adminTab(&quot;Analytics&quot;)", "chart-column", "light")}${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${hasDirectory ? btn("Employee directory", "importDirectory()", "building", "light") : ""}${btn("Import Excel", "importTrainees()", "file-up", "light")}${btn("Activity log", "showActivity()", "history", "light")}${identity.id === "ADMIN" ? btn("Administrators", "administrators()", "shield-check", "light") : ""}${btn("Feedback", "feedbackList()", "messages-square", "light")}${identity.access === "full" ? btn("Trash", "trashPanel(false)", "trash-2", "light") : ""}</div>` : ""} ${tab === "Overview" ? overview() : ""}
+ ${!readOnly() && (tab === "Overview" || tab === "Trainees") ? `<div class="row rosterTools">${btn("Analytics", "adminTab(&quot;Analytics&quot;)", "chart-column", "light")}${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${hasDirectory ? btn("Employee directory", "importDirectory()", "building", "light") : ""}${btn("Upload employee list", "importTrainees()", "file-up", "light")}${btn("Activity log", "showActivity()", "history", "light")}${identity.id === "ADMIN" ? btn("Administrators", "administrators()", "shield-check", "light") : ""}${btn("Feedback", "feedbackList()", "messages-square", "light")}${identity.access === "full" ? btn("Trash", "trashPanel(false)", "trash-2", "light") : ""}</div>` : ""} ${tab === "Overview" ? overview() : ""}
  
  <section class="card roster"><div class="title"><h3>${tab === "Certificates" ? "Issued certificates" : "Trainee directory"}</h3><label class="search">${icon("search")}<input aria-label="Search trainees" placeholder="Search trainees" value="${esc(query)}" oninput="query=this.value;shown=100;document.querySelector('#records').innerHTML=records();lucide.createIcons()"></label></div>
  ${reportOptions()}${selectionBar()}<div id="records">${records()}</div></section>`,
@@ -441,68 +441,99 @@ async function saveAccounts(action, payload) {
  <div class="row"><button id="saveLogins">${icon("download")} Save passwords (.txt)</button>${btn("Done", "dismissManager()", "check", "light")}</div>`,
     true,
   );
-  dialog.querySelector("#saveLogins").onclick = () => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob(
-        [
-          "Employee ID\tPassword\r\n" +
-            issued.map((r) => r.id + "\t" + r.password).join("\r\n"),
-        ],
-        { type: "text/plain" },
-      ),
-    );
-    a.download = "PalC-login-details.txt";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  };
+  dialog.querySelector("#saveLogins").onclick = () => savePasswords(issued);
+}
+function savePasswords(issued) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(
+      [
+        "Employee ID\tPassword\r\n" +
+          issued.map((r) => r.id + "\t" + r.password).join("\r\n"),
+      ],
+      { type: "text/plain" },
+    ),
+  );
+  a.download = "PalC-login-details.txt";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function importTrainees() {
   const dialog = managementDialog(
-    "Import trainees",
-    `<p>Use the first sheet with Employee ID, Name, Role and Years of experience. Email and Manager ID are optional. Trainees with an email address receive an invitation. Format IDs as text to keep leading zeros.</p>
- <a href="/api/trainees/template" download>${icon("file-spreadsheet")} Download Excel template</a>
- <form><label>Excel workbook · up to 5 MB and 1,000 trainees<span><input name="sheet" type="file" required accept=".xlsx"></span></label><button>Preview import</button></form>`,
+    "Upload employee list",
+    `<p>Choose your company’s employee file. The portal looks for the employee ID and email columns, whatever their order. It also uses names, roles and years of experience if they’re there.</p>
+ <div class="warning">Accounts are created and emails are sent as soon as you upload. Remove anyone who shouldn’t get training, such as people who have left.</div>
+ <form><label>Excel, CSV or SQLite file · up to 20 MB and 5,000 people<span><input name="sheet" type="file" required accept=".xlsx,.csv,.txt,.sqlite,.sqlite3,.db"></span></label><button>Create accounts and send emails</button></form>
+ <a href="/api/trainees/template" download>${icon("file-spreadsheet")} Need a starting point? Download the Excel template</a>`,
   );
   dialog.querySelector("form").onsubmit = (e) => {
     e.preventDefault();
     const file = e.target.elements.sheet.files[0];
     manage(async () => {
       if (
-        !file ||
-        file.size > 5 * 1024 * 1024 ||
-        !file.name.toLowerCase().endsWith(".xlsx")
+        !file || file.size > 20 * 1024 * 1024
       )
-        throw Error("Choose an .xlsx file up to 5 MB.");
+        throw Error("Choose a file up to 20 MB.");
       const data = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result.split(",")[1]);
         reader.onerror = () => reject(Error("Unable to read the file."));
         reader.readAsDataURL(file);
       });
-      const { rows } = await api("trainees/preview", { file: data });
-      if (!dialog.open) return;
-      reviewRows(rows);
+      showCreated(await api("trainees/upload", { file: data }));
     });
   };
 }
 async function importDirectory() {
-  const { rows } = await api("trainees/directory", {});
-  reviewRows(rows, true);
+  showCreated(await api("trainees/directory", {}));
 }
-function reviewRows(rows, directory = false) {
-  const issues = rows.filter((r) => r.errors.length).length;
-  const preview = managementDialog(
-    "Review import",
-    `<p>${rows.length} trainees · ${issues ? issues + " rows need corrections. Check your source and try again." : "All rows are ready. Trainees with an email address receive an invitation. You’ll see a generated password for everyone else."}</p>
-   <div class="importRows"><table><thead><tr><th>Row</th><th>Employee ID</th><th>Name</th><th>Role</th><th>Years</th><th>Email</th><th>Manager</th><th>Check</th></tr></thead>
-   <tbody>${rows.map((r) => `<tr><td>${r.line}</td><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.role)}</td><td>${r.years ?? "—"}</td><td>${esc(r.email || "—")}</td><td>${esc(r.manager || "—")}</td><td class="${r.errors.length ? "red" : "right"}">${r.errors.join(", ") || "Ready"}</td></tr>`).join("")}</tbody></table></div>
-   <div class="row">${directory ? "" : btn("Choose another file", "importTrainees()", "upload", "light")}${issues ? "" : '<button id="commitImport">Import ' + rows.length + " trainees</button>"}</div>`,
+function showCreated(r) {
+  learners = r.learners;
+  selectedId = null;
+  query = "";
+  selectedTrainees.clear();
+  tab = "Trainees";
+  dismissManager();
+  renderAdmin();
+  const count = (n, one, many) => n + " " + (n === 1 ? one : many);
+  const table = (heads, rows) =>
+    `<div class="importRows"><table><thead><tr>${heads.map((h) => "<th>" + h + "</th>").join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  const { issued, skipped } = r;
+  const notes = [
+    r.invited &&
+      count(r.invited, "person is", "people are") +
+        " being emailed a link to create their password.",
+    r.invitedAgain &&
+      count(r.invitedAgain, "person", "people") +
+        " who hadn’t set a password yet " +
+        (r.invitedAgain === 1 ? "is" : "are") +
+        " being sent a new link.",
+    (r.invited || r.invitedAgain) &&
+      (r.localMail
+        ? "Email isn’t set up on this portal yet, so the messages are saved in its local-mail folder and nobody receives them."
+        : "You’ll get a notification if an email can’t be delivered. Upload the list again to resend it."),
+    r.existed &&
+      count(r.existed, "person", "people") +
+        " already had an account. Their details and progress haven’t changed.",
+    "Employee IDs came from the “" +
+      r.columns.id +
+      "” column. " +
+      (r.columns.email
+        ? "Emails came from “" + r.columns.email + "”."
+        : "No email column was found."),
+  ].filter(Boolean);
+  const dialog = managementDialog(
+    r.created
+      ? count(r.created, "account created", "accounts created")
+      : "No new accounts",
+    `${notes.map((n) => "<p>" + esc(n) + "</p>").join("")}
+ ${issued.length ? "<h4>" + count(issued.length, "person has", "people have") + " no email address</h4><p>Save these temporary passwords now and pass them on. They’re shown only once.</p>" + table(["Employee ID", "Name", "Password"], issued.map((p) => `<tr><td>${esc(p.id)}</td><td>${esc(p.name)}</td><td><code>${p.password}</code></td></tr>`)) : ""}
+ ${skipped.length ? "<h4>" + count(skipped.length, "row", "rows") + " skipped</h4><p>Correct these in your file and upload it again. Nobody is added twice.</p>" + table(["Row", "Employee ID", "Name", "Problem"], skipped.map((p) => `<tr><td>${p.line}</td><td>${esc(p.id || "—")}</td><td>${esc(p.name || "—")}</td><td class="red">${esc(p.errors.join(". "))}</td></tr>`)) : ""}
+ <div class="row">${issued.length ? `<button id="saveLogins">${icon("download")} Save passwords (.txt)</button>` : ""}${btn("Done", "dismissManager()", "check", "light")}</div>`,
     true,
   );
-  if (!issues)
-    preview.querySelector("#commitImport").onclick = () =>
-      manage(() => saveAccounts("add", { rows }));
+  if (issued.length)
+    dialog.querySelector("#saveLogins").onclick = () => savePasswords(issued);
 }
 let roleConfigs = [];
 const levels = ["Easy", "Medium", "Hard"];

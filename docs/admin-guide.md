@@ -11,7 +11,7 @@
 
 ## Team managers
 
-A team manager sees the dashboard, reports and exports for assigned trainees only, and cannot change them or open the activity log. Create the account under **Administrators**, then pick the manager in **Add trainee** or **Edit trainee**. To assign several people at once, select them in **Trainees**, choose **Manage selected** and set the manager. The import accepts the manager’s ID in the **Manager ID** column.
+A team manager sees the dashboard, reports and exports for assigned trainees only, and cannot change them or open the activity log. Create the account under **Administrators**, then pick the manager in **Add trainee** or **Edit trainee**. To assign several people at once, select them in **Trainees**, choose **Manage selected** and set the manager. An uploaded employee list can include the manager’s administrator ID in a **Manager ID** column.
 
 ## Two-step sign-in
 
@@ -29,9 +29,17 @@ Open **My profile** from the account menu and choose **Set up two-step sign-in**
 
 ## Managing trainees
 
-In Overview or Trainees, use Add trainee or Import Excel. The import dialog includes an .xlsx template. Put Employee ID, Name, Role and Years of experience on the first sheet, using text for IDs that start with zero. Email and Manager ID are optional columns. Imports accept up to 1,000 rows and 5 MB. Check the preview before importing. Duplicate IDs and invalid rows stop the entire batch.
+In Overview or Trainees, use **Add trainee** for one person or **Upload employee list** for everyone.
 
-IDs use uppercase letters, digits, periods, underscores, @ or hyphens and start with a letter or digit. Enter 0 to 80 years, including fractional years. Roles outside the sample list use generic scenarios.
+**Upload employee list** accepts an Excel (.xlsx), CSV or SQLite file of up to 20 MB and 5,000 people. **There is no review step. Accounts are created and emails are sent as soon as you upload**, so remove people who have left or don't need training first.
+
+- **Columns.** Only an employee ID is required. The portal recognises common headings, such as Employee ID, Emp Code or Staff No. for IDs and Email, Official Email or Work Mail for addresses, in any order. It also uses names, roles, years of experience and a manager's administrator ID when they are present. The result shows which ID and email columns were used. The dialog includes an Excel template. Format IDs as text to keep leading zeros.
+- **Missing details.** People without a usable name, role or experience in the file enter it when they first sign in. Question difficulty depends on experience, so include it if you don't want people to enter their own.
+- **People without an email address.** Save their generated passwords from the result. They are shown once.
+- **Mistakes.** Rows with an invalid or duplicate ID or an invalid email address are skipped and listed. Everyone else is still added.
+- **Uploading again.** People who already have accounts are not added twice, and their details and progress stay the same. Anyone who still needs a password gets a new link if the last email failed, the link expired or the address changed. People with no email before get their first link.
+
+IDs use uppercase letters, digits, periods, underscores, @ or hyphens and start with a letter or digit. Enter 0 to 80 years, including fractional years. Roles outside the sample list use generic scenarios. A manager listed by name, or without an administrator account, is ignored in an uploaded list.
 
 Trainees with an email address receive a link to choose their own password. It works once and expires after seven days. Choose **Resend invitation** in the trainee report to send a new one, which cancels the old link. For everyone else, save the generated passwords from the one-time display after creation. Each password works until the trainee changes it or an administrator resets it. Passwords are excluded from reports. The seven-day deadline starts when the trainee chooses Begin training.
 

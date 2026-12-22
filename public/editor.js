@@ -364,7 +364,7 @@ function questionForm(q = null, after = null, cancel = null) {
  <h4>Answer options</h4><small>Select the circle beside the correct answer. Use {role}, {years}, {task}, {team}, {tool} or {project} in the question to personalize it.</small>
  ${[..."ABCD"].map((letter, i) => `<div class="answerField"><label><input type="radio" name="correct" value="${i}" aria-label="Mark ${letter} correct" required ${q?.correct === i ? "checked" : ""}>${letter}</label><input name="option" aria-label="Option ${letter}" placeholder="Option ${letter}" required maxlength="240" value="${esc(q?.options[i] || "")}"></div>`).join("")}
  <label>Question difficulty<span><select name="difficulty"><option value="">All levels</option>${levels.map((x) => "<option " + (q?.difficulty === x ? "selected" : "") + ">" + x + "</option>").join("")}</select></span></label><label>Topic (optional)<span><input name="topic" list="questionTopics" maxlength="100" placeholder="Shown in the trainee’s results" value="${esc(q?.topic || "")}"></span></label><datalist id="questionTopics">${currentLesson().topics.map((t) => '<option value="' + esc(t.label) + '"></option>').join("")}</datalist><div class="targeting"><label>Role (optional)<span><input name="role" list="questionRoles" maxlength="60" placeholder="All roles" value="${esc(q?.role || "")}"></span></label>
- <datalist id="questionRoles">${[...new Set([...roles, ...learners.map((u) => u.role)])].map((role) => '<option value="' + esc(role) + '"></option>').join("")}</datalist>
+ <datalist id="questionRoles">${[...new Set([...roles, ...learners.map((u) => u.role).filter(Boolean)])].map((role) => '<option value="' + esc(role) + '"></option>').join("")}</datalist>
  <label>Min years<span><input name="min" type="number" step="any" min="0" max="80" placeholder="0" value="${q?.min ?? ""}"></span></label>
  <label>Max years<span><input name="max" type="number" step="any" min="0" max="80" placeholder="80" value="${q?.max ?? ""}"></span></label></div>
  <div class="row rosterTools"><button type="button" class="light cancel">Cancel</button><button>Save question</button></div></form>`,
@@ -437,7 +437,7 @@ function previewLesson(i) {
 }
 function previewRules() {
   const l = current();
-  const choices = [...new Set([...roles, ...learners.map((u) => u.role)])];
+  const choices = [...new Set([...roles, ...learners.map((u) => u.role).filter(Boolean)])];
   previewShell(`<article class="card result"><small class="tag">Practice assignment · ${l.count} questions in bank</small>
  <h2>${esc(l.name)}</h2><p>Choose a trainee profile to try the 16-tile assignment. Difficulty follows the selected role’s experience ranges. Practice scores and full-screen exits won’t affect any accounts.</p>
  <form id="profileTest"><label>Role<span><input name="role" required maxlength="60" list="testRoles" value="${esc(preview.role)}"></span></label>

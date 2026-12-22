@@ -101,11 +101,11 @@ async function init() {
       return restorePending();
     if (data.setUpTwoStep) await twoStepSetup(true);
     else if (data.admin) admin(data.learners);
-    else if (user.name && !user.deadline)
+    else if (user.deadline) home();
+    else if (!Object.values(profileGaps()).includes(true))
       welcome(
         `<h1>Welcome, ${esc(user.name)}</h1><p>${esc(user.role)} · ${user.years} years of experience</p><p>Your seven days start when you begin training.</p>${btn("Begin training", "beginEnrolled()")}${btn("Sign out", "logout()", "log-out", "bare")}`,
       );
-    else if (user.name) home();
     else enroll();
   } catch (e) {
     if (e.message !== "Please sign in.") toast(e.message);
@@ -167,17 +167,24 @@ async function logout() {
   await api("logout", {});
   login();
 }
+// An uploaded employee list may not include everything the course needs.
+const profileGaps = () => ({
+  name: !user.name || user.name === user.id,
+  role: !user.role,
+  years: !Number.isFinite(user.years),
+});
 function enroll() {
-  welcome(`<h1>Set up your profile</h1><p>Your seven days start when you begin.</p>
-  <form onsubmit="startCourse(event)"><label>Full name for certificate<span><input name="name" required maxlength="50"></span></label>
-  <label>Role applied for<span><select name="role">${roles.map((r) => "<option>" + esc(r) + "</option>").join("")}</select></span></label>
-  <label>Years of experience<span><input name="years" type="number" min="0" max="80" required placeholder="0 for a fresher"></span></label>
+  const gaps = profileGaps();
+  welcome(`<h1>${gaps.name ? "Set up your profile" : "Welcome, " + esc(user.name)}</h1><p>${gaps.name ? "" : "Complete your profile to begin. "}Your seven days start when you begin.</p>
+  <form onsubmit="startCourse(event)">${gaps.name ? '<label>Full name for certificate<span><input name="name" required maxlength="50"></span></label>' : ""}
+  ${gaps.role ? `<label>Your role<span><select name="role">${roles.map((r) => "<option>" + esc(r) + "</option>").join("")}</select></span></label>` : ""}
+  ${gaps.years ? '<label>Years of experience<span><input name="years" type="number" min="0" max="80" required placeholder="0 for a fresher"></span></label>' : ""}
   <button>Begin training ${icon("arrow-right")}</button></form>${btn("Sign out", "logout()", "log-out", "bare")}`);
 }
 async function startCourse(e) {
   e.preventDefault();
   const b = Object.fromEntries(new FormData(e.target));
-  b.years = Number(b.years);
+  if (b.years) b.years = Number(b.years);
   await api("enroll", b);
   home();
 }

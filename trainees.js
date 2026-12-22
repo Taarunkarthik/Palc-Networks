@@ -1,4 +1,3 @@
-import { DatabaseSync } from "node:sqlite";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 const derive = promisify(scrypt);
@@ -6,25 +5,8 @@ import ExcelJS from "exceljs";
 
 const headers = ["Employee ID", "Name", "Role", "Years of experience"];
 const optional = ["Email (optional)", "Manager ID (optional)"];
-const aliases = [
-  ["employeeid", "empid", "employeeids", "id"],
-  ["name", "employeename", "fullname", "traineename", "names"],
-  ["role", "jobrole", "designation", "roles"],
-  [
-    "yearsofexperience",
-    "workexperience",
-    "years",
-    "experience",
-    "yearsofworkexperience",
-    "experienceyears",
-    "experienceinyears",
-  ],
-  ["emailoptional", "email", "emailaddress", "workemail"],
-  ["manageridoptional", "managerid", "manager"],
-];
 const hash = (code) => createHash("sha256").update(code).digest("hex");
 const clean = (v) => (typeof v === "string" ? v.trim() : "");
-const normal = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const maxRows = 1000;
 
 async function template() {
@@ -56,45 +38,9 @@ async function template() {
   });
   return book.xlsx.writeBuffer();
 }
-async function parseFile(encoded) {
-  const book = new ExcelJS.Workbook();
-  await book.xlsx.load(Buffer.from(encoded, "base64"));
-  const sheet = book.worksheets[0];
-  const findHeader = sheet.getRow(1).values.map((v) => normal(String(v)));
-  const columns = aliases.map((names) =>
-    findHeader.findIndex((h) => names.includes(h)),
-  );
-  if (columns.slice(0, headers.length).includes(-1)) throw Error("Missing columns");
-  const rows = [];
-  sheet.eachRow((row, line) => {
-    if (line === 1) return;
-    const values = columns.map((n) => {
-      if (n < 0) return "";
-      const c = row.getCell(n);
-      if (
-        c.formula ||
-        c.type === ExcelJS.ValueType.Date ||
-        c.type === ExcelJS.ValueType.Error
-      )
-        return "";
-      if (
-        n === columns[0] &&
-        typeof c.value === "number" &&
-        /^0+$/.test(c.numFmt)
-      )
-        return c.text.padStart(c.numFmt.length, "0");
-      return c.text.trim();
-    });
-    if (values.some(Boolean)) {
-      const [id, name, role, years, email, manager] = values;
-      rows.push({ line, id, name, role, years, email, manager });
-    }
-  });
-  return rows;
-}
-
 import { archive } from "./records.js";
-import { validEmail } from "./mail.js";
+import { localMail, validEmail } from "./mail.js";
+import { readDatabase, readList } from "./employee-list.js";
 export function traineeManager({
   adminPassword,
   db,
@@ -149,7 +95,8 @@ export function traineeManager({
   const invalidate = (id) => {
     for (const [key, owner] of sessions) if (owner === id) sessions.delete(key);
   };
-  function validate(rows, original) {
+  // Rows from an employee list may leave out the profile. The person fills it in later.
+  function validate(rows, original, list = false) {
     const seen = new Set();
     return rows.map((row, i) => {
       const id = clean(row.id).toUpperCase(),
@@ -157,7 +104,7 @@ export function traineeManager({
         raw = clean(row.role);
       const matched = registry.find(raw);
       const role = matched?.name || raw;
-      const years = Number(row.years);
+      const years = validYears(row.years) ? Number(row.years) : null;
       const errors = [];
       if (
         matched?.removed &&
@@ -175,12 +122,11 @@ export function traineeManager({
         errors.push("ID already in use");
       if (seen.has(id)) errors.push("Duplicate ID in file");
       seen.add(id);
-      if (!name || name.length > 50)
+      if (!list && (!name || name.length > 50))
         errors.push("Name required (up to 50 characters)");
-      if (!role || role.length > 60)
+      if (!list && (!role || role.length > 60))
         errors.push("Role required (up to 60 characters)");
-      if (!/^\d+(\.\d+)?$/.test(String(row.years).trim()) || years > 80)
-        errors.push("Enter 0 to 80 years");
+      if (!list && years === null) errors.push("Enter 0 to 80 years");
       const email = clean(row.email).toLowerCase();
       if (email && !validEmail(email)) errors.push("Invalid email address");
       // Leaving the field out of an edit keeps the current manager.
@@ -188,23 +134,128 @@ export function traineeManager({
         row.manager === undefined && original
           ? read(original).manager || ""
           : clean(row.manager).toUpperCase();
-      if (
-        lead &&
-        !db
-          .prepare("SELECT 1 FROM administrators WHERE id=? AND disabled=0")
-          .get(lead)
-      )
+      if (lead && !activeAdmin(lead))
         errors.push("Manager needs an active administrator account");
       return {
         line: row.line || i + 2,
         id,
         name,
         role,
-        years: Number.isFinite(years) ? years : null,
+        years,
         email,
         manager: lead,
         errors,
       };
+    });
+  }
+  const validYears = (v) =>
+    /^\d+(\.\d+)?$/.test(String(v).trim()) && Number(v) <= 80;
+  const activeAdmin = (id) =>
+    !!db
+      .prepare("SELECT 1 FROM administrators WHERE id=? AND disabled=0")
+      .get(id);
+  function create({ id, name, role, years, manager }) {
+    save({
+      id,
+      name,
+      role: role && registry.ensure(role),
+      years,
+      manager: manager || undefined,
+      module: 0,
+      segment: 0,
+      history: [],
+      active: null,
+      round: 1,
+      addedAt: Date.now(),
+    });
+  }
+  // Only the ID is essential. Unusable profile values are left for the person to enter.
+  function fromList(row) {
+    const id = clean(row.id).toUpperCase(),
+      name = clean(row.name),
+      role = clean(row.role),
+      manager = clean(row.manager).toUpperCase();
+    return {
+      line: row.line,
+      id,
+      name: name && name.length <= 50 ? name : id,
+      role: role.length > 60 || registry.find(role)?.removed ? "" : role,
+      years: validYears(row.years) ? row.years : null,
+      email: row.email,
+      manager: activeAdmin(manager) ? manager : "",
+    };
+  }
+  // Someone who never used an emailed link gets a new one when the list is uploaded
+  // again. Anyone who has chosen a password or started training is left alone.
+  function needsInvitation(id, email, invitation) {
+    if (!validEmail(email)) return false;
+    if (invitation)
+      return (
+        !!invitation.failed ||
+        invitation.until < Date.now() ||
+        invitation.email !== email
+      );
+    return (
+      !!digestFor(id) &&
+      !digestFor(id).startsWith("scrypt:") &&
+      !read(id).deadline &&
+      !db.prepare("SELECT 1 FROM contacts WHERE id=?").get(id)
+    );
+  }
+  // Create an account for every usable row. Rows with mistakes are reported and do not
+  // stop the others.
+  function createAll({ rows: source, columns }, res) {
+    const invitations = api.invites.all();
+    const known = [],
+      fresh = [];
+    for (const row of source.map(fromList))
+      (row.id && read(row.id) ? known : fresh).push(row);
+    const rows = validate(fresh, null, true);
+    const ready = rows.filter((r) => !r.errors.length),
+      skipped = rows.filter((r) => r.errors.length);
+    const issued = [],
+      invited = [],
+      again = new Map();
+    for (const { id, email } of known) {
+      const address = clean(email).toLowerCase();
+      if (needsInvitation(id, address, invitations.get(id)))
+        again.set(id, address);
+    }
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      for (const row of ready) {
+        create(row);
+        const login = issue(row.id);
+        if (row.email) invited.push(api.invites.create(row.id, row.email));
+        else issued.push({ ...login, name: row.name });
+      }
+      for (const [id, email] of again)
+        invited.push(api.invites.create(id, email));
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+    if (invited.length) api.invites.sendAll(invited);
+    res.locals.target =
+      ready.length +
+      " created, " +
+      invited.length +
+      " emailed, " +
+      skipped.length +
+      " skipped";
+    return res.json({
+      learners: all(),
+      columns,
+      created: ready.length,
+      invited: ready.length - issued.length,
+      invitedAgain: again.size,
+      existed: known.length,
+      issued,
+      skipped,
+      localMail,
+      roles: registry.names(),
+      settings: registry.list(),
     });
   }
   function issue(id) {
@@ -221,52 +272,21 @@ export function traineeManager({
       );
     if (req.method !== "POST" || !b) return bad("Invalid request.");
     if (path === "/trainees/directory" && process.env.EMPLOYEE_DB) {
-      let external;
+      let list;
       try {
-        external = new DatabaseSync(process.env.EMPLOYEE_DB, {
-          readOnly: true,
-          allowExtension: false,
-        });
-        const rows = [];
-        for (const r of external
-          .prepare(
-            "SELECT * FROM portal_employees ORDER BY id",
-          )
-          .iterate()) {
-          if (!read(String(r.id).trim().toUpperCase()))
-            rows.push({
-              id: String(r.id ?? ""),
-              name: r.name,
-              role: r.role,
-              years: r.years,
-              email: r.email ?? "",
-              manager: r.manager ?? "",
-            });
-          if (rows.length === maxRows) break;
-        }
-        if (!rows.length) return bad("No new employees to import.");
-        return res.json({ rows: validate(rows) });
+        list = readDatabase(process.env.EMPLOYEE_DB);
       } catch {
         return bad(
           "Could not read the employee directory. Check EMPLOYEE_DB and the portal_employees view.",
         );
-      } finally {
-        external?.close();
       }
+      return createAll(list, res);
     }
-    if (path === "/trainees/preview") {
-      return parseFile(b.file)
-        .then((rows) => {
-          if (!rows.length || rows.length > maxRows)
-            return bad("Include 1 to 1,000 trainee rows on the first sheet.");
-          return res.json({ rows: validate(rows) });
-        })
-        .catch(() =>
-          bad(
-            "Use an .xlsx file with Employee ID, Name, Role and Years of experience in the first row.",
-          ),
-        );
-    }
+    if (path === "/trainees/upload")
+      return readList(b.file).then(
+        (list) => createAll(list, res),
+        (e) => bad(e.message),
+      );
     const u = typeof b.original === "string" && read(b.original);
     if (path !== "/trainees/add" && !u)
       return bad("Trainee no longer exists. Refresh the directory.");
@@ -306,15 +326,7 @@ export function traineeManager({
             }
             save({ ...u, ...profile });
           } else {
-            save({
-              ...profile,
-              module: 0,
-              segment: 0,
-              history: [],
-              active: null,
-              round: 1,
-              addedAt: Date.now(),
-            });
+            create(profile);
             // An invited trainee chooses a password from the emailed link instead.
             const login = issue(id);
             if (email) invited.push(api.invites.create(id, email));
