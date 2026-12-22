@@ -172,3 +172,26 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
   );
   assert.deepEqual(errors, []);
 });
+
+test("First full-screen exit shows a popup and second explains the block", async (t) => {
+  const { base } = await testPortal(t);
+  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || "msedge" });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  for (const [path, data] of [["login", {id:"DEMO01",password:"demo"}], ["enroll", {name:"Exit test",role:"Sales",years:2}]]) {
+    assert.ok((await page.request.post(base + "/api/" + path, {data})).ok());
+  }
+  await page.goto(base);
+  await page.getByRole("button", {name:"Start learning",exact:true}).click();
+  await page.getByRole("button", {name:"I have completed this lesson",exact:true}).click();
+  await page.getByRole("button", {name:"Start assignment",exact:true}).click();
+  await page.locator(".exam").waitFor();
+  await page.evaluate(() => document.exitFullscreen());
+  await page.getByRole("dialog", {name:"Warning 1 of 1"}).waitFor();
+  await page.getByRole("button", {name:"I understand, return to assignment",exact:true}).click();
+  await page.locator(".exam").waitFor();
+  await page.evaluate(() => document.exitFullscreen());
+  await page.getByRole("heading", {name:"Account blocked",exact:true}).waitFor();
+  await page.getByText(/a second time after receiving a warning/).waitFor();
+  assert.equal(await page.getByRole("button", {name:"Back to sign in",exact:true}).count(),1);
+});

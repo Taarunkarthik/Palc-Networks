@@ -440,3 +440,49 @@ button:disabled {
     width: 84px;
   }
 }
+
+/* Full-screen assessment alerts remain visible until acknowledged. */
+.illuminatedNotice {
+  --alertGlow: #ffbf47;
+  color: #fff5db;
+  background: radial-gradient(ellipse at top, #49351b, #171823 72%);
+  border: 2px solid var(--alertGlow);
+  border-radius: 24px;
+  padding: clamp(22px, 4vw, 38px);
+  box-shadow: 0 0 0 5px #ffbf4717, 0 0 42px #ffbf4755, 0 22px 80px #0009;
+  animation: alertReveal .3s ease-out;
+}
+dialog.illuminatedNotice {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+}
+dialog.illuminatedNotice::backdrop {
+  background: #060811c9;
+  backdrop-filter: blur(7px);
+}
+.illuminatedNotice :is(h1,h3) {
+  color: var(--alertGlow);
+  text-shadow: 0 0 22px #ffbf4770;
+}
+.illuminatedNotice p { color: #f3e8d4; line-height: 1.7; }
+.illuminatedNotice .warning {
+  background: #ffbf4715;
+  border: 1px solid #ffbf4755;
+  color: #fff2d3;
+  line-height: 1.7;
+}
+.illuminatedNotice.exitBlocked {
+  --alertGlow: #ff777e;
+  background: radial-gradient(ellipse at top, #4d202d, #191621 75%);
+  box-shadow: 0 0 0 5px #ff777e17, 0 0 42px #ff777e55, 0 22px 80px #0009;
+}
+.exitBlocked h1 { text-shadow: 0 0 22px #ff777e70; }
+.exitBlocked .warning { border-color: #ff777e66; background: #ff777e14; }
+@keyframes alertReveal {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .illuminatedNotice { animation: none; }
+}

@@ -121,7 +121,11 @@ Admins can change these ranges for each role. The built-in exercises use authore
 <details>
 <summary><strong>Full-screen exits and retakes</strong></summary>
 
-The first full-screen exit during an assessment triggers an account warning. A second exit blocks the account and ends the session. An admin can restore access and reset the warning. The trainee restarts the interrupted segment with the original deadline. Browser full-screen mode cannot lock the device or reliably detect tab closures.
+The first full-screen exit during an assessment opens an amber illuminated **Warning 1 of 1** popup over a dimmed, blurred background. It explains that another exit will block the account and provides a button to return to the assignment. Closing the popup leaves the warning and return button on the page.
+
+A second exit blocks the account and ends the session. A persistent red illuminated **Account blocked** message explains that the trainee exited full-screen mode again after receiving a warning and must contact an administrator. It stays visible until the trainee chooses **Back to sign in**. The alerts respect reduced-motion preferences.
+
+The warning applies across the training course. An admin can restore access and reset the warning. The trainee restarts the interrupted segment with the original deadline. Browser full-screen mode cannot lock the device or reliably detect tab closures.
 
 Each built-in segment contains 32 cases. The portal uses fresh individual questions first, including reverse matching exercises. When these run short, it builds new two-part questions from eligible cases and checks the prompt against past attempts. No external service is involved. Prepare at least 16 eligible questions per profile and preferably 32 for a standalone retake. Admins receive an alert when fewer than 16 standalone questions remain.
 
@@ -175,6 +179,10 @@ The server listens on `127.0.0.1`. Set `PORT` to change the default port or `DB_
 ## Lesson completion and repeat attempts
 
 Before starting a new assessment, trainees must select **I have completed this lesson**, or finish the slide sequence and choose **Go to assignment**. The server records that confirmation for the current segment and module attempt and rejects assessment starts without it. An existing assessment can be resumed. Restarting a failed module requires confirming the lessons again. Confirmation records the trainee's declaration of completion and does not measure comprehension or time spent reading.
+
+The assessment instructions include **Back to lesson**. If an assessment start is rejected because confirmation is missing, the portal returns the trainee to the lesson and displays the reason.
+
+The browser tests cover the first-exit warning popup, returning to the assignment, and the second-exit blocked message.
 
 Retakes prefer unused eligible questions, then unused combinations. When those are exhausted, previously used eligible questions fill the remaining tiles. Each puzzle still contains 16 distinct questions with shuffled options. Repetition therefore never blocks another retake, provided the segment contains at least 16 eligible distinct questions for the trainee's profile. Administrators must supply that minimum when authoring a course.
 

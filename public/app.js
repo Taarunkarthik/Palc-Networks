@@ -378,7 +378,7 @@ function rules() {
   shell(`<article class="card result">${icon("grid-2x2")}<small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h2>${esc(current().name)}</h2>
  <p>Pick any of the 16 tiles. Each answer is final. Pass early with 8 correct answers in a row. If your streak breaks, keep going. You can still pass with 12 correct answers out of 16 (70% minimum). If you fail, you’ll repeat the module.</p>
  <div class="warning">${icon("shield-alert")}${user.warningAt ? "You’ve used your warning. Leaving full screen again will block your account." : "Your first full-screen exit gives you one warning for the entire course. A second exit blocks your account."} Only an administrator can restore access.</div>
- ${btn(user.active ? "Resume assignment" : "Start assignment", "begin()", "maximize")}${btn("Back to training", "home()", "arrow-left", "bare")}</article>`);
+ ${btn(user.active ? "Resume assignment" : "Start assignment", "begin()", "maximize")}${btn("Back to lesson", "lesson()", "arrow-left", "bare")}</article>`);
 }
 
 async function begin() {
@@ -399,6 +399,7 @@ async function begin() {
     else await onExit();
   } catch (e) {
     if (document.fullscreenElement) await document.exitFullscreen();
+    if (!preview && e.message.includes("Complete the lesson and confirm")) await lesson();
     toast(e.message);
   }
 }
@@ -495,10 +496,12 @@ async function onExit() {
   paint(
     '<article class="card result">' +
       icon("shield-alert") +
-      "<h2>You exited full-screen mode.</h2><p>This is your only warning. If you exit again during an assignment, your account will be blocked until an administrator restores access.</p>" +
+      "<h2>Warning 1 of 1</h2><p>You exited full-screen mode during the assignment. If you exit again, your account will be blocked. Only an administrator can restore your access.</p>" +
       btn("Return to full screen", "begin()", "maximize") +
       "</article>",
   );
+  const warningPopup = managementDialog("Warning 1 of 1", `<div class="warning" role="alert">You exited full-screen mode during the assignment. If you exit one more time, your account will be blocked.</div><p>This warning applies to the entire training course. Only an administrator can restore a blocked account.</p>${btn("I understand, return to assignment", "dismissManager();begin()", "maximize")}`);
+  warningPopup.classList.add("illuminatedNotice", "exitWarning");
 }
 document.addEventListener("fullscreenchange", onExit);
 if (location.hash.startsWith("#verify/")) verificationPage();

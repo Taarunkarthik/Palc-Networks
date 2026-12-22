@@ -220,10 +220,7 @@ async function sendQueued(entry) {
     const r = await api(entry.path, entry.data);
     if (r.logout) {
       saveQueue([]);
-      login();
-      toast(
-        "Account blocked after a second exit. Ask your administrator to restore access.",
-      );
+      showAssessmentBlocked();
     }
     return r;
   } catch (e) {
@@ -371,4 +368,12 @@ function passwordButtons(root) {
     };
     input.after(toggle);
   }
+}
+
+function showAssessmentBlocked() {
+  clearAccount();
+  quiz = false;
+  preview = null;
+  document.querySelector("#management")?.remove();
+  welcome(`<section class="illuminatedNotice exitBlocked" aria-labelledby="blockedTitle"><h1 id="blockedTitle">Account blocked</h1><div class="warning" role="alert">Your account has been blocked because you left full-screen mode during an assignment a second time after receiving a warning.</div><p>You cannot continue training until an administrator restores your access. Please contact your training administrator and explain that your account was blocked for repeated full-screen exits.</p>${btn("Back to sign in", "login()", "log-in")}</section>`);
 }
