@@ -4,6 +4,8 @@
 
 **A seven-day onboarding course with role-specific puzzles, progress reports and PDF certificates.**
 
+[Download the PowerPoint presentation (16 slides)](docs/media/PalC-Training-Portal.pptx?raw=true) · [Download the narrated walkthrough (MP4, 2 min 11 sec)](docs/media/PalC-Portal-Walkthrough.mp4?raw=true)
+
 [Run the demo](#run-the-demo) · [Explore the dashboard](#explore-the-dashboard) · [Trainee walkthrough](#trainee-walkthrough) · [Admin workflows](#admin-workflows) · [Course rules](#course-rules) · [Administrator guide](docs/admin-guide.md)
 
 ![PalC admin dashboard showing 12 trainees, 67% average progress, two blocked accounts and four issued certificates](docs/dashboard.png)
