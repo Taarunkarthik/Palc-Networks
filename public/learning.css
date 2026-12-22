@@ -4,11 +4,11 @@ main[data-access="viewer"]
     .report .warning button,
     [onclick^="extendDeadline"],
     [onclick^="certificateChange"],
-    #adminRail .railGroup:not(:has(button))
+    #portalRail .railGroup:not(:has(button))
   ) {
   display: none;
 }
-main[data-access="editor"] #adminRail .railGroup:not(:has(button)) {
+main[data-access="editor"] #portalRail .railGroup:not(:has(button)) {
   display: none;
 }
 :focus-visible {

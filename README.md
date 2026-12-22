@@ -35,13 +35,21 @@ If you set `ADMIN_PASSWORD` before the first start, use that value instead of th
 > [!TIP]
 > Sign in as **ADMIN** first. The 12 fictional **SAMPLE** records populate the reports. Use **DEMO01** or **DEMO02** to take the course yourself. A private browser window lets you keep both views open.
 
-Use the sun or moon icon to switch themes. The profile menu lets you change your password or sign out. Inactive sessions expire after 30 minutes by default. Connected full-screen puzzles stay active.
+## Navigation and appearance
+
+After signing in, trainees and admins can switch between light and dark mode in the sidebar or header. The login page has no theme switch. Open the profile menu to change your password or sign out.
+
+Both portals use the same sidebar controls.
+
+- **Find a page** with **Ctrl + K** (**⌘ + K** on Mac). Type part of its name and press **Enter** to open the first match.
+- **Collapse the sidebar** with the arrow. Hover over an icon to see its label. The browser remembers the sidebar setting separately for each portal.
+- **On smaller screens**, open the menu in the header. Choose a page or press **Esc** to close the menu.
+
+Inactive sessions expire after 30 minutes by default. Connected full-screen puzzles stay active.
 
 ## Explore the dashboard
 
 A fresh demo has **4 completed trainees**, **6 still training** and **2 blocked accounts**. The sidebar shows the current trainee count and how many accounts need restoring.
-
-Press **Ctrl + K** (or **⌘ + K** on Mac), type part of a page name and press **Enter** to open the first match. Use the arrow to collapse the sidebar into icons. The browser remembers your choice. On smaller screens, open the menu in the header.
 
 | Open | Try this |
 | --- | --- |
@@ -60,6 +68,8 @@ Press **Ctrl + K** (or **⌘ + K** on Mac), type part of a page name and press *
 For Excel templates, course publishing, question banks and account management, see the **[administrator guide](docs/admin-guide.md)**.
 
 ## Trainee walkthrough
+
+Use **Training** to resume your current lesson or assignment, **Modules** to browse your learning path and **Certificate** to check what you still need to do before downloading your certificate. Select the PalC Networks logo to return to **Training**.
 
 1. Sign in as **DEMO01** in a private window. Choose a role and enter your experience to see how the course adapts.
 2. Open the first segment. Play the slides, listen to the notes or read at your own pace. Start the puzzle when you’re ready for full screen.

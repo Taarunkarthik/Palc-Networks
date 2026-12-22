@@ -1,9 +1,6 @@
 .demo[hidden] {
   display: none;
 }
-.themeSwitch {
-  float: right;
-}
 [data-theme="light"] .switches button:not(:first-child),
 [data-theme="light"] .option,
 [data-theme="light"] .question .option:hover {

@@ -1,4 +1,4 @@
-#adminRail {
+#portalRail {
   --wash: #ffffff10;
   --edge: #ffffff29;
   --shine: #ffffff26;
@@ -23,14 +23,14 @@
   transition: width 0.42s cubic-bezier(0.2, 0.85, 0.2, 1);
   z-index: 8;
 }
-[data-theme="light"] #adminRail {
+[data-theme="light"] #portalRail {
   --wash: #25488e0c;
   --edge: #778abd42;
   --shine: white;
   background: linear-gradient(150deg, #d1e4ffcd, #ffffffbd 48%, #e2dcffdb);
   box-shadow: 0 12px 42px #34477520;
 }
-#adminRail button,
+#portalRail button,
 .railFind,
 .railOpen {
   position: relative;
@@ -46,22 +46,22 @@
   color: var(--ink);
   border-radius: 22px;
 }
-#adminRail button:hover {
+#portalRail button:hover {
   background: var(--wash);
   transform: none;
 }
-#adminRail svg {
+#portalRail svg {
   width: 19px;
   height: 19px;
   flex: none;
   stroke-width: 1.75;
   transition: transform 0.2s;
 }
-#adminRail button:hover > svg {
+#portalRail button:hover > svg {
   transform: scale(1.13);
 }
-#adminRail .railToggle,
-#adminRail .railClose {
+#portalRail .railToggle,
+#portalRail .railClose {
   position: absolute;
   right: -13px;
   top: 24px;
@@ -94,13 +94,13 @@
   padding: 1px;
 }
 .railGroup:not(:has(.railLink:not([hidden]))),
-#adminRail [hidden],
+#portalRail [hidden],
 .railOpen,
 .railShade,
-#adminRail :is(.railClose, .railSearch) {
+#portalRail :is(.railClose, .railSearch) {
   display: none;
 }
-#adminRail .railLink {
+#portalRail .railLink {
   isolation: isolate;
 }
 .railMarker {
@@ -126,8 +126,8 @@
   background: #ff7555;
   color: #261810;
 }
-#adminRail .railBrand,
-#adminRail .railProfile {
+#portalRail .railBrand,
+#portalRail .railProfile {
   height: 52px;
   padding: 0 5px;
   text-align: left;
@@ -150,12 +150,12 @@
 .railBrand i {
   background: #101425 url(/palc-logo-white.svg) 3px center/90px auto no-repeat;
 }
-#adminRail button span {
+#portalRail button span {
   overflow: hidden;
   text-overflow: ellipsis;
   transition: opacity 0.2s;
 }
-#adminRail button small {
+#portalRail button small {
   display: block;
   color: var(--muted);
   font-size: 11px;
@@ -176,7 +176,7 @@
 .railFind:focus-within {
   outline: 2px solid #7697ff;
 }
-#adminRail .railFind input {
+#portalRail .railFind input {
   flex: 1;
   padding: 0;
   background: none;
@@ -229,41 +229,41 @@
   box-shadow: 0 4px 16px #14163530;
   pointer-events: none;
 }
-#adminRail:not(.compact) .railTip {
+#portalRail:not(.compact) .railTip {
   display: none;
 }
 @media (min-width: 1081px) {
-  .workspace:has(#adminRail) {
+  .workspace:has(#portalRail) {
     max-width: 1612px;
     padding-inline: 280px 28px;
     transition: padding-left 0.42s cubic-bezier(0.2, 0.85, 0.2, 1);
   }
-  .workspace:has(#adminRail.compact) {
+  .workspace:has(#portalRail.compact) {
     padding-left: 114px;
   }
-  #adminRail.compact {
+  #portalRail.compact {
     width: 68px;
   }
-  #adminRail.compact .railToggle svg {
+  #portalRail.compact .railToggle svg {
     rotate: 180deg;
   }
-  #adminRail.compact :is(.railFind, .railMode i, .railProfile svg) {
+  #portalRail.compact :is(.railFind, .railMode i, .railProfile svg) {
     display: none;
   }
-  #adminRail.compact button span {
+  #portalRail.compact button span {
     opacity: 0;
     width: 0;
   }
-  #adminRail.compact .railSearch {
+  #portalRail.compact .railSearch {
     display: flex;
   }
-  #adminRail.compact .railGroup small {
+  #portalRail.compact .railGroup small {
     font-size: 0;
     background: var(--edge);
     height: 1px;
     margin: 12px;
   }
-  #adminRail.compact .railLink b {
+  #portalRail.compact .railLink b {
     position: absolute;
     right: 7px;
     top: 6px;
@@ -276,7 +276,7 @@
   }
 }
 @media (max-width: 1080px) {
-  #adminRail {
+  #portalRail {
     left: 18px;
     visibility: hidden;
     transform: translate(-125%, -50%);
@@ -284,14 +284,14 @@
       transform 0.32s,
       visibility 0.32s;
   }
-  #adminRail.opened {
+  #portalRail.opened {
     visibility: visible;
     transform: translate(0, -50%);
   }
-  #adminRail .railClose {
+  #portalRail .railClose {
     display: flex;
   }
-  #adminRail :is(.railToggle, .railTip) {
+  #portalRail :is(.railToggle, .railTip) {
     display: none;
   }
   .railOpen {
@@ -305,7 +305,7 @@
     border: 1px solid var(--line);
     color: var(--ink);
   }
-  .workspace:has(#adminRail) header {
+  .workspace:has(#portalRail) header {
     gap: clamp(4px, 1.5vw, 12px);
   }
   .railShade:has(+ .opened) {
@@ -315,35 +315,35 @@
     background: #06091c66;
     z-index: 7;
   }
-  body:has(#adminRail.opened) {
+  body:has(#portalRail.opened) {
     overflow: hidden;
   }
-  .workspace:has(#adminRail) {
+  .workspace:has(#portalRail) {
     padding: 0 3vw 88px;
   }
 }
 @media (max-height: 680px) {
-  #adminRail {
+  #portalRail {
     gap: 1px;
     padding-block: 5px;
   }
-  #adminRail button:is(.railLink, .railMode),
-  #adminRail .railFind {
+  #portalRail button:is(.railLink, .railMode),
+  #portalRail .railFind {
     height: 35px;
   }
-  #adminRail .railBrand,
-  #adminRail .railProfile {
+  #portalRail .railBrand,
+  #portalRail .railProfile {
     height: 42px;
   }
 }
 
 @media (max-width: 480px) {
-  .workspace:has(#adminRail) header .divider {
+  .workspace:has(#portalRail) header .divider {
     display: none;
   }
 }
 @media (max-width: 365px) {
-  .workspace:has(#adminRail)
+  .workspace:has(#portalRail)
     header
     .mini[aria-label="Toggle light or dark mode"] {
     display: none;

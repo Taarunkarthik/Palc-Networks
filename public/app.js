@@ -115,7 +115,7 @@ function welcome(form) {
       icon("arrow-up-right") +
       '</a></aside><section><div class="form">' +
       brand +
-      '<button class="bare themeSwitch" aria-label="Toggle light or dark mode" onclick="toggleTheme()"><i data-lucide="sun-moon"></i></button><small class="tag">Employee onboarding</small>' +
+      '<small class="tag">Employee onboarding</small>' +
       form +
       "</div></section></div>",
   );
@@ -200,17 +200,10 @@ const ring = (percent, caption) =>
   `<div class="meter"><svg viewBox="0 0 120 120"><defs><linearGradient id="spectrum"><stop stop-color="#617aff"/><stop offset=".55" stop-color="#48edca"/><stop offset="1" stop-color="#ffbc66"/></linearGradient></defs><circle cx="60" cy="60" r="51" pathLength="100"/><circle class="arc" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="${percent * 0.8} 100"/></svg><div><b>${percent}%</b><small>${caption}</small></div></div>`;
 function shell(content, section = "Training", isAdmin = false) {
   if (preview && !isAdmin) return previewShell(content);
-  const options = [
-    ["Training", "layout-dashboard"],
-    ["Modules", "layers"],
-    ["Certificate", "award"],
-  ];
   const name = isAdmin ? identity.name : user.name;
-  const navigation = isAdmin
-    ? adminSidebar(section)
-    : `<nav>${options.map(([name, ic]) => mini(name, ic, name === "Training" ? "home()" : name === "Modules" ? "home('Modules')" : "certificate()", section === name)).join("")}<hr>${mini("Sign out", "log-out", "logout()")}</nav>`;
+  const navigation = portalSidebar(section, isAdmin);
   paint(`<div class="workspace">${navigation}
- <div class="workspaceBody"><header>${isAdmin ? `<button class="railOpen" aria-label="Open navigation" onclick="openDrawer()">${icon("menu")}</button>` : ""}${homeLogo(isAdmin)}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}${notificationButton()}${mini("Toggle light or dark mode", "sun-moon", "toggleTheme()")}${accountMenu(name, isAdmin)}</header>
+ <div class="workspaceBody"><header><button class="railOpen" aria-label="Open navigation" onclick="openDrawer()">${icon("menu")}</button>${homeLogo(isAdmin)}<span class="divider"></span><span>${isAdmin ? "Admin dashboard" : "Learning portal"}</span><div class="spacer"></div>${isAdmin ? mini("Refresh", "refresh-cw", "refreshAdmin()") : ""}${notificationButton()}${mini("Toggle light or dark mode", "sun-moon", "toggleTheme()")}${accountMenu(name, isAdmin)}</header>
  <div class="wrap">${content}</div></div></div>`);
 }
 function action() {
