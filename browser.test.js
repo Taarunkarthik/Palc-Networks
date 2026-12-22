@@ -131,8 +131,10 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
       .nth((attempt.tiles[index].correct + 1) % 4)
       .click();
   }
-  await click("Restart module");
-  await p.locator(".notes button").last().click();
+  await p.getByText("0 of 16 correct · 0%").waitFor();
+  await p.getByRole("heading", { name: "Topics to revise" }).waitFor();
+  await p.getByText("Review 16 missed questions").waitFor();
+  await click("Retake test");
   await click("Start assignment");
   await p.waitForSelector(".exam");
   const next = active();

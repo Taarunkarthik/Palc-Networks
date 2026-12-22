@@ -1,6 +1,6 @@
-import { randomInt, randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
-import nodemailer from "nodemailer";
+import { randomInt } from "node:crypto";
+import { mail, localMail, validEmail } from "./mail.js";
+import { invitations } from "./invitations.js";
 
 export const production = process.env.NODE_ENV === "production";
 export const site = (
@@ -18,20 +18,6 @@ if (
   throw Error(
     "Set PUBLIC_URL (HTTPS), DB_FILE, ADMIN_PASSWORD, SMTP_URL and MAIL_FROM before production startup.",
   );
-const smtp = process.env.SMTP_URL
-  ? nodemailer.createTransport(process.env.SMTP_URL, { requireTLS: true })
-  : null;
-async function mail(to, subject, text) {
-  if (smtp)
-    return smtp.sendMail({ from: process.env.MAIL_FROM, to, subject, text });
-  const directory = process.env.LOCAL_MAIL_DIR || "local-mail";
-  mkdirSync(directory, { recursive: true, mode: 0o700 });
-  writeFileSync(
-    directory + "/" + Date.now() + "-" + randomUUID() + ".txt",
-    [to, subject, text].join("\n\n"),
-    { mode: 0o600 },
-  );
-}
 export function services({
   db,
   read,
@@ -63,12 +49,81 @@ export function services({
     limits.set(key, [...last, now]);
     return false;
   }
+  const invites = invitations({
+    db,
+    site,
+    read,
+    manager,
+    log,
+    alert: (message, u) => tools.broadcast(message, u),
+    onAccept(id) {
+      challenges.delete("reset:" + id);
+      for (const [token, owner] of sessions)
+        if (owner === id) sessions.delete(token);
+    },
+  });
+  manager.invites = invites;
+  // Tell administrators once per deadline. Managers hear only about their own team.
+  function overdueAlerts() {
+    const late = [];
+    for (const row of db
+      .prepare(
+        "SELECT id,json_extract(data,'$.name') name,json_extract(data,'$.manager') manager,json_extract(data,'$.deadline') deadline FROM learners WHERE json_extract(data,'$.completed') IS NULL AND json_extract(data,'$.deadline')<=?",
+      )
+      .all(Date.now()))
+      if (
+        db
+          .prepare("INSERT OR IGNORE INTO sent VALUES(?,?,'admin overdue')")
+          .run(row.id, row.deadline).changes
+      )
+        late.push(row);
+    if (!late.length) return;
+    for (const a of tools.recipients()) {
+      const mine = late.filter((u) => a.access !== "manager" || u.manager === a.id);
+      if (!mine.length) continue;
+      const names = mine
+        .slice(0, 5)
+        .map((u) => u.name + " (" + u.id + ")")
+        .join(", ");
+      tools.notify(
+        a.id,
+        (mine.length === 1
+          ? "1 trainee is overdue: "
+          : mine.length + " trainees are overdue: ") +
+          names +
+          (mine.length > 5 ? " and " + (mine.length - 5) + " more" : "") +
+          ".",
+      );
+      const email = contact(a.id);
+      if (email)
+        mail(
+          email,
+          "PalC training: " + mine.length + " overdue",
+          "These trainees passed their deadline without finishing:\n\n" +
+            mine
+              .map(
+                (u) =>
+                  "- " +
+                  u.name +
+                  " (" +
+                  u.id +
+                  "), due " +
+                  new Date(u.deadline).toUTCString(),
+              )
+              .join("\n") +
+            "\n\nOpen " +
+            site +
+            " to extend a deadline or review progress.",
+        ).catch(() => log("System", "Overdue email failed", a.id));
+    }
+  }
   const day = 86400000;
   let running = false;
   async function reminders() {
     if (running) return;
     running = true;
     try {
+      overdueAlerts();
       for (const { id, email, deadline } of db
         .prepare(
           "SELECT learners.id,email,json_extract(data,'$.deadline') deadline FROM learners LEFT JOIN contacts USING(id) WHERE json_extract(data,'$.completed') IS NULL AND json_extract(data,'$.deadline') IS NOT NULL",
@@ -189,8 +244,38 @@ export function services({
         });
       }
     }
+    if (post && ["/invitation", "/accept-invitation"].includes(path)) {
+      if (limit("invite:" + req.ip, 40, 600000))
+        return fail("Too many requests. Try again later.", 429);
+      if (path === "/invitation") {
+        const person = invites.check(b.token);
+        return person
+          ? res.json(person)
+          : fail(
+              "This invitation has expired or was already used. Ask your administrator for a new one.",
+            );
+      }
+      try {
+        return res.json({ id: await invites.accept(b.token, b.next) });
+      } catch (e) {
+        return fail(e.message);
+      }
+    }
+    if (admin && post && path === "/invite") {
+      const u = typeof b.id === "string" && read(b.id);
+      if (!u) return fail("Choose a trainee.");
+      let invitation;
+      try {
+        invitation = invites.create(u.id, b.email);
+      } catch (e) {
+        return fail(e.message);
+      }
+      if (!(await invites.send(invitation)))
+        return fail("Email delivery failed. Check mail configuration.");
+      return res.json({ ok: true, email: invitation.email });
+    }
     if (path === "/account" && id)
-      return res.json({ email: contact(id) || "", local: !smtp });
+      return res.json({ email: contact(id) || "", local: localMail });
     const reset = path === "/forgot" || path === "/reset";
     if (
       post &&
@@ -216,10 +301,7 @@ export function services({
               .toLowerCase();
         if (reset && !email) return ok();
         if (!reset) {
-          if (
-            !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email) ||
-            email.length > 254
-          )
+          if (!validEmail(email))
             return fail("Enter a valid email address.");
           if (
             !(await manager.verifyCurrent(id, b.password)) ||
@@ -296,7 +378,7 @@ export function services({
         events: db
           .prepare("SELECT * FROM audit ORDER BY seq DESC LIMIT 1000")
           .all(),
-        local: !smtp,
+        local: localMail,
       });
     if (admin && post && path === "/extend") {
       const u = typeof b.id === "string" && read(b.id);
@@ -328,6 +410,7 @@ export function services({
       save(u);
       tools.broadcast(
         u.id + " submitted a training rating of " + b.rating + "/5.",
+        u,
       );
       return res.json({ feedback: u.feedback });
     }
@@ -344,5 +427,5 @@ export function services({
           site,
       ).catch(() => log("System", "Extension email failed", u.id));
   }
-  return { handle, log, limit, sendExtension };
+  return { handle, log, limit, sendExtension, invites, contact };
 }

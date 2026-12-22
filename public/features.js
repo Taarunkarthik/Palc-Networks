@@ -6,6 +6,96 @@ function toggleTheme() {
   root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
   localStorage.setItem(themeKey, root.dataset.theme);
 }
+// Someone who opens an emailed invitation chooses a password here.
+async function invitationPage() {
+  const token = location.hash.slice(8);
+  history.replaceState(null, "", "/");
+  let person;
+  try {
+    person = await api("invitation", { token });
+  } catch (e) {
+    login();
+    return toast(e.message);
+  }
+  welcome(`<h1>Welcome, ${esc(person.name)}</h1><p>Your employee ID is <strong>${esc(person.id)}</strong>. Choose a password to open your account.</p>
+  <form><label>New password<span><input type="password" name="next" autocomplete="new-password" minlength="8" maxlength="128" required></span></label>
+  <label>Confirm password<span><input type="password" name="confirm" autocomplete="new-password" minlength="8" maxlength="128" required></span></label>
+  <button>Save and sign in ${icon("arrow-right")}</button></form>`);
+  passwordButtons(main);
+  lucide.createIcons();
+  main.querySelector("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const { next, confirm } = Object.fromEntries(new FormData(e.target));
+    if (next !== confirm) return toast("Passwords don’t match.");
+    const { id } = await api("accept-invitation", { token, next });
+    await api("login", { id, password: next });
+    init();
+  };
+}
+function codePage(ticket) {
+  welcome(`<h1>Enter your code</h1><p>Open your authenticator app and enter the six-digit code. You can also use a recovery code.</p>
+  <form><label>Code<span>${icon("smartphone")}<input name="code" autocomplete="one-time-code" required maxlength="20"></span></label>
+  <button>Continue ${icon("arrow-right")}</button></form><button class="bare" onclick="login()">Back to sign in</button>`);
+  const form = main.querySelector("form");
+  form.elements.code.focus();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    await api("login-code", { ticket, code: form.elements.code.value });
+    init();
+  };
+}
+function ssoMessage(reason) {
+  return (
+    {
+      unknown:
+        "Your company account isn’t linked to a training account. Contact your administrator.",
+      blocked: "Account blocked. Ask an administrator to restore access.",
+      expired: "The company sign-in took too long. Please try again.",
+      busy: "Please wait a minute and try again.",
+    }[reason] || "Company sign-in isn’t available right now. Use your employee ID and password."
+  );
+}
+// Two-step sign-in for administrators.
+async function twoStepSetup(required, password) {
+  const setup = await api("two-step", { action: "begin", password });
+  const body = `<ol class="setupSteps"><li>Install an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.</li><li>Scan this code with the app.</li><li>Enter the six-digit code it shows.</li></ol>
+  <img class="setupCode" src="${setup.image}" alt="QR code for your authenticator app"><details><summary>Can’t scan it?</summary><p>Enter this key in the app: <code>${esc(setup.manual)}</code></p></details>
+  <label>Six-digit code<span><input name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required></span></label>`;
+  const confirm = async ({ code }) => {
+    const { recovery } = await api("two-step", { action: "confirm", code });
+    const codes = `<p>Two-step sign-in is on. Save these recovery codes somewhere safe. Each one works once if you lose your phone.</p><pre class="recoveryCodes">${recovery.join("\n")}</pre>`;
+    if (!required) {
+      twoStepOn = true;
+      return managementDialog(
+        "Save your recovery codes",
+        codes + btn("I saved them", "dismissManager()", "check"),
+      );
+    }
+    welcome("<h1>Save your recovery codes</h1>" + codes + btn("I saved them", "init()", "check"));
+  };
+  if (!required)
+    return featureForm("Set up two-step sign-in", body, "Turn on", confirm);
+  welcome(`<h1>Set up two-step sign-in</h1><p>Administrator accounts need a second step before they can open the dashboard.</p><form>${body}<button>Turn on ${icon("arrow-right")}</button></form>${btn("Sign out", "logout()", "log-out", "bare")}`);
+  main.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    return confirm(Object.fromEntries(new FormData(e.target)));
+  };
+}
+function twoStepForm() {
+  const remove = twoStepOn;
+  featureForm(
+    remove ? "Turn off two-step sign-in" : "Set up two-step sign-in",
+    `<p>${remove ? "Your account will only need a password." : "Confirm your password to continue."}</p><label>Current password<span><input type="password" name="password" autocomplete="current-password" required></span></label>`,
+    remove ? "Turn off" : "Continue",
+    async ({ password }, dialog) => {
+      if (!remove) return twoStepSetup(false, password);
+      await api("two-step", { action: "remove", password });
+      twoStepOn = false;
+      dialog.close();
+      toast("Two-step sign-in is off.");
+    },
+  );
+}
 async function verificationPage() {
   const v = await api(
     "verify?token=" + encodeURIComponent(location.hash.slice(8)),
@@ -203,9 +293,9 @@ function sortReport(a, b) {
     case "deadline":
       return (a.deadline || Infinity) - (b.deadline || Infinity);
     case "attempts":
-      return attempts(b).length - attempts(a).length;
+      return b.attempts - a.attempts;
     case "exits":
-      return exitTotal(attempts(b)) - exitTotal(attempts(a));
+      return b.exits - a.exits;
     case "rating":
       return (b.feedback?.rating || 0) - (a.feedback?.rating || 0);
     case "recent":
@@ -237,6 +327,7 @@ function reportOptions() {
 }
 function filterReport(key, value) {
   filters[key] = value;
+  shown = 100;
   document.getElementById("records").innerHTML = records();
   lucide.createIcons();
 }

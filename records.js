@@ -62,6 +62,8 @@ export function permitted(access, path) {
       "/verify-email",
       "/confirm-email",
       "/config",
+      "/two-step",
+      "/login-code",
     ].includes(path)
   )
     return true;
@@ -70,8 +72,11 @@ export function permitted(access, path) {
     : [
         "/performance.pdf",
         "/trainees.xlsx",
-        "/activity",
         "/certificate",
+        "/trainee",
+        "/analytics",
+        // The activity log covers every team, so managers cannot open it.
+        ...(access === "manager" ? [] : ["/activity"]),
       ].includes(path);
 }
 export function compareCourse(before, after) {
@@ -122,7 +127,10 @@ export function compareCourse(before, after) {
             (_, i) => [i, y.topics[i]],
           )) {
             const old = x.topics[i],
-              text = (v) => (v ? v.label + " · " + v.body : "—");
+              text = (v) =>
+                v
+                  ? [v.label, v.body, v.detail].filter(Boolean).join(" · ")
+                  : "—";
             if (text(old) !== text(t))
               rows.push([
                 "Changed",
@@ -130,6 +138,15 @@ export function compareCourse(before, after) {
                 p + (i + 1) + " · " + text(old) + " → " + text(t),
               ]);
           }
+          const before = x.roleNotes || {},
+            after = y.roleNotes || {};
+          for (const role of Object.keys({ ...before, ...after }))
+            if ((before[role] || "") !== (after[role] || ""))
+              rows.push([
+                "Changed",
+                "Role note",
+                p + role + " · " + (after[role] || "removed"),
+              ]);
           compare(x.files, y.files, "File", p, (f) => f.name);
           compare(
             x.bank || [],
@@ -143,7 +160,7 @@ export function compareCourse(before, after) {
               " · Answer " +
               (q.correct + 1) +
               " · " +
-              [q.role, q.min, q.max, q.difficulty].join(" "),
+              [q.role, q.min, q.max, q.difficulty, q.topic].join(" "),
           );
         },
       );

@@ -1,6 +1,9 @@
+import { summaryStore, analytics } from "./summaries.js";
+import { twoStep } from "./two-step.js";
+import { singleSignOn, ssoLabel } from "./sso.js";
 import { operations } from "./operations.js";
 import { advance, availableBank, versionOf } from "./enrollment.js";
-import { services, production } from "./services.js";
+import { services, production, site } from "./services.js";
 import { priority, scenarioBuilder, authored } from "./personalize.js";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
@@ -22,9 +25,10 @@ function localAdminPassword() {
 }
 const adminPassword = localAdminPassword();
 
+import { attemptReview, segmentResults } from "./results.js";
 import { composeRetake, assessmentLocks } from "./retakes.js";
 const app = express();
-const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite");
+const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite", { timeout: 5000 });
 const course = curriculum(db, () => registry);
 const adminRecord = (u) => ({
   ...u,
@@ -45,11 +49,17 @@ const read = (id) =>
   JSON.parse(
     db.prepare("SELECT data FROM learners WHERE id=?").get(id)?.data || "null",
   );
-const all = () =>
-  db
-    .prepare("SELECT data FROM learners")
-    .all()
-    .map((row) => adminRecord(JSON.parse(row.data)));
+const summaries = summaryStore(db, course);
+// Lists use summaries. Reports and exports load the complete records they need.
+const all = () => {
+  const pending = ops.invites.all();
+  return summaries.list().map((u) => ({ ...u, invitation: pending.get(u.id) }));
+};
+const complete = (ids) =>
+  ids
+    .map(read)
+    .filter(Boolean)
+    .map(adminRecord);
 const sessions = new Map();
 const lease = assessmentLocks(sessions);
 // One temporary practice attempt per admin session. Never write it to learners.
@@ -67,6 +77,11 @@ if (
     .get()
 )
   throw Error("Use a separate database without demo accounts.");
+const secondStep = twoStep(db);
+// Administrators must use two-step sign-in in production unless IT turns this off.
+const requireSecondStep =
+  process.env.ADMIN_TWO_STEP === "required" ||
+  (production && process.env.ADMIN_TWO_STEP !== "optional");
 const manager = traineeManager({
   adminPassword,
   db,
@@ -89,6 +104,7 @@ const tools = operations({
   course,
   certificates,
   demo,
+  secondStep,
 });
 import { initializeRecords, restoreLearner, permitted } from "./records.js";
 initializeRecords(db);
@@ -104,11 +120,50 @@ const ops = services({
 });
 app.disable("x-powered-by");
 if (production) app.set("trust proxy", "loopback");
+// Event attributes are part of the interface, so script-src-attr allows them. Injected
+// script elements and scripts from other sites stay blocked.
+const policy = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "script-src-attr 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "media-src 'self' blob:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
 app.use((req, res, next) => {
-  res.set("Referrer-Policy", "no-referrer");
+  res.set({
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": policy,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Permissions-Policy":
+      "camera=(), microphone=(), geolocation=(), payment=(), fullscreen=(self)",
+  });
+  if (production)
+    res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   if (production && !req.secure) return res.sendStatus(403);
   next();
 });
+// Send a trainee only the note for their own role.
+function personalOutline(outline, u) {
+  const profile = u.role && registry.profile(u);
+  return outline.map((m) => ({
+    ...m,
+    lessons: m.lessons.map(({ roleNotes, ...l }) => ({
+      ...l,
+      roleNote:
+        profile &&
+        Object.entries(roleNotes).find(([role]) => profile.matches(role))?.[1],
+    })),
+  }));
+}
 function shuffle(items) {
   for (let i = items.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
@@ -118,8 +173,11 @@ function shuffle(items) {
 }
 function view(u) {
   const { history, active, supplements, archived, lastRequest, ...profile } = u;
+  const structure = course.forUser(u).structure;
   return {
     ...profile,
+    results: segmentResults(history || [], structure),
+    lastAttempt: attemptReview((history || []).at(-1), structure),
     active: active && {
       attempt: active.attempt || String(active.started),
       tiles: active.tiles.map((t) =>
@@ -150,11 +208,19 @@ function newAttempt(
       question: item.question,
       options,
       correct: options.indexOf(item.options[item.correct]),
+      topics: item.topics?.length
+        ? item.topics
+        : [item.topic || segment.name],
     });
   };
   const fallback = () => {
     const candidates = availableBank(u, segment, profile, []).map((q) => {
-      if (!q.sample) return { ...q, question: authored(q, profile) };
+      if (!q.sample)
+        return {
+          ...q,
+          question: authored(q, profile),
+          topics: q.topic ? [q.topic] : [],
+        };
       const [i, j] = q.id.split("-").map(Number);
       return { id: q.id, ...build(i, j) };
     });
@@ -253,19 +319,70 @@ function finish(u, result) {
   const { modules } = course.forUser(u);
   u.history.push({ ...u.active, result, ended: Date.now() });
   u.active = null;
-  if (result === "retry") {
-    u.segment = 0;
-    u.round++;
-    u.credits = u.credits?.filter(
-      (id) => !modules[u.module].lessons.some((l) => l.id === id),
-    );
-  }
+  // A failed test repeats the same segment. Earlier passes always stand.
+  if (result === "retry") u.round = (u.round || 1) + 1;
+  if (result === "passed") u.round = 1;
   if (result === "passed" && ++u.segment === modules[u.module].lessons.length) {
     u.module++;
     u.segment = 0;
     u.round = 1;
   }
   if (result === "passed") advance(u, modules);
+}
+const tickets = new Map();
+function openSession(id, req, res) {
+  const old = req.headers.cookie?.match(/(?:^|; *)session=([a-f0-9-]+)/)?.[1];
+  practice.delete(old);
+  sessions.delete(old);
+  const token = randomUUID();
+  sessions.set(token, id);
+  tools.touch(token);
+  if (tools.isAdmin(id)) ops.log(id, "Sign in");
+  res.cookie("session", token, {
+    secure: production,
+    httpOnly: true,
+    sameSite: "strict",
+  });
+}
+// Password and single sign-on both end here, so neither can skip the second step.
+function signIn(id, req, res) {
+  if (tools.account(id)?.disabled) return { error: "unknown" };
+  if (read(id)?.blockedAt) return { error: "blocked" };
+  if (tools.isAdmin(id) && secondStep.enabled(id)) {
+    for (const [key, entry] of tickets)
+      if (entry.until < Date.now()) tickets.delete(key);
+    const ticket = randomUUID();
+    tickets.set(ticket, { id, until: Date.now() + 300000, tries: 5 });
+    return { ticket };
+  }
+  openSession(id, req, res);
+  return {};
+}
+const sso = singleSignOn({
+  site,
+  production,
+  signIn,
+  resolve({ id, email }) {
+    if (id) return tools.isAdmin(id) || read(id) ? id : null;
+    if (!email) return null;
+    const matches = new Set([
+      ...db
+        .prepare("SELECT id FROM contacts WHERE lower(email)=?")
+        .all(email)
+        .map((r) => r.id),
+      ...ops.invites.byEmail(email),
+    ]);
+    const known = [...matches].filter((m) => tools.isAdmin(m) || read(m));
+    return known.length === 1 ? known[0] : null;
+  },
+});
+if (ssoLabel) {
+  app.get("/api/sso/start", (req, res) =>
+    ops.limit("sso:" + req.ip, 30, 60000)
+      ? res.redirect("/#sso/busy")
+      : sso.start(req, res),
+  );
+  app.get("/api/sso/callback", (req, res) => sso.callback(req, res));
 }
 app.use("/api/course", express.json({ limit: "36mb" }));
 app.use("/api/replenish", express.json({ limit: "8mb" }));
@@ -281,7 +398,11 @@ app.use("/api", async (req, res, next) => {
   const { path, body: b } = req;
   const fail = (error, status = 400) => res.status(status).json({ error });
   if (path === "/config")
-    return res.json({ demo: !production, localMail: !process.env.SMTP_URL });
+    return res.json({
+      demo: !production,
+      localMail: !process.env.SMTP_URL,
+      sso: ssoLabel,
+    });
   if (path === "/verify" && req.method === "GET")
     return res.json(certificates.verify(String(req.query.token || "")));
   if (
@@ -296,6 +417,22 @@ app.use("/api", async (req, res, next) => {
   const access = id && tools.account(id)?.access;
   if (!permitted(access, path))
     return fail("Your administrator role does not allow this action.", 403);
+  const mustSetUp =
+    requireSecondStep && tools.isAdmin(id) && !secondStep.enabled(id);
+  if (
+    mustSetUp &&
+    ![
+      "/state",
+      "/two-step",
+      "/account",
+      "/password",
+      "/pulse",
+      "/notifications",
+      "/login",
+      "/logout",
+    ].includes(path)
+  )
+    return fail("Set up two-step sign-in to continue.", 403);
   if (id && path !== "/pulse") tools.touch(key);
   if (
     id &&
@@ -314,22 +451,26 @@ app.use("/api", async (req, res, next) => {
     const allowed = await manager.verify(name, b.password, adminPassword);
     if (!allowed || tools.account(name)?.disabled)
       return fail("Check your employee ID and password.");
-    if (read(name)?.blockedAt)
+    const result = signIn(name, req, res);
+    if (result.error === "blocked")
       return fail(
         "Account blocked. Ask an administrator to restore access.",
         403,
       );
-    const token = randomUUID();
-    practice.delete(key);
-    sessions.delete(key);
-    sessions.set(token, name);
-    tools.touch(token);
-    if (tools.isAdmin(name)) ops.log(name, "Sign in");
-    res.cookie("session", token, {
-      secure: production,
-      httpOnly: true,
-      sameSite: "strict",
-    });
+    return res.json(result.ticket ? { ticket: result.ticket } : { ok: true });
+  }
+  if (path === "/login-code" && req.method === "POST") {
+    const entry = tickets.get(b.ticket);
+    if (!entry || entry.until < Date.now() || entry.tries-- <= 0) {
+      tickets.delete(b.ticket);
+      return fail("This sign-in has expired. Start again.", 401);
+    }
+    if (ops.limit("code:" + entry.id, 15, 600000))
+      return fail("Too many codes. Wait ten minutes and try again.", 429);
+    if (!tools.isAdmin(entry.id) || !secondStep.verify(entry.id, b.code))
+      return fail("That code is not correct or was already used.");
+    tickets.delete(b.ticket);
+    openSession(entry.id, req, res);
     return res.json({ ok: true });
   }
   if (!id) return fail("Please sign in.", 401);
@@ -363,6 +504,34 @@ app.use("/api", async (req, res, next) => {
       ? manager.handle(req, res)
       : fail("Administrator access required.", 403);
   if (tools.isAdmin(id)) {
+    // A manager sees the trainees assigned to them and nobody else.
+    const mayView = (u) => access !== "manager" || u?.manager === id;
+    const visible = () => all().filter(mayView);
+    const record = () => {
+      const u = typeof req.query.id === "string" && read(req.query.id);
+      return u && mayView(u) ? u : null;
+    };
+    if (path === "/two-step" && req.method === "POST") {
+      try {
+        if (b.action === "confirm") {
+          const recovery = secondStep.confirm(id, key, b.code);
+          ops.log(id, "Set up two-step sign-in");
+          return res.json({ recovery });
+        }
+        if (!mustSetUp && !(await manager.verifyCurrent(id, b.password)))
+          return fail("Check your current password.");
+        if (b.action === "begin")
+          return res.json(await secondStep.begin(id, key));
+        if (b.action === "remove" && !requireSecondStep) {
+          secondStep.remove(id);
+          ops.log(id, "Removed two-step sign-in");
+          return res.json({ ok: true });
+        }
+        return fail("Two-step sign-in is required for administrators.");
+      } catch (e) {
+        return fail(e.message);
+      }
+    }
     if (path === "/trash" && req.method === "GET")
       return res.json({
         items: db
@@ -425,7 +594,7 @@ app.use("/api", async (req, res, next) => {
       });
     }
     if (path === "/certificate" && req.method === "GET") {
-      const trainee = typeof req.query.id === "string" && read(req.query.id);
+      const trainee = record();
       if (!trainee?.cert) return fail("No certificate issued.", 404);
       if (req.query.preview !== undefined)
         return certificates.preview(trainee, res);
@@ -465,24 +634,65 @@ app.use("/api", async (req, res, next) => {
         return res.json({ token, active: view({ active }).active });
       });
     if (req.method === "GET" && path === "/performance.pdf") {
-      const trainee = typeof req.query.id === "string" && read(req.query.id);
+      const trainee = record();
       if (!trainee) return fail("Unknown trainee.", 404);
       return performancePDF(adminRecord(trainee), res);
     }
     if (req.method === "GET" && path === "/trainees.xlsx") {
-      return workbook(all()).then((data) =>
+      return workbook(complete(visible().map((u) => u.id))).then((data) =>
         res.attachment("PalC-trainees.xlsx").send(data),
+      );
+    }
+    if (path === "/trainee" && req.method === "GET") {
+      const trainee = record();
+      if (!trainee) return fail("Unknown trainee.", 404);
+      return res.json({
+        trainee: {
+          ...adminRecord(trainee),
+          email: ops.contact(trainee.id) || "",
+          invitation: ops.invites.all().get(trainee.id),
+        },
+      });
+    }
+    if (path === "/analytics" && req.method === "GET") {
+      const since = Number(req.query.since) || 0,
+        until = Number(req.query.until) || Infinity;
+      return res.json(
+        await analytics({
+          ids: visible().map((u) => u.id),
+          read,
+          course,
+          since,
+          until,
+        }),
       );
     }
     if (path === "/state")
       return res.json({
         admin: true,
+        setUpTwoStep: mustSetUp,
+        twoStep: secondStep.enabled(id),
+        twoStepRequired: requireSecondStep,
+        managers:
+          access === "full"
+            ? tools
+                .admins()
+                .filter((a) => !a.disabled && a.access !== "editor")
+                .map((a) => ({ id: a.id, name: a.name }))
+            : [],
         identity: tools.account(id),
         unread: tools.unread(id),
         idleMs: tools.idleMs,
         directory: !!process.env.EMPLOYEE_DB,
-        learners: access === "editor" ? [] : all(),
-        outline: course.get(course.latest()).outline,
+        learners: access === "editor" || mustSetUp ? [] : visible(),
+        outline: course
+          .get(course.latest())
+          .outline.map(({ id, title, icon, lessons }) => ({
+            id,
+            title,
+            icon,
+            lessons: lessons.map(({ id, name }) => ({ id, name })),
+          })),
         roles: registry.names(),
         settings: registry.list(),
       });
@@ -512,7 +722,7 @@ app.use("/api", async (req, res, next) => {
   const state = () =>
     res.json({
       user: view(u),
-      outline,
+      outline: personalOutline(outline, u),
       roles: registry.names(),
       unread: tools.unread(id),
       idleMs: tools.idleMs,
@@ -577,7 +787,11 @@ app.use("/api", async (req, res, next) => {
     return state();
   }
   if (path === "/answer" && b.request && u.lastRequest?.id === b.request)
-    return res.json({ user: view(u), result: u.lastRequest.result });
+    return res.json({
+      user: view(u),
+      result: u.lastRequest.result,
+      review: u.lastRequest.result ? view(u).lastAttempt : undefined,
+    });
   if (u.deadline && Date.now() >= u.deadline && !u.completed)
     return res.status(409).json({
       expired: true,
@@ -589,7 +803,7 @@ app.use("/api", async (req, res, next) => {
   if (path === "/submit" && u.module === modules.length) {
     u.completed = Date.now();
     u.cert = certificates.issue(u.completed);
-    tools.broadcast(u.name + " completed training.");
+    tools.broadcast(u.name + " completed training.", u);
     tools.notify(
       id,
       "Training submitted. Rate your training to unlock your certificate download.",
@@ -606,7 +820,8 @@ app.use("/api", async (req, res, next) => {
       "This puzzle is open in another tab or device. Close it and wait 25 seconds before resuming here.",
       409,
     );
-  const learningKey = [versionOf(u), u.module, u.segment, u.round || 1].join(":");
+  // One confirmation covers every retake of the segment.
+  const learningKey = [versionOf(u), u.module, u.segment].join(":");
   if (path === "/learning-complete") {
     if (b.confirm !== true) return fail("Confirm that you completed the lesson.");
     u.learningComplete = learningKey;
@@ -623,6 +838,7 @@ app.use("/api", async (req, res, next) => {
           " needs more eligible questions in " +
           modules[u.module].lessons[u.segment].name +
           ".",
+        u,
       );
     u.shortage = !u.active;
     if (!u.active) lease(id, key, tabId, "release");
@@ -646,6 +862,7 @@ app.use("/api", async (req, res, next) => {
             " has " +
             left +
             " unused standalone questions. Add more before the next retake or the portal will combine existing questions.",
+          u,
         );
         u.bankWarning = warning;
       }
@@ -667,7 +884,7 @@ app.use("/api", async (req, res, next) => {
     a.exits.push(Date.now());
     if (u.warningAt) {
       u.blockedAt = Date.now();
-      tools.broadcast(u.id + " was blocked after a second full-screen exit.");
+      tools.broadcast(u.id + " was blocked after a second full-screen exit.", u);
       finish(u, "interrupted");
       save(u);
       for (const [k, v] of sessions) if (v === id) sessions.delete(k);
@@ -692,7 +909,11 @@ app.use("/api", async (req, res, next) => {
       lease(id, key, tabId, "release");
     }
     save(u);
-    return res.json({ user: view(u), result });
+    return res.json({
+      user: view(u),
+      result,
+      review: result ? view(u).lastAttempt : undefined,
+    });
   }
   return fail("Unknown action.");
 });
@@ -728,8 +949,22 @@ app.use(
   express.static("node_modules/@fontsource-variable/manrope/files"),
 );
 app.use(express.static("public"));
+// Report malformed requests without exposing file paths or stack traces.
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  const status = error.status >= 400 && error.status < 500 ? error.status : 500;
+  if (status === 500) console.error(error);
+  res.status(status).json({
+    error:
+      status === 413
+        ? "File is too large."
+        : status === 500
+          ? "Something went wrong. Please try again."
+          : "Invalid request.",
+  });
+});
 import { scheduleBackups } from "./snapshots.js";
 scheduleBackups(db);
 const listener = app.listen(Number(process.env.PORT || 3180), "127.0.0.1", () =>
-  console.log("Training portal ready", listener.address().port),
+  console.log("Training portal ready " + listener.address().port),
 );

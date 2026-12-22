@@ -17,9 +17,26 @@
 
 ## Company directory
 
-The default login uses portal credentials. Excel import remains available. For the optional read-only directory, set `EMPLOYEE_DB` to an accessible SQLite snapshot prepared by IT. Provide a table or view named `portal_employees` with fields `id` (text), `name` (text), `role` (text) and `years` (number). Keep employee IDs as text to preserve leading zeros.
+The default login uses portal credentials. Excel import remains available. For the optional read-only directory, set `EMPLOYEE_DB` to an accessible SQLite snapshot prepared by IT. Provide a table or view named `portal_employees` with fields `id` (text), `name` (text), `role` (text) and `years` (number). It can also include `email` (text) and `manager` (an administrator ID). Keep employee IDs as text to preserve leading zeros.
 
-Open **Employee directory** in the dashboard. Review and confirm up to 1,000 new people at a time. Existing IDs are skipped. The portal issues its own temporary sign-in details. IT still needs to supply the actual directory mapping and identity provider requirements. This import does not synchronize password changes, disable departures or implement company SSO.
+Open **Employee directory** in the dashboard. Review and confirm up to 1,000 new people at a time. Existing IDs are skipped. The portal issues its own temporary sign-in details. IT still needs to supply the actual directory mapping and identity provider requirements. This import does not synchronize password changes or disable departures.
+
+## Sign-in options
+
+**Two-step sign-in for administrators.** In production every administrator must set it up at the first sign-in. Set `ADMIN_TWO_STEP=optional` to let them choose, or `ADMIN_TWO_STEP=required` to enforce it elsewhere. The server clock must be accurate, because the codes depend on the time.
+
+**Company sign-in.** The portal supports OpenID Connect, which Microsoft Entra ID, Google Workspace and Okta provide. Register the portal as a web application with the redirect URI `PUBLIC_URL/api/sso/callback`, then set these variables.
+
+| Variable | Value |
+| --- | --- |
+| `OIDC_ISSUER` | The provider's issuer address. |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | The values from the registration. |
+| `OIDC_ID_CLAIM` | The claim that holds the employee ID. Leave it blank to match a verified email address instead. |
+| `OIDC_LABEL` | The name on the sign-in button. |
+| `OIDC_SCOPE` | Optional. The default is `openid email profile`. |
+| `OIDC_TRUST_EMAIL` | Set to `true` only if the provider controls every address and does not send `email_verified`. |
+
+Company sign-in does not create accounts. Add or import the person first. Administrators with two-step sign-in still enter their code. Password sign-in stays available. The automated tests use a stand-in provider, so test with the real one in staging.
 
 ## Deployment checklist for IT
 
@@ -27,7 +44,7 @@ Open **Employee directory** in the dashboard. Review and confirm up to 1,000 new
 2. Install Node.js 24 and the project under `/opt/palc` on a Linux host. Run `npm ci --omit=dev` and `npm test`. Use a dedicated `palc` service user. Verify the Node executable path in the supplied unit files.
 3. Store a private copy of [.env.example](../.env.example) at `/etc/palc/portal.env`. Set a fresh administrator password, a new persistent database path, the real HTTPS origin, the sender address and the authenticated SMTP URL. Use an SMTP service that supports TLS. Keep demo databases separate. Production startup rejects sample cohorts and disables the two demo logins. Use one process because sessions, practice and one-time codes live in memory.
 4. The files under [deploy](../deploy) are configuration examples. Install the service and backup timer with systemd. Set `PORTAL_DOMAIN` for Caddy to the public DNS hostname. Configure DNS and HTTPS on that host. Keep the Node listener on loopback behind the local proxy. Use the same port for both services. Enable the portal and backup timer after confirming the environment and file permissions.
-5. Verify sign-in, mail delivery, a complete training attempt, certificate lookup from a second device and a backup restore in staging. Arrange an independent security review before using real employee data.
+5. Verify sign-in, two-step setup, invitations, mail delivery, a complete training attempt, certificate lookup from a second device and a backup restore in staging. Arrange an independent security review before using real employee data.
 
 ## Backups and recovery
 

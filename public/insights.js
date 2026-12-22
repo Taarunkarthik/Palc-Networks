@@ -1,11 +1,13 @@
+const accessNames = {
+  full: "Full administrator",
+  editor: "Course editor only",
+  viewer: "Report viewer only",
+  manager: "Team manager (own trainees only)",
+};
 function accessOptions(selected) {
   return (
     '<label>Access level<select name="access">' +
-    Object.entries({
-      full: "Full administrator",
-      editor: "Course editor only",
-      viewer: "Report viewer only",
-    })
+    Object.entries(accessNames)
       .map(
         ([v, label]) =>
           '<option value="' +
@@ -218,7 +220,9 @@ function analytics() {
     range.value = "custom";
     draw();
   };
-  function draw() {
+  let drawing = 0;
+  async function draw() {
+    const ticket = ++drawing;
     const box = document.querySelector("#insights");
     if (start.value && end.value && start.value > end.value) {
       box.textContent = "Choose an end date on or after the start date.";
@@ -230,33 +234,22 @@ function analytics() {
       (!end.value || iso(new Date(t)) <= end.value);
     const cohort = learners.filter((u) => within(u.completed)),
       rated = cohort.filter((u) => u.feedback);
-    const modules = new Map(),
-      questions = new Map(),
-      days = new Map();
+    const startOf = (value, days = 0) => {
+      const [y, m, d] = value.split("-").map(Number);
+      return new Date(y, m - 1, d + days).getTime();
+    };
+    const { modules, questions } = await api(
+      "analytics?since=" +
+        (start.value ? startOf(start.value) : "") +
+        "&until=" +
+        (end.value ? startOf(end.value, 1) : ""),
+    );
+    if (ticket !== drawing || !box.isConnected) return;
+    const days = new Map();
     for (const u of cohort) {
       const day = iso(new Date(u.completed));
       days.set(day, (days.get(day) || 0) + 1);
     }
-    for (const u of learners)
-      for (const a of u.history) {
-        if (!within(a.ended) || a.result === "interrupted") continue;
-        const m = u.structure[a.module],
-          name = m.title;
-        if (!modules.has(name))
-          modules.set(name, { runs: 0, failed: 0, pairs: new Set() });
-        const r = modules.get(name);
-        r.runs++;
-        r.failed += Number(a.result === "retry");
-        r.pairs.add(JSON.stringify([u.id, m.id, a.segment]));
-        for (const t of a.tiles || [])
-          if (t.answer != null) {
-            const key = t.question;
-            const q = questions.get(key) || { n: 0, wrong: 0 };
-            q.n++;
-            q.wrong += Number(t.answer !== t.correct);
-            questions.set(key, q);
-          }
-      }
     const rate = (n, d) => Math.round((100 * n) / Math.max(1, d));
     const bars = (rows, max) =>
       rows
@@ -311,14 +304,14 @@ function analytics() {
       ) +
       card(
         "Module failure rates",
-        "<p>Share of graded assignments that triggered a restart. Average attempts per attempted segment and trainee.</p>" +
+        "<p>Share of graded assignments that were not passed. Average attempts per attempted segment and trainee.</p>" +
           bars(
-            [...modules].map(([name, r]) => [
-              name,
+            modules.map((r) => [
+              r.title,
               rate(r.failed, r.runs),
               rate(r.failed, r.runs) +
                 "% · " +
-                (r.runs / r.pairs.size).toFixed(1) +
+                (r.runs / r.attempted).toFixed(1) +
                 " attempts",
             ]),
             100,
@@ -327,12 +320,8 @@ function analytics() {
       card(
         "Most missed questions",
         bars(
-          [...questions]
-            .filter(([, q]) => q.wrong)
-            .sort((a, b) => b[1].wrong - a[1].wrong)
-            .slice(0, 10)
-            .map(([label, q]) => [
-              label,
+          questions.map((q) => [
+              q.question,
               rate(q.wrong, q.n),
               q.wrong + " of " + q.n + " missed",
             ]),

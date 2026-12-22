@@ -9,7 +9,9 @@ let user,
   quiz = false,
   opened = null,
   busy = false,
-  exitPending = false;
+  exitPending = false,
+  twoStepOn = false,
+  twoStepRequired = false;
 const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -70,7 +72,12 @@ function paint(html) {
 async function api(path, data) {
   const body = await request(path, data);
 
-  if (body.admin) hasDirectory = !!body.directory;
+  if (body.admin) {
+    hasDirectory = !!body.directory;
+    twoStepOn = body.twoStep;
+    twoStepRequired = body.twoStepRequired;
+  }
+  if (body.managers) managers = body.managers;
   if (body.user) {
     user = body.user;
     armDeadline();
@@ -92,7 +99,8 @@ async function init() {
       user?.deadline > Date.now()
     )
       return restorePending();
-    if (data.admin) admin(data.learners);
+    if (data.setUpTwoStep) await twoStepSetup(true);
+    else if (data.admin) admin(data.learners);
     else if (user.name && !user.deadline)
       welcome(
         `<h1>Welcome, ${esc(user.name)}</h1><p>${esc(user.role)} · ${user.years} years of experience</p><p>Your seven days start when you begin training.</p>${btn("Begin training", "beginEnrolled()")}${btn("Sign out", "logout()", "log-out", "bare")}`,
@@ -128,11 +136,17 @@ function login() {
   <form onsubmit="signIn(event)"><label>Employee ID<span>${icon("badge")}<input name="id" placeholder="Enter your employee ID" autocomplete="username" required></span></label>
   <label>Password<span>${icon("lock-keyhole")}<input name="password" placeholder="Enter your password" type="password" autocomplete="current-password" required><button type="button" aria-label="Show or hide password" class="bare" onclick="const p=this.previousElementSibling;p.type=p.type==='text'?'password':'text'">${icon("eye")}</button></span></label>
   <button>Sign in ${icon("arrow-right")}</button></form>
+  <a class="button light ssoButton" href="/api/sso/start" hidden></a>
   <button class="bare" onclick="recoverAccount()">Forgot password?</button><div class="demo" hidden><b>Trainee demo</b><small>Default password is <strong>demo</strong> unless changed.</small>
   <div class="row">${["DEMO01", "DEMO02"].map((id) => '<button class="light" onclick="fill(this)">' + id + "</button>").join("")}</div><small>Admins sign in with their own ID and password.</small></div>`);
   const demoBox = document.querySelector(".demo");
   api("config").then((cfg) => {
     demoBox.hidden = !cfg.demo;
+    const link = document.querySelector(".ssoButton");
+    if (link && cfg.sso) {
+      link.textContent = "Sign in with " + cfg.sso;
+      link.hidden = false;
+    }
   });
 }
 function fill(el) {
@@ -142,7 +156,11 @@ function fill(el) {
 }
 async function signIn(e) {
   e.preventDefault();
-  await api("login", Object.fromEntries(new FormData(e.target)));
+  const { ticket } = await api(
+    "login",
+    Object.fromEntries(new FormData(e.target)),
+  );
+  if (ticket) return codePage(ticket);
   init();
 }
 async function logout() {
@@ -163,9 +181,12 @@ async function startCourse(e) {
   await api("enroll", b);
   home();
 }
+// Administrator lists carry totals. A trainee's own page works from the outline.
 const total = (u) =>
+  u?.total ??
   (u?.structure || outline).reduce((n, m) => n + m.lessons.length, 0);
 const doneCount = (u) =>
+  u.done ??
   (u.structure || outline)
     .slice(0, u.module)
     .reduce((n, m) => n + m.lessons.length, 0) +
@@ -221,13 +242,38 @@ function action() {
   return btn(
     user.active
       ? "Resume assignment"
-      : user.round > 1 && !user.segment
-        ? "Restart module"
+      : user.round > 1
+        ? "Retake test"
         : doneCount(user)
           ? "Continue learning"
           : "Start learning",
-    user.active ? "rules()" : "lesson()",
+    user.active || user.round > 1 ? "rules()" : "lesson()",
   );
+}
+const scoreLine = (r) =>
+  r.correct + " of " + r.count + " correct · " +
+  Math.round((100 * r.correct) / r.count) + "%";
+const weakTopics = (r) => r.topics.filter((t) => t.missed);
+// The score, the topics to revise and each missed question, shown after every test.
+function resultDetails(r) {
+  const weak = weakTopics(r);
+  return `<div class="scoreCard"><strong>${scoreLine(r)}</strong><small>${r.result === "passed" ? (r.best >= 8 && r.count < 16 ? "Passed with 8 correct answers in a row" : "Pass mark: 12 of 16 (75%)") : "Pass mark: 12 of 16 (75%) or 8 correct answers in a row"}</small></div>
+  ${weak.length ? `<section class="weakTopics"><h3>Topics to revise</h3>${weak.map((t) => `<div class="statLine"><div><span>${esc(t.topic)}</span><strong>${t.missed} of ${t.asked} missed</strong></div><progress max="${t.asked}" value="${t.missed}"></progress></div>`).join("")}</section>` : "<p>No missed topics. Well done.</p>"}
+  ${r.wrong.length ? `<details class="missedList"><summary>Review ${r.wrong.length} missed ${r.wrong.length === 1 ? "question" : "questions"}</summary>${r.wrong.map((w) => `<div><p>${esc(w.question)}</p><p class="red">Your answer: ${esc(w.selected)}</p><p class="right">Correct answer: ${esc(w.correct)}</p></div>`).join("")}</details>` : ""}`;
+}
+function resultPage(r) {
+  const passed = r.result === "passed";
+  shell(
+    `<article class="card result testResult">${icon(passed ? "circle-check" : "rotate-ccw")}<h2>${passed ? "You passed this assignment!" : "Not passed yet"}</h2><p>${esc(r.name)}</p>${resultDetails(r)}
+    <p>${passed ? (current() ? "Up next: " + esc(current().name) : "All modules passed. Submit your training to finish.") : "You’ll repeat this segment only. The next test uses different questions while they last."}</p>
+    <div class="row rosterTools">${action()}${passed ? "" : btn("Review lesson", "lesson()", "book-open", "light")}${btn("My training", "home()", "house", "bare")}</div></article>`,
+  );
+}
+function lastResult() {
+  const r = user.lastAttempt;
+  if (!r || user.completed || user.active || r.result !== "retry") return "";
+  if (r.module !== user.module || r.segment !== user.segment) return "";
+  return `<section class="card lastResult"><div class="title"><div><small class="tag">Last test · ${esc(r.name)}</small><h3>${scoreLine(r)}</h3></div>${btn("See results", "resultPage(user.lastAttempt)", "list-checks", "light")}</div><p>${weakTopics(r).length ? "Revise " + weakTopics(r).slice(0, 3).map((t) => esc(t.topic)).join(", ") + " before you retake it." : ""}</p></section>`;
 }
 function certificate() {
   shell(
@@ -260,7 +306,7 @@ function home(section = "Training") {
  <section class="card progress"><h3>Learning progress</h3>${ring(progress(u), "Completed")}<small>${doneCount(u)} of ${total()} assignments passed</small></section></div>`
      : ""
  }
- ${bookmarks()}<div class="title"><h3>Your learning path</h3><small>${outline.length} modules · ${total()} assignments</small></div>
+ ${lastResult()}${bookmarks()}<div class="title"><h3>Your learning path</h3><small>${outline.length} modules · ${total()} assignments</small></div>
  <div class="moduleList">${outline
    .map(
      (
@@ -274,12 +320,12 @@ function home(section = "Training") {
          i < u.module ||
          (i === u.module && j < u.segment) ||
          u.credits?.includes(s.id);
-     return `<button class="segment ${live ? "live" : ""}" ${passed ? 'onclick="lesson(' + i + "," + j + ')"' : live && u.deadline > Date.now() ? 'onclick="' + (u.active ? "rules()" : "lesson()") + '"' : "disabled"}>${icon(passed ? "circle-check" : live ? "circle-play" : "lock-keyhole")} ${j + 1}. ${esc(s.name)}<span class="spacer"></span><small>${passed ? "Review" : live ? "Open lesson" : "Assignment " + (j + 1)}</small></button>`;
+     return `<button class="segment ${live ? "live" : ""}" ${passed ? 'onclick="lesson(' + i + "," + j + ')"' : live && u.deadline > Date.now() ? 'onclick="' + (u.active ? "rules()" : "lesson()") + '"' : "disabled"}>${icon(passed ? "circle-check" : live ? "circle-play" : "lock-keyhole")} ${j + 1}. ${esc(s.name)}<span class="spacer"></span><small>${passed ? (u.results?.[s.id]?.count ? scoreLine(u.results[s.id]) + " · " : "") + "Review" : live ? "Open lesson" : "Assignment " + (j + 1)}</small></button>`;
    })
    .join("")}</details>`,
    )
    .join("")}</div>
- <p class="foot">Each segment ends with a puzzle. Pass every segment to unlock the next module. A failed assignment restarts the module.</p>`,
+ <p class="foot">Each segment ends with a puzzle. Pass every segment to unlock the next module. If you fail a test, you repeat that segment only.</p>`,
     section,
   );
 }
@@ -293,7 +339,9 @@ function lesson(mi = user.module, si = user.segment) {
  <div class="lessonLayout"><section><small class="tag">${reviewing ? "Revision · " : ""}Segment ${si + 1} of ${m.lessons.length}</small><h1>${esc(l.name)}</h1>
  ${(l.files || []).map(resource).join("")}<div ${l.topics.length ? "" : "hidden"} class="card player" ${art(mi)}><div id="slide"></div><div id="controls"></div></div>
  <div class="card notes"><div class="title" ${l.topics.length ? "" : "hidden"}><h3>Lesson notes</h3>${btn("Listen", "listen()", "headphones", "light")}</div>
- ${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>").join("")}
+ ${l.topics.length ? `<small>About ${readingMinutes(l)} min read</small>` : ""}
+ ${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>" + richText(t.detail)).join("")}
+ ${roleNote(l)}
  ${mi === 0 ? '<a href="https://palcnetworks.com/" target="_blank" rel="noopener">Explore PalC Networks ↗</a>' : ""}
  ${reviewing ? btn("Back to training", "home()") : btn("I have completed this lesson", "completeLearning()")}</div>${preview ? "" : studyControls(l)}</section>
  <aside class="card steps"><small class="tag">Module 0${mi + 1}</small><h3>${esc(m.title)}</h3>${reviewing ? "<p>Revision only. Your progress and assessment results stay unchanged.</p>" : preview ? previewSteps(m) : m.lessons.map((s, i) => `<div class="step ${i === user.segment ? "live" : ""}">${icon(i < user.segment ? "circle-check" : i === user.segment ? "circle-play" : "lock-keyhole")}<div>${esc(s.name)}<small>Assignment ${i + 1} · ${i < user.segment ? "Passed" : i === user.segment ? "Current" : "Locked"}</small></div></div>`).join("")}</aside></div>`);
@@ -358,7 +406,10 @@ function listen() {
     return;
   }
   const l = reading;
-  const text = l.topics.map((t) => t.label + ". " + t.body).join(" ");
+  const text = l.topics
+    .map((t) => t.label + ". " + t.body + " " + spokenText(t.detail))
+    .concat(l.roleNote ? "In your role. " + l.roleNote : [])
+    .join(" ");
   const start = Math.min(position(l, "speech"), text.length - 1);
   const utterance = (speech = new SpeechSynthesisUtterance(text.slice(start)));
   utterance.onboundary = (e) => {
@@ -376,7 +427,7 @@ function listen() {
 function rules() {
   if (preview) return previewRules();
   shell(`<article class="card result">${icon("grid-2x2")}<small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h2>${esc(current().name)}</h2>
- <p>Pick any of the 16 tiles. Each answer is final. Pass early with 8 correct answers in a row. If your streak breaks, keep going. You can still pass with 12 correct answers out of 16 (70% minimum). If you fail, you’ll repeat the module.</p>
+ <p>Pick any of the 16 tiles. Each answer is final. Pass early with 8 correct answers in a row. If your streak breaks, keep going. You can still pass with 12 correct answers out of 16 (75%). You’ll see your score and the topics to revise afterwards. If you fail, you’ll repeat this segment only.</p>
  <div class="warning">${icon("shield-alert")}${user.warningAt ? "You’ve used your warning. Leaving full screen again will block your account." : "Your first full-screen exit gives you one warning for the entire course. A second exit blocks your account."} Only an administrator can restore access.</div>
  ${btn(user.active ? "Resume assignment" : "Start assignment", "begin()", "maximize")}${btn("Back to lesson", "lesson()", "arrow-left", "bare")}</article>`);
 }
@@ -443,22 +494,7 @@ async function answer(k) {
       quiz = false;
       if (document.fullscreenElement) await document.exitFullscreen();
       if (preview) return previewResult(response.review, result);
-      shell(
-        '<article class="card result">' +
-          icon(result === "passed" ? "circle-check" : "rotate-ccw") +
-          "<h2>" +
-          (result === "passed"
-            ? "You passed this assignment!"
-            : "Please retry this module.") +
-          "</h2><p>" +
-          (current()
-            ? "Up next — " + esc(current().name)
-            : "All modules passed. Submit your training to finish.") +
-          "</p>" +
-          action() +
-          btn("My training", "home()", "house", "bare") +
-          "</article>",
-      );
+      resultPage(response.review);
     } else grid();
   } catch (e) {
     if (!e.network && !expiredScreen && currentAccount && !preview) {
@@ -504,8 +540,17 @@ async function onExit() {
   warningPopup.classList.add("illuminatedNotice", "exitWarning");
 }
 document.addEventListener("fullscreenchange", onExit);
-if (location.hash.startsWith("#verify/")) verificationPage();
-else init();
+const [, page, value] = location.hash.match(/^#(\w+)\/(.+)$/) || [];
+if (page === "verify") verificationPage();
+else if (page === "invite") invitationPage();
+else {
+  if (page) history.replaceState(null, "", "/");
+  if (page === "code") codePage(value);
+  else
+    init().then(() => {
+      if (page === "sso") toast(ssoMessage(value));
+    });
+}
 function accountMenu(name, isAdmin) {
   const id = isAdmin ? identity.id : user.id;
   return `<div class="account">
@@ -550,6 +595,7 @@ async function showProfile(isAdmin) {
             : {
                 editor: "Course editor",
                 viewer: "Report viewer",
+                manager: "Team manager",
                 full: "Full administrator",
               }[identity.access],
         ],
@@ -577,7 +623,7 @@ async function showProfile(isAdmin) {
   managementDialog(
     "My profile",
     `<div class="accountName row">${avatar(name)}<strong>${esc(name)}</strong></div>
- ${readingPrefs()}<dl class="accountFields">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}<div><dt>Verified email</dt><dd>${esc(account.email || "None yet")}</dd></div></dl>${btn(account.email ? "Change email" : "Verify email", "verifyEmail()", "mail", "light")}${account.local ? "<p>Local demo • Messages appear in the project’s local-mail folder.</p>" : ""}`,
+ ${readingPrefs()}<dl class="accountFields">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}<div><dt>Verified email</dt><dd>${esc(account.email || "None yet")}</dd></div></dl>${btn(account.email ? "Change email" : "Verify email", "verifyEmail()", "mail", "light")}${isAdmin ? (twoStepOn && twoStepRequired ? "<p>Two-step sign-in is on.</p>" : btn(twoStepOn ? "Turn off two-step sign-in" : "Set up two-step sign-in", "twoStepForm()", "smartphone", "light")) : ""}${account.local ? "<p>Local demo • Messages appear in the project’s local-mail folder.</p>" : ""}`,
   );
 }
 function changePassword() {

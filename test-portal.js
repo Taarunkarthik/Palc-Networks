@@ -2,11 +2,17 @@ import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { mkdtempSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import assert from "node:assert/strict";
-export async function testPortal(t) {
+export async function testPortal(t, extra = {}) {
   const cwd = mkdtempSync(join(tmpdir(), "palc-run-")),
     file = join(cwd, "local.sqlite"),
     password = randomUUID();
@@ -19,9 +25,10 @@ export async function testPortal(t) {
     NODE_ENV: "test",
     PORT: "0",
     LOCAL_MAIL_DIR: join(cwd, "mail"),
+    ...extra,
   };
   execFileSync(process.execPath, [resolve("seed-demo.js")], { cwd, env });
-  const db = new DatabaseSync(file);
+  const db = new DatabaseSync(file, { timeout: 5000 });
   const proc = spawn(process.execPath, [resolve("server.js")], {
     env,
     stdio: ["ignore", "pipe", "inherit"],
@@ -61,5 +68,11 @@ export async function testPortal(t) {
       return body;
     };
   }
-  return { db, cwd, file, password, base, client };
+  const mail = () =>
+    existsSync(join(cwd, "mail"))
+      ? readdirSync(join(cwd, "mail"))
+          .sort()
+          .map((f) => readFileSync(join(cwd, "mail", f), "utf8"))
+      : [];
+  return { mail, db, cwd, file, password, base, client };
 }

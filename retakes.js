@@ -36,7 +36,7 @@ export function composeRetake(pool, previous, shuffle) {
         x[0] + " / " + y[0],
       ];
       if (new Set(options).size !== 4) continue;
-      take({ id: "pair:" + a.id + ":" + b.id, question, options, correct: 0 });
+      take({ id: "pair:" + a.id + ":" + b.id, question, options, correct: 0, topics: [...(a.topics || []), ...(b.topics || [])] });
       if (chosen.length === 16) return chosen;
     }
   }

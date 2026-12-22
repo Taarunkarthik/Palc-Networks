@@ -131,6 +131,7 @@ export const roles = {
   Sales: ["a product enquiry", "a proposal review"],
 };
 import { additions } from "./topics.js";
+import { reading } from "./lessons.js";
 export const modules = syllabus.map(([title, icon, ...parts], index) => ({
   title,
   icon,
@@ -139,9 +140,15 @@ export const modules = syllabus.map(([title, icon, ...parts], index) => ({
       name,
       direct: segment >= parts.length,
       prompt,
-      topics: rows.map((row) => {
+      roleNotes: reading[index][segment].roles,
+      topics: rows.map((row, i) => {
         const [label, body, list] = row.split("|");
-        return { label, body, cases: list.split(";") };
+        return {
+          label,
+          body,
+          detail: reading[index][segment].topics[i],
+          cases: list.split(";"),
+        };
       }),
     }),
   ),

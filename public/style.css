@@ -1749,3 +1749,74 @@ article {
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+.testResult {
+  text-align: left;
+}
+.testResult > svg,
+.testResult > h2,
+.testResult > p,
+.scoreCard {
+  text-align: center;
+  margin-inline: auto;
+}
+.testResult .rosterTools {
+  justify-content: center;
+}
+.scoreCard {
+  margin-block: 18px;
+}
+.scoreCard strong {
+  display: block;
+  font-size: 26px;
+}
+.missedList > div {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.missedList p {
+  margin: 4px 0;
+  text-align: left;
+  white-space: pre-line;
+}
+.missedList summary {
+  padding: 14px 0;
+  cursor: pointer;
+}
+.lastResult {
+  margin-block: 18px;
+}
+.notes pre,
+.roleNote pre,
+.recoveryCodes {
+  padding: 14px 16px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font:
+    14px/1.7 ui-monospace,
+    Consolas,
+    monospace;
+}
+.roleNote {
+  margin: 24px 0;
+  padding: 4px 18px;
+  border-left: 3px solid var(--blue);
+}
+.moreRows {
+  justify-content: center;
+  gap: 16px;
+  padding: 18px 0;
+}
+.setupSteps {
+  padding-left: 20px;
+}
+.setupCode {
+  display: block;
+  width: 190px;
+  margin: 12px auto;
+  border-radius: 10px;
+}
+.ssoButton[hidden] {
+  display: none;
+}

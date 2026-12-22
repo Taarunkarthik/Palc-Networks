@@ -34,8 +34,6 @@ function report(u) {
     const passed =
       prefix + m.lessons.filter((l) => u.credits?.includes(l.id)).length;
     const retries = items.filter((a) => a.result === "retry").length;
-    const rounds =
-      retries + Number(items.length > 0 && items.at(-1).result !== "retry");
     const state =
       passed === m.lessons.length
         ? "Complete"
@@ -60,14 +58,14 @@ function report(u) {
               ? "Blocked"
               : last && !last.result
                 ? "In progress"
-                : retries
+                : last?.result === "retry"
                   ? "Retry required"
                   : last
                     ? "Interrupted"
                     : "Not started";
       return { name: l.name, entries, last, label };
     });
-    return { title: m.title, passed, state, rounds, lessons, items };
+    return { title: m.title, passed, state, retries, lessons, items };
   });
   const archived = (u.archived || []).map((r) => ({
     ...r.attempt,
@@ -174,7 +172,7 @@ export async function workbook(users) {
     ["Status", 20],
     ["Segments passed", 20],
     pct("Progress"),
-    ["Module attempts", 21],
+    ["Failed tests", 21],
     ["Assignments tried", 22],
     exitCol,
   ]);
@@ -285,7 +283,7 @@ export async function workbook(users) {
         m.state,
         m.passed,
         m.passed / m.lessons.length,
-        m.rounds,
+        m.retries,
         m.items.length,
         exits(m.items),
       ]);
@@ -480,8 +478,8 @@ export function performancePDF(u, res) {
     );
     y += 36;
     text(
-      "Module attempts  " +
-        m.rounds +
+      "Failed tests  " +
+        m.retries +
         "     /     Full-screen exits  " +
         exits(m.items),
       36,

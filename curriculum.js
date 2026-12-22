@@ -24,6 +24,7 @@ const labels = [
   "Min years (optional)",
   "Max years (optional)",
   "Difficulty (optional)",
+  "Topic (optional)",
 ];
 async function template() {
   const book = new ExcelJS.Workbook();
@@ -61,6 +62,7 @@ async function template() {
     "One question per row on the Questions sheet. Use four distinct choices and one correct letter (A–D).",
     "Leave role and years blank for all trainees. Both year limits are inclusive.",
     "Choose Easy, Medium or Hard for a specific difficulty. Blank questions are available at all levels.",
+    "Topic names appear in the trainee's results, so they know what to revise. Use the slide titles where possible.",
     "Include at least 16 matching questions per trainee and 32 for a full retake.",
     "Uploading replaces the question bank for the selected segment when you confirm.",
   ])
@@ -126,6 +128,32 @@ function difficulty(value) {
   );
   return v ? v[0].toUpperCase() + v.slice(1) : "";
 }
+function topicName(value) {
+  const v = String(value ?? "").trim();
+  requireValue(v.length <= 100, "Use up to 100 characters for the topic.");
+  return v;
+}
+// Built-in lessons keep their extended text in lessons.js. A version stored before that
+// text existed, or a slide nobody edited, uses it until an editor saves other text.
+function builtIn(l) {
+  return l.source ? initial[l.source[0]]?.lessons[l.source[1]] : null;
+}
+function defaultDetail(l, topic) {
+  return (
+    builtIn(l)?.topics.find(
+      (t) => t.label === topic.label && t.body === topic.body,
+    )?.detail || ""
+  );
+}
+const lessonTopics = (l) =>
+  l.topics.map((t) => ({
+    label: t.label,
+    body: t.body,
+    detail: t.detail ?? defaultDetail(l, t),
+  }));
+const sameNotes = (a, b = {}) =>
+  Object.keys({ ...a, ...b }).every((role) => (a[role] || "") === (b[role] || ""));
+const lessonNotes = (l) => l.roleNotes ?? builtIn(l)?.roleNotes ?? {};
 function segmentQuestions(l) {
   if (l.bank) return l.bank;
   if (!l.source) return [];
@@ -144,6 +172,7 @@ function segmentQuestions(l) {
         lesson.prompt,
       options: lesson.topics.map((t) => t.label),
       correct: i,
+      topic: topic.label,
       role: "",
       min: 0,
       max: 80,
@@ -167,6 +196,7 @@ function changeQuestion(l, b) {
       correct: data.correct,
       role: String(data.role ?? "").trim(),
       difficulty: difficulty(data.difficulty),
+      topic: topicName(data.topic),
       min: String(data.min ?? "").trim(),
       max: String(data.max ?? "").trim(),
     };
@@ -237,6 +267,7 @@ export async function parseBank(file) {
       correct,
       role,
       difficulty: difficulty(values[9]),
+      topic: topicName(values[10]),
       min: Number(min),
       max: Number(max || 80),
     });
@@ -252,11 +283,12 @@ function publicOutline(modules) {
     id,
     title,
     icon,
-    lessons: lessons.map(({ id, name, topics, files }) => ({
-      id,
-      name,
-      topics: topics.map(({ label, body }) => ({ label, body })),
-      files,
+    lessons: lessons.map((l) => ({
+      id: l.id,
+      name: l.name,
+      topics: lessonTopics(l),
+      roleNotes: lessonNotes(l),
+      files: l.files,
     })),
   }));
 }
@@ -330,6 +362,7 @@ export function curriculum(db, getRegistry) {
       id: "lesson-" + i + "-" + j,
       files: [],
       source: [i, j],
+      roleNotes: undefined,
       topics: l.topics.map(({ label, body }) => ({ label, body })),
     })),
   }));
@@ -434,8 +467,17 @@ export function curriculum(db, getRegistry) {
           );
           return get(v).modules;
         };
+        const expanded = (v) =>
+          versionData(v).map((x) => ({
+            ...x,
+            lessons: x.lessons.map((s) => ({
+              ...s,
+              topics: lessonTopics(s),
+              roleNotes: lessonNotes(s),
+            })),
+          }));
         return res.json({
-          changes: compareCourse(versionData(b.from), versionData(b.to)),
+          changes: compareCourse(expanded(b.from), expanded(b.to)),
         });
       }
       if (b.action === "trash")
@@ -521,13 +563,48 @@ export function curriculum(db, getRegistry) {
           break;
         case "lesson": {
           const name = text(b.name, 65);
-          const topics = b.topics.map((t) => ({
-            label: text(t.label, 100),
-            body: text(t.body, 4000),
-          }));
+          const topics = b.topics.map((t) => {
+            const topic = {
+              label: text(t.label, 100),
+              body: text(t.body, 4000),
+            };
+            const detail = String(t.detail ?? "").trim();
+            requireValue(
+              detail.length <= 8000,
+              "Use up to 8,000 characters for the detailed reading.",
+            );
+            // Unchanged built-in text stays in lessons.js.
+            if (!l || detail !== defaultDetail(l, topic)) topic.detail = detail;
+            return topic;
+          });
           requireValue(topics.length <= 40, "Use up to 40 slides.");
-          if (b.lesson) Object.assign(l, { name, topics });
-          else m.lessons.push({ id: randomUUID(), name, topics, files: [] });
+          const roleNotes = {};
+          for (const [role, value] of Object.entries(b.roleNotes || {})) {
+            const note = String(value ?? "").trim();
+            requireValue(
+              role.length <= 60 && note.length <= 2000,
+              "Use up to 2,000 characters for each role note.",
+            );
+            if (note) roleNotes[role] = note;
+          }
+          const notes = sameNotes(roleNotes, builtIn(l || {})?.roleNotes)
+            ? undefined
+            : roleNotes;
+          if (b.lesson) {
+            requireValue(l, "Segment not found.");
+            Object.assign(l, {
+              name,
+              topics,
+              roleNotes: b.roleNotes ? notes : l.roleNotes,
+            });
+          } else
+            m.lessons.push({
+              id: randomUUID(),
+              name,
+              topics,
+              roleNotes,
+              files: [],
+            });
           break;
         }
         case "removeLesson":
@@ -641,7 +718,8 @@ export function curriculum(db, getRegistry) {
             .prepare("SELECT data FROM course_files WHERE id=?")
             .get(f.id);
           if (!data) break;
-          res.set("X-Content-Type-Options", "nosniff");
+          // The browser's PDF viewer needs a lighter policy than the portal pages.
+          res.set("Content-Security-Policy", "frame-ancestors 'self'");
           if (req.query.download || ["docx", "pptx"].includes(f.ext))
             res.attachment(f.name);
           return res.type(types[f.ext]).send(Buffer.from(data.data));

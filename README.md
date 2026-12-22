@@ -35,6 +35,9 @@ If you set `ADMIN_PASSWORD` before the first start, use that value instead of th
 > [!TIP]
 > Sign in as **ADMIN** first. The 12 fictional **SAMPLE** records populate the reports. Use **DEMO01** or **DEMO02** to take the course yourself. A private browser window lets you keep both views open.
 
+> [!NOTE]
+> The presentation and video show the portal before the latest changes. Trainees now see their marks, and a failed test repeats one segment instead of the whole module.
+
 ## Navigation and appearance
 
 After signing in, trainees and admins can switch between light and dark mode in the sidebar or header. The login page has no theme switch. Open the profile menu to change your password or sign out.
@@ -73,7 +76,7 @@ Use **Training** to resume your current lesson or assignment, **Modules** to bro
 
 1. Sign in as **DEMO01** in a private window. Choose a role and enter your experience to see how the course adapts.
 2. Open the first segment. Play the slides, listen to the notes or read at your own pace. Start the puzzle when you’re ready for full screen.
-3. Pick any tile. After the assignment, switch to the admin window and open the trainee’s report to compare the trainee’s pass or retry message with the detailed marks.
+3. Pick any tile. After the assignment, switch to the admin window and open the trainee’s report to compare the trainee’s result page with the full attempt history.
 4. Open **My profile** to verify an email address for password recovery and deadline reminders. In the local demo, look in `local-mail/` for test messages. Check the bell for deadline and account updates.
 5. After passing every assignment, select **Submit training**. Choose a rating, add an optional comment and select **Send feedback**. The **Download certificate** button then appears.
 
@@ -93,6 +96,8 @@ Admins can preview and download certificates while feedback is pending. Every PD
 | Review results by date | Open **Analytics**. Compare module failure rates, attempts per segment, missed questions, daily completions, feedback and certificate downloads. |
 | Recover deleted work | Use **Trash** for trainees or **Course editor → Course trash** for modules, segments and questions. Restored content goes into the draft. |
 | Give another administrator access | Sign in as **ADMIN** and open **Administrators**. Save the one-time password for the new account. Only the original owner manages admin logins. |
+| Let a team lead follow their own trainees | Add an administrator with **Team manager** access, then choose that person as **Manager** on each trainee. See [team managers](docs/admin-guide.md#team-managers). |
+| Invite new trainees by email | Enter an email address when adding or importing trainees. Each person receives a link to choose a password. |
 | Extend several deadlines | Filter **Trainees**, choose **Select filtered → Manage selected**, then review the names. You can also assign roles, restore access or remove records here. |
 | Help a trainee resume | Open their report. Extend an expired deadline or use **Add questions** to replenish a depleted bank between attempts. |
 | Update an active course | Check question coverage for first attempts and retakes before publishing. Use **Migrate course** on an unfinished enrollment to review which passes carry over. Finish any active puzzle first. |
@@ -106,9 +111,10 @@ See the [recovery and migration guide](docs/admin-guide.md#helping-a-trainee-res
 The seven-day deadline starts when a trainee begins training. The default course has **6 modules**, each with **5 segments**. Each segment includes a short slideshow, notes with optional read-aloud audio and a **4 × 4 puzzle**.
 
 1. **Choose any tile.** Each tile reveals one question with four choices. Role and experience determine which scenarios appear.
-2. **Pass the segment.** Eight consecutive correct answers finish the puzzle early. Otherwise, continue through all 16 tiles and answer at least 12 correctly to meet the 70% threshold. Only admins see marks.
-3. **Unlock the next module.** Pass all five segments. A failed assignment restarts the module with fresh questions from the available bank.
-4. **Submit the course.** Submit the completed course, then [rate the training to unlock the PDF](#feedback-and-certificates).
+2. **Pass the segment.** Eight consecutive correct answers finish the puzzle early. Otherwise, continue through all 16 tiles and answer at least 12 correctly (75%).
+3. **Learn from the result.** Each finished test shows the score, the topics to revise and the correct answer to every missed question. A failed test repeats that segment’s whole test with fresh questions where available. Earlier passes are kept.
+4. **Unlock the next module.** Pass all five segments.
+5. **Submit the course.** Submit the completed course, then [rate the training to unlock the PDF](#feedback-and-certificates).
 
 | Default experience | Difficulty | Example task |
 | --- | --- | --- |
@@ -135,10 +141,17 @@ Only one tab or device may control a puzzle. If you close that tab, allow up to 
 
 ## Learning tools
 
+- Each default lesson has slides, longer reading for every topic and a note for the trainee’s role. The five default roles have their own notes.
+- **See results** on the home page reopens the latest result after a failed test.
+
 - Use **Bookmark segment** or **Save notes** on a lesson. Bookmarks appear on the training home page. Notes stay out of admin reports.
 - Choose **Review** on a passed segment to revisit the material without opening another assessment. The countdown on Home shows the time remaining.
 - Slides and uploaded audio and video resume in the same browser. Read-aloud resumes from word boundaries when the browser voice provides them.
 - Open **My profile → Accessibility** for larger text and reduced motion.
+
+## Sign-in and security
+
+Administrators can turn on two-step sign-in in **My profile** with any authenticator app. It is required when `NODE_ENV=production`. Trainees and administrators can also use the company account once IT adds the OpenID Connect settings. The [operations guide](docs/operations.md#sign-in-options) lists both.
 
 ## Local commands
 
@@ -146,9 +159,10 @@ Run these from the repository root. Stop the server with **Ctrl+C** before manag
 
 | Command | Effect |
 | --- | --- |
-| `npm test` | Check permissions, recovery, reminders, reporting and certificate verification with temporary data. |
+| `npm test` | Check permissions, invitations, sign-in, recovery, reminders, reporting and certificate verification with temporary data. |
 | `npm run test:browser` | Run the isolated browser walkthrough in Microsoft Edge. Set `BROWSER_CHANNEL=chrome` to use installed Chrome. |
 | `npm run restore -- backups/daily-YYYY-MM-DD.sqlite restored.sqlite` | Verify a snapshot and restore it to a new file. Use that file as `DB_FILE` when starting the portal. |
+| `npm run reset-two-step -- ADMIN` | Remove two-step sign-in for an administrator who lost the phone and the recovery codes. |
 | `npm run backup` | Create and check a database snapshot. |
 | `npm run demo` | Add missing sample IDs and start the portal. Existing records keep their progress. |
 | `npm start` | Start the portal with the current database, without adding samples. |
@@ -166,7 +180,7 @@ To reset the demo dates and progress, run `npm run seed:clear` followed by `npm 
 | Interface | HTML, CSS, JavaScript and Lucide icons in [public/](public/) |
 | Server | Node.js 24 and Express in [server.js](server.js) |
 | Storage | SQLite via `node:sqlite` for progress, course versions, attachments and account settings |
-| Course | [Lesson content](course.js), [topics](topics.js), [profile matching](personalize.js) and [role settings](role-settings.js) |
+| Course | [Lesson content](course.js), [detailed reading](lessons.js), [topics](topics.js), [profile matching](personalize.js) and [role settings](role-settings.js) |
 | Documents | ExcelJS for spreadsheets, PDFKit for reports and certificates, PDF.js for browser previews and QRCode for verification links |
 
 The server listens on `127.0.0.1`. Set `PORT` to change the default port or `DB_FILE` to select another database. Sessions end on restart. Training progress, warnings and access restrictions persist.
@@ -178,7 +192,7 @@ The server listens on `127.0.0.1`. Set `PORT` to change the default port or `DB_
 
 ## Lesson completion and repeat attempts
 
-Before starting a new assessment, trainees must select **I have completed this lesson**, or finish the slide sequence and choose **Go to assignment**. The server records that confirmation for the current segment and module attempt and rejects assessment starts without it. An existing assessment can be resumed. Restarting a failed module requires confirming the lessons again. Confirmation records the trainee's declaration of completion and does not measure comprehension or time spent reading.
+Before starting a new assessment, trainees must select **I have completed this lesson**, or finish the slide sequence and choose **Go to assignment**. The server records that confirmation for the current segment and rejects assessment starts without it. An existing assessment can be resumed. A retake of the same segment does not ask for the confirmation again. Confirmation records the trainee's declaration of completion and does not measure comprehension or time spent reading.
 
 The assessment instructions include **Back to lesson**. If an assessment start is rejected because confirmation is missing, the portal returns the trainee to the lesson and displays the reason.
 
@@ -186,4 +200,4 @@ The browser tests cover the first-exit warning popup, returning to the assignmen
 
 Retakes prefer unused eligible questions, then unused combinations. When those are exhausted, previously used eligible questions fill the remaining tiles. Each puzzle still contains 16 distinct questions with shuffled options. Repetition therefore never blocks another retake, provided the segment contains at least 16 eligible distinct questions for the trainee's profile. Administrators must supply that minimum when authoring a course.
 
-Verification for these changes passed all seven backend tests and the browser workflow in Edge and Chrome. Firefox and Safari have not been verified.
+GitHub runs the 17 backend tests and the two browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.

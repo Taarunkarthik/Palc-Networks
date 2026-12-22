@@ -12,7 +12,7 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
   const cwd = mkdtempSync(join(tmpdir(), "palc-test-"));
   const file = join(cwd, "test.sqlite"),
     password = randomUUID();
-  const db = new DatabaseSync(file);
+  const db = new DatabaseSync(file, { timeout: 5000 });
   db.exec("CREATE TABLE learners(id TEXT PRIMARY KEY,data TEXT)");
   const deadline = Date.now() + 3600000;
   for (const [id, extra] of [

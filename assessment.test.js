@@ -56,10 +56,16 @@ test("Repeated failures, interruptions, account access, concurrent sessions and 
   for (let i = 0; i < 5; i++) await play("1110111011101100", "retry");
   await play("1110111011101110", "passed");
   assert.equal(record().segment, 1);
+  // Failing a later segment repeats that segment and keeps the earlier pass.
   await play("0000000000000000", "retry");
-  assert.equal(record().segment, 0);
-  await play("11111111", "passed");
   assert.equal(record().segment, 1);
+  const failed = (await u("state")).user;
+  assert.equal(failed.lastAttempt.correct, 0);
+  assert.equal(failed.lastAttempt.wrong.length, 16);
+  assert.ok(failed.lastAttempt.topics.every((x) => x.missed === x.asked));
+  assert.equal(Object.keys(failed.results).length, 2);
+  await play("11111111", "passed");
+  assert.equal(record().segment, 2);
   assert.ok(
     (await a("notifications", {})).items.some((x) =>
       JSON.stringify(x).includes("standalone"),

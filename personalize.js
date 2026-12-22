@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 // Only authored scenarios are transformed. The topic index is the answer key.
 const profiles = [
   [
@@ -345,6 +346,7 @@ export function scenarioBuilder(p, segment, lesson) {
           "”?",
         options,
         correct: i,
+        topics: [topic],
       };
     }
     if (p.level === 0 || j % 4 === 3) {
@@ -358,6 +360,7 @@ export function scenarioBuilder(p, segment, lesson) {
         question: lead + " — “" + scenario + "”. " + lesson.prompt,
         options: labels,
         correct: i,
+        topics: [topic],
       };
     }
     if (p.level === 1 || j % 4 === 2) {
@@ -374,17 +377,20 @@ export function scenarioBuilder(p, segment, lesson) {
           "”?",
         options,
         correct: i,
+        topics: [topic],
       };
     }
     const second =
       j === 0 ? example(other, 6) : j === 1 ? cases[other] : example(other, 2);
+    // Every half appears in exactly two options, so the wording never reveals the answer.
+    const remaining = [0, 1, 2, 3].filter((n) => n !== i && n !== other);
+    if (randomInt(2)) remaining.reverse();
     const pairs = [
       [i, other],
-      [other, i],
+      [remaining[0], other],
+      [i, remaining[1]],
+      remaining,
     ];
-    const remaining = [0, 1, 2, 3].filter((n) => n !== i && n !== other);
-    pairs[2] = [i, remaining[0]];
-    pairs[3] = [remaining[1], other];
     return {
       question:
         "Your team flagged two items related to the " +
@@ -396,6 +402,7 @@ export function scenarioBuilder(p, segment, lesson) {
         ". Which pair correctly classifies both?",
       options: pairs.map(([x, y]) => labels[x] + " / " + labels[y]),
       correct: 0,
+      topics: [topic, labels[other]],
     };
   };
 }

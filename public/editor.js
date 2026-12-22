@@ -66,7 +66,7 @@ function drawEditor() {
    l
      ? `<section class="card"><small class="tag">Segment ${lessonIndex + 1}</small><div class="title"><h3>${esc(l.name)}</h3><div class="row">${btn("Preview segment", "openPreview(lessonIndex)", "eye", "light")}${btn("Edit segment", "lessonForm(true)", "pencil", "light")}${mini("Remove segment", "trash-2", "confirmCourse('removeLesson')")}</div></div>
  <h4>Training material</h4>
- <details><summary>${l.topics.length} slides and lesson notes</summary>${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>").join("") || "<p>Use Edit segment to add slides.</p>"}</details>
+ <details><summary>${l.topics.length} slides and lesson notes</summary>${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>" + richText(t.detail)).join("") || "<p>Use Edit segment to add slides.</p>"}</details>
  ${l.files.map((f, k) => `<div class="title fileRow"><a href="/api/material?id=${f.id}" target="_blank" rel="noopener">${icon("file-text")}${esc(f.name)}</a>${mini("Remove file", "trash-2", "confirmCourse('removeFile'," + k + ")")}</div>`).join("")}
  ${btn("Upload material", "uploadDialog(false)", "upload", "light")}
  <hr><h4>Assignment questions</h4>
@@ -133,8 +133,8 @@ function moduleForm(edit) {
     );
   };
 }
-function slideFields(t = { label: "", body: "" }) {
-  return `<fieldset><label>Slide title<span><input required maxlength="100" value="${esc(t.label)}"></span></label><label>Lesson text<textarea maxlength="4000" required rows="4">${esc(t.body)}</textarea></label>${btn("Remove slide", "this.closest('fieldset').remove()", "minus", "bare")}</fieldset>`;
+function slideFields(t = { label: "", body: "", detail: "" }) {
+  return `<fieldset><label>Slide title<span><input required maxlength="100" value="${esc(t.label)}"></span></label><label>Lesson text<textarea maxlength="4000" required rows="4">${esc(t.body)}</textarea></label><label>Detailed reading (optional)<textarea name="detail" maxlength="8000" rows="6" placeholder="Shown under the lesson text. Leave a blank line between paragraphs. Start a line with $ for a command.">${esc(t.detail || "")}</textarea></label>${btn("Remove slide", "this.closest('fieldset').remove()", "minus", "bare")}</fieldset>`;
 }
 function lessonForm(edit) {
   const l = edit ? currentLesson() : null;
@@ -142,7 +142,8 @@ function lessonForm(edit) {
     edit ? "Edit segment" : "Add segment",
     `<form><label>Segment name<span><input name="name" required maxlength="65" value="${esc(l?.name || "")}"></span></label>
  <p>Write slides here, or save the segment and upload a file. The slide text also appears in lesson notes and read-aloud mode.</p><div class="slideFields">${(l?.topics || []).map(slideFields).join("")}</div>
- <button type="button" class="light addSlide">Add slide</button><button>Save segment</button></form>`,
+ <button type="button" class="light addSlide">Add slide</button>
+ <details><summary>Notes for each role</summary><p>Each trainee sees the note for their own role at the end of the lesson.</p>${[...new Set([...roles, ...Object.keys(l?.roleNotes || {})])].map((role) => `<label>${esc(role)}<textarea class="roleNoteField" data-role="${esc(role)}" maxlength="2000" rows="3">${esc(l?.roleNotes?.[role] || "")}</textarea></label>`).join("")}</details><button>Save segment</button></form>`,
     true,
   );
   autosaveForm(dialog, "lesson", l?.id);
@@ -158,12 +159,20 @@ function lessonForm(edit) {
     const topics = [...dialog.querySelectorAll("fieldset")].map((f) => ({
       label: f.querySelector("input").value,
       body: f.querySelector("textarea").value,
+      detail: f.querySelector("textarea[name=detail]").value,
     }));
+    const roleNotes = Object.fromEntries(
+      [...dialog.querySelectorAll(".roleNoteField")].map((field) => [
+        field.dataset.role,
+        field.value,
+      ]),
+    );
     manage(() =>
       commitCourse("lesson", {
         lesson: l?.id || null,
         name: e.target.elements.name.value,
         topics,
+        roleNotes,
       }),
     );
   };
@@ -354,7 +363,7 @@ function questionForm(q = null, after = null, cancel = null) {
  <label>Question<textarea name="question" maxlength="600" rows="3" required>${esc(q?.question || "")}</textarea></label>
  <h4>Answer options</h4><small>Select the circle beside the correct answer. Use {role}, {years}, {task}, {team}, {tool} or {project} in the question to personalize it.</small>
  ${[..."ABCD"].map((letter, i) => `<div class="answerField"><label><input type="radio" name="correct" value="${i}" aria-label="Mark ${letter} correct" required ${q?.correct === i ? "checked" : ""}>${letter}</label><input name="option" aria-label="Option ${letter}" placeholder="Option ${letter}" required maxlength="240" value="${esc(q?.options[i] || "")}"></div>`).join("")}
- <label>Question difficulty<span><select name="difficulty"><option value="">All levels</option>${levels.map((x) => "<option " + (q?.difficulty === x ? "selected" : "") + ">" + x + "</option>").join("")}</select></span></label><div class="targeting"><label>Role (optional)<span><input name="role" list="questionRoles" maxlength="60" placeholder="All roles" value="${esc(q?.role || "")}"></span></label>
+ <label>Question difficulty<span><select name="difficulty"><option value="">All levels</option>${levels.map((x) => "<option " + (q?.difficulty === x ? "selected" : "") + ">" + x + "</option>").join("")}</select></span></label><label>Topic (optional)<span><input name="topic" list="questionTopics" maxlength="100" placeholder="Shown in the trainee’s results" value="${esc(q?.topic || "")}"></span></label><datalist id="questionTopics">${currentLesson().topics.map((t) => '<option value="' + esc(t.label) + '"></option>').join("")}</datalist><div class="targeting"><label>Role (optional)<span><input name="role" list="questionRoles" maxlength="60" placeholder="All roles" value="${esc(q?.role || "")}"></span></label>
  <datalist id="questionRoles">${[...new Set([...roles, ...learners.map((u) => u.role)])].map((role) => '<option value="' + esc(role) + '"></option>').join("")}</datalist>
  <label>Min years<span><input name="min" type="number" step="any" min="0" max="80" placeholder="0" value="${q?.min ?? ""}"></span></label>
  <label>Max years<span><input name="max" type="number" step="any" min="0" max="80" placeholder="80" value="${q?.max ?? ""}"></span></label></div>
@@ -372,6 +381,7 @@ function questionForm(q = null, after = null, cancel = null) {
       correct: Number(form.get("correct")),
       role: form.get("role"),
       difficulty: form.get("difficulty"),
+      topic: form.get("topic"),
       min: form.get("min"),
       max: form.get("max"),
     };
@@ -530,7 +540,7 @@ function previewResult(a, result) {
   const m = outline[user.module],
     next = user.segment + 1;
   previewShell(`<article class="card result"><small class="tag">Practice result · ${esc(current().name)}</small>
- <h2>${result === "passed" ? "You passed this assignment!" : "A trainee would repeat this module."}</h2>
+ <h2>${result === "passed" ? "You passed this assignment!" : "A trainee would repeat this segment."}</h2>
  <p>${esc(preview.role)} · ${preview.years} years of experience</p>
  <div class="row rosterTools">${btn("Try again", "previewRules()", "rotate-ccw", "light")}${next < m.lessons.length ? btn("Next segment", "previewLesson(" + next + ")") : btn("Back to editor", "endPreview()")}${btn("Review lesson", "previewLesson(user.segment)", "book-open", "bare")}</div>
  ${attemptLog({ ...a, result, exits: preview.exits }, 0)}</article>`);

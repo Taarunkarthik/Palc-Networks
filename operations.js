@@ -15,6 +15,7 @@ export function operations({
   sessions,
   practice,
   demo,
+  secondStep,
 }) {
   db.exec(`CREATE TABLE IF NOT EXISTS administrators(id TEXT PRIMARY KEY,name TEXT,disabled INTEGER DEFAULT 0);
  INSERT OR IGNORE INTO administrators(id,name) VALUES('ADMIN','Administrator');
@@ -26,14 +27,22 @@ export function operations({
     id ? db.prepare("SELECT * FROM administrators WHERE id=?").get(id) : null;
   const admins = () =>
     db.prepare("SELECT * FROM administrators ORDER BY id").all();
+  const list = () =>
+    admins().map((a) => ({ ...a, twoStep: secondStep.enabled(a.id) }));
   const isAdmin = (id) => account(id)?.disabled === 0;
   const postNotice = db.prepare(
     "INSERT INTO notifications(owner,at,body) VALUES (?,?,?)",
   );
   const notify = (id, message) => postNotice.run(id, Date.now(), message);
-  const broadcast = (message) =>
-    admins()
-      .filter((a) => !a.disabled && a.access !== "editor")
+  const recipients = () =>
+    admins().filter((a) => !a.disabled && a.access !== "editor");
+  // A manager only receives notices about trainees assigned to them.
+  const broadcast = (message, learner) =>
+    recipients()
+      .filter(
+        (a) =>
+          a.access !== "manager" || (learner && learner.manager === a.id),
+      )
       .forEach((a) => notify(a.id, message));
   const unread = (id) =>
     db
@@ -155,14 +164,14 @@ export function operations({
         throw Error(
           "Only the primary administrator can manage administrators.",
         );
-      if (!b.action) return { admins: admins() };
+      if (!b.action) return { admins: list() };
       const target = String(b.id || "")
         .trim()
         .toUpperCase();
       if (!/^[A-Z0-9][A-Z0-9_.@-]{0,63}$/.test(target) || demo.includes(target))
         throw Error("Use a unique administrator ID.");
       const access = b.access ?? "full";
-      if (!["full", "editor", "viewer"].includes(access))
+      if (!["full", "editor", "viewer", "manager"].includes(access))
         throw Error("Choose an access level.");
       let login;
       transaction(() => {
@@ -192,6 +201,7 @@ export function operations({
               target,
             );
           else if (b.action === "reset") login = manager.issue(target);
+          else if (b.action === "resetTwoStep") secondStep.remove(target);
           else if (["enable", "disable"].includes(b.action))
             db.prepare("UPDATE administrators SET disabled=? WHERE id=?").run(
               Number(b.action === "disable"),
@@ -202,7 +212,7 @@ export function operations({
         }
         ops.log(id, "Administrator " + b.action, target);
       });
-      return { admins: admins(), login };
+      return { admins: list(), login };
     }
     if (path === "/bulk") {
       const ids = b.ids;
@@ -232,6 +242,12 @@ export function operations({
             u.updatedAt = Date.now();
             save(u);
             notify(u.id, "Your training role changed to " + u.role + ".");
+          } else if (
+            b.action === "manager" &&
+            (b.manager === "" || isAdmin(b.manager))
+          ) {
+            u.manager = b.manager || undefined;
+            save(u);
           } else if (b.action === "remove" && b.confirm === "REMOVE") {
             archive(db, "Trainee", u.name + " · " + u.id, u);
             db.prepare("DELETE FROM learners WHERE id=?").run(u.id);
@@ -325,6 +341,7 @@ export function operations({
             " the certificate for " +
             u.id +
             ".",
+          u,
         );
       ops.log(id, path.slice(1) + " · " + message, u.id);
     });
@@ -335,6 +352,8 @@ export function operations({
     isAdmin,
     notify,
     broadcast,
+    recipients,
+    admins,
     unread,
     touch,
     expired,

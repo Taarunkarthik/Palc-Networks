@@ -137,6 +137,44 @@ function readingPrefs() {
 }
 applyReadingPrefs();
 
+// Blank lines separate paragraphs. Lines that start with "$ " are commands.
+function richText(text) {
+  return (text || "")
+    .split(/\n\s*\n/)
+    .filter((part) => part.trim())
+    .map((part) => {
+      const lines = part.trim().split("\n");
+      return lines.every((line) => line.startsWith("$ "))
+        ? "<pre><code>" +
+            lines.map((line) => esc(line.slice(2))).join("\n") +
+            "</code></pre>"
+        : "<p>" + lines.map(esc).join("<br>") + "</p>";
+    })
+    .join("");
+}
+const spokenText = (text) =>
+  (text || "")
+    .split("\n")
+    .filter((line) => !line.startsWith("$ "))
+    .join(" ");
+function readingMinutes(l) {
+  const words = [...l.topics.map((t) => t.body + " " + (t.detail || "")), l.roleNote || ""]
+    .join(" ")
+    .split(/\s+/).length;
+  return Math.max(1, Math.round(words / 200));
+}
+function roleNote(l) {
+  if (preview)
+    return Object.entries(l.roleNotes || {})
+      .map(
+        ([role, note]) =>
+          `<aside class="roleNote"><h4>In your role · ${esc(role)}</h4>${richText(note)}</aside>`,
+      )
+      .join("");
+  return l.roleNote
+    ? `<aside class="roleNote"><h4>In your role · ${esc(user.role)}</h4>${richText(l.roleNote)}</aside>`
+    : "";
+}
 async function completeLearning() {
   if (!preview) await api("learning-complete", { confirm: true });
   rules();

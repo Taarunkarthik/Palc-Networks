@@ -2,7 +2,12 @@ let hasDirectory = false;
 let learners = [],
   tab = "Overview",
   query = "",
-  selectedId;
+  selectedId,
+  // The open report. Lists hold summaries, so a report loads its full record.
+  record = null,
+  recordTicket = 0,
+  managers = [],
+  shown = 100;
 function admin(list) {
   resetFilters();
   selectedTrainees.clear();
@@ -17,6 +22,7 @@ function adminTab(next) {
   tab = next;
   selectedTrainees.clear();
   query = "";
+  shown = 100;
   selectedId = null;
   renderAdmin();
 }
@@ -24,6 +30,7 @@ async function refreshAdmin() {
   const data = await api("state");
   if (!data.admin) return init();
   learners = data.learners;
+  managers = data.managers;
   renderAdmin();
 }
 async function restore(id) {
@@ -37,6 +44,7 @@ const attempts = (u) => [
   ...u.history,
   ...(u.active ? [u.active] : []),
 ];
+const readOnly = () => ["viewer", "manager"].includes(identity.access);
 const status = (u) =>
   u.blockedAt
     ? "Blocked"
@@ -86,14 +94,10 @@ function overview() {
  ${outline
    .map((m, i) => {
      const assigned = learners.filter((u) =>
-       u.structure.some((x) => x.id === m.id),
+       u.modules.some(([id]) => id === m.id),
      );
-     const count = assigned.filter(
-       (u) =>
-         u.module > u.structure.findIndex((x) => x.id === m.id) ||
-         u.structure
-           .find((x) => x.id === m.id)
-           .lessons.every((l) => u.credits?.includes(l.id)),
+     const count = assigned.filter((u) =>
+       u.modules.some(([id, passed]) => id === m.id && passed),
      ).length;
      return `<div class="barrow"><span>${esc(m.title)}</span><div><i class="tone${i}" style="width:${assigned.length ? (100 * count) / assigned.length : 0}%"></i></div><small>${count}/${assigned.length}</small></div>`;
    })
@@ -116,60 +120,74 @@ function events() {
       );
     else add(u.addedAt, "user-plus", "Account added");
     if (u.completed) add(u.completed, "award", "Certificate issued");
-    for (const a of attempts(u)) {
-      for (const t of a.exits) add(t, "monitor-off", "Full-screen exit");
-      if (a.ended)
-        add(
-          a.ended,
-          "grid-2x2",
-          a.result === "passed"
-            ? "Assignment passed"
-            : a.result === "retry"
-              ? "Module restart"
-              : "Attempt interrupted",
-        );
-    }
+    for (const [at, kind] of u.recent)
+      add(
+        at,
+        kind === "exit" ? "monitor-off" : "grid-2x2",
+        {
+          exit: "Full-screen exit",
+          passed: "Assignment passed",
+          retry: "Test not passed",
+        }[kind] || "Attempt interrupted",
+      );
     if (u.blockedAt) add(u.blockedAt, "lock", "Account blocked");
     for (const r of u.restorations || [])
       add(r.restored, "lock-open", "Access restored");
   }
   return list.sort((a, b) => b.time - a.time).map((e) => e.html);
 }
-function inspectUser(id) {
+async function inspectUser(id) {
   selectedId = id;
-
-  renderAdmin();
+  await openReport();
 }
-function records() {
-  const filtered = learners
+async function openReport() {
+  const id = selectedId,
+    ticket = ++recordTicket;
+  const { trainee } = await api("trainee?id=" + encodeURIComponent(id));
+  // Ignore a slow answer when another page or report is already open.
+  if (ticket !== recordTicket || selectedId !== id) return;
+  record = trainee;
+  shell(detail(trainee), tab, true);
+}
+function filteredLearners() {
+  return learners
     .filter(
       (u) =>
         matchesReport(u) &&
         (tab !== "Certificates" || u.cert || u.revoked) &&
-        (
-          u.name +
-          " " +
-          u.id +
-          " " +
-          u.role +
-          " " +
-          status(u) +
-          " " +
-          (u.cert || u.revoked?.cert || "") +
-          " " +
-          (u.feedback?.comment || "")
-        )
+        [
+          u.name,
+          u.id,
+          u.role,
+          status(u),
+          u.cert || u.revoked?.cert || "",
+          u.feedback?.comment || "",
+          u.manager || "",
+        ]
+          .join(" ")
           .toLowerCase()
           .includes(query.toLowerCase()),
     )
     .sort(sortReport);
+}
+function showMore() {
+  shown += 100;
+  document.querySelector("#records").innerHTML = records();
+  lucide.createIcons();
+}
+function records() {
+  const filtered = filteredLearners();
   return (
     filtered
+      .slice(0, shown)
       .map(
         (u) =>
-          `<div class="record ${tab === "Certificates" ? "" : "selectable"}" data-trainee="${u.id}" onclick="if(!event.target.closest('button,input'))inspectUser(this.dataset.trainee)">${rowSelection(u)}<button class="person" onclick="inspectUser('${u.id}')">${avatar(u.name)}<div>${esc(u.name)}<small>${u.id} · ${esc(u.role)}</small></div></button><div>${tab === "Certificates" ? date(u.completed) : tab === "Access" ? attempts(u).flatMap((a) => a.exits).length + " exits" : doneCount(u) + " / " + total(u) + " passed"}</div>${u.revoked ? '<span class="badge red">Revoked</span>' : badge(u)}${tab === "Certificates" && u.revoked ? (identity.access === "viewer" ? "" : btn("Reissue", "inspectUser('" + u.id + "');certificateChange()", "award", "light")) : tab === "Certificates" ? btn("Preview", "previewCertificate('" + u.id + "')", "eye", "light") : tab === "Access" && u.blockedAt && identity.access !== "viewer" ? btn("Unblock", "restore('" + u.id + "')", "lock-open") : mini("View " + u.id, "chevron-right", "inspectUser('" + u.id + "')")}</div>`,
+          `<div class="record ${tab === "Certificates" ? "" : "selectable"}" data-trainee="${u.id}" onclick="if(!event.target.closest('button,input'))inspectUser(this.dataset.trainee)">${rowSelection(u)}<button class="person" onclick="inspectUser('${u.id}')">${avatar(u.name)}<div>${esc(u.name)}<small>${u.id} · ${esc(u.role)}</small></div></button><div>${tab === "Certificates" ? date(u.completed) : tab === "Access" ? u.exits + " exits" : doneCount(u) + " / " + total(u) + " passed"}</div>${u.revoked ? '<span class="badge red">Revoked</span>' : badge(u)}${tab === "Certificates" && u.revoked ? (readOnly() ? "" : btn("Reissue", "inspectUser('" + u.id + "').then(certificateChange)", "award", "light")) : tab === "Certificates" ? btn("Preview", "previewCertificate('" + u.id + "')", "eye", "light") : tab === "Access" && u.blockedAt && !readOnly() ? btn("Unblock", "restore('" + u.id + "')", "lock-open") : mini("View " + u.id, "chevron-right", "inspectUser('" + u.id + "')")}</div>`,
       )
-      .join("") || "<p>No matching records.</p>"
+      .join("") +
+      (filtered.length > shown
+        ? `<div class="row moreRows"><small>Showing ${shown} of ${filtered.length}</small>${btn("Show 100 more", "showMore()", "chevron-down", "light")}</div>`
+        : "") || "<p>No matching records.</p>"
   );
 }
 function exitTotal(list) {
@@ -195,7 +213,7 @@ function attemptLog(a, index) {
     .sort((x, y) => x.order - y.order);
   return `<div class="attemptLog">
    <div class="title"><b>Attempt ${index + 1} · ${outcome(a)}</b><strong>${marks(a)}</strong></div>
-   <small>${date(a.started)} · Best streak ${a.best} · ${a.exits.length} full-screen exits${a.exits.length ? " (" + a.exits.map(date).join(", ") + ")" : ""}</small>
+   <small>${date(a.started)}${a.ended ? " · Took " + Math.max(1, Math.round((a.ended - a.started) / 60000)) + " min" : ""} · Best streak ${a.best} · ${a.exits.length} full-screen exits${a.exits.length ? " (" + a.exits.map(date).join(", ") + ")" : ""}</small>
    ${answers.length ? `<details><summary>Review ${answers.length} answers</summary>${answers.map((t) => `<p>${t.order}. ${esc(t.question)}<br><span class="${t.answer === t.correct ? "right" : "red"}">Selected — ${esc(t.options[t.answer])}</span>${t.answer !== t.correct ? "<br>Correct — " + esc(t.options[t.correct]) : ""}</p>`).join("")}</details>` : "<small>No answers submitted</small>"}
    </div>`;
 }
@@ -205,9 +223,7 @@ function moduleReport(u, m, i, list) {
     i < u.module ? m.lessons.length : i === u.module ? u.segment : 0;
   const passed =
     prefix + m.lessons.filter((l) => u.credits?.includes(l.id)).length;
-  const resets = logs.filter((a) => a.result === "retry").length;
-  const rounds =
-    resets + Number(logs.length > 0 && logs.at(-1).result !== "retry");
+  const failed = logs.filter((a) => a.result === "retry").length;
   const state =
     passed === m.lessons.length
       ? "Complete"
@@ -223,7 +239,7 @@ function moduleReport(u, m, i, list) {
   return `<details class="card moduleReport tone${i}" ${i === Math.min(u.module, u.structure.length - 1) ? "open" : ""}>
   <summary><span class="symbol">${icon(m.icon || "book-open")}</span><div class="modName"><small>Module ${i + 1} · ${state}</small><b>${esc(m.title)}</b></div>
   <div class="modProgress"><small>${passed} / ${m.lessons.length} passed</small><div><i style="width:${(passed * 100) / m.lessons.length}%"></i></div></div>
-  <small>${rounds} module ${rounds === 1 ? "attempt" : "attempts"}<br>${exitTotal(logs)} full-screen exits</small>${icon("chevron-down")}</summary>
+  <small>${failed} failed ${failed === 1 ? "test" : "tests"}<br>${exitTotal(logs)} full-screen exits</small>${icon("chevron-down")}</summary>
   <div class="segmentLine headings"><span>Segment</span><span>Status</span><span>Latest marks</span><span>Attempts</span><span>Exits</span></div>
   ${m.lessons
     .map((lesson, j) => {
@@ -240,7 +256,7 @@ function moduleReport(u, m, i, list) {
                 ? "Blocked"
                 : last && !last.result
                   ? "In progress"
-                  : resets
+                  : last?.result === "retry"
                     ? "Retry required"
                     : last
                       ? "Interrupted"
@@ -263,19 +279,45 @@ function detail(u) {
   return `<div class="report">
  <div class="title">${btn("Back to " + tab, "closeReport()", "arrow-left", "bare")}
  ${u.cert ? btn("Preview certificate", "previewCertificate(selectedId)", "eye", "light") + '<a class="button light" href="/api/certificate?id=' + encodeURIComponent(u.id) + '" download>Download certificate</a>' : ""} <a class="button" href="/api/performance.pdf?id=${encodeURIComponent(u.id)}" download>${icon("file-down")} Download PDF</a></div>
- <div class="row rosterTools">${u.deadline && !u.completed ? btn("Extend deadline", "extendDeadline()", "calendar-plus", "light") : ""}${btn("Edit trainee", "traineeForm(selectedId)", "pencil", "light")}${btn("Reset password", "confirmAction(&quot;password&quot;,selectedId)", "key-round", "light")}${btn("Remove trainee", "confirmAction(&quot;remove&quot;,selectedId)", "trash-2", "light red")}</div><section class="card profile"><div class="title"><div class="row">${avatar(u.name)}<div><small class="tag">Trainee report · ${u.id}</small><h1>${esc(u.name)}</h1><small>${esc(u.role)} · ${u.years} years of experience</small></div></div>
+ <div class="row rosterTools">${u.deadline && !u.completed ? btn("Extend deadline", "extendDeadline()", "calendar-plus", "light") : ""}${btn("Edit trainee", "traineeForm(selectedId)", "pencil", "light")}${btn(u.invitation ? "Resend invitation" : "Email invitation", "inviteForm()", "mail", "light")}${btn("Reset password", "confirmAction(&quot;password&quot;,selectedId)", "key-round", "light")}${btn("Remove trainee", "confirmAction(&quot;remove&quot;,selectedId)", "trash-2", "light red")}</div><section class="card profile"><div class="title"><div class="row">${avatar(u.name)}<div><small class="tag">Trainee report · ${u.id}</small><h1>${esc(u.name)}</h1><small>${esc(u.role)} · ${u.years} years of experience${u.manager ? " · Manager " + esc(u.manager) : ""}</small><small>${esc(inviteStatus(u))}</small></div></div>
  <div>${badge(u)}<small>${u.completed ? "Submitted " + date(u.completed) : u.deadline ? "Due " + date(u.deadline) : "Training not started"}</small></div></div>
  ${u.blockedAt ? '<div class="warning">Blocked ' + date(u.blockedAt) + btn("Unblock", "restore('" + u.id + "')", "lock-open") + "</div>" : ""}
- ${identity.access === "viewer" ? "" : reportActions(u)}${extraDetails(u)}${u.shortage ? "<p>Last attempt needed more questions. Retry after updating the bank.</p>" : ""}
+ ${readOnly() ? "" : reportActions(u)}${extraDetails(u)}${u.shortage ? "<p>Last attempt needed more questions. Retry after updating the bank.</p>" : ""}
  ${u.cert ? "<small>Certificate ID · " + esc(u.cert) + "</small>" : ""}
  ${(u.restorations || []).map((r) => "<small>Blocked " + date(r.blocked) + " · Restored by " + esc(r.admin || "ADMIN") + " " + date(r.restored) + "</small>").join("")}
  <div class="metrics">${metrics.map(([label, value, ic], i) => `<div class="tone${i}">${icon(ic)}<b>${value}</b><small>${label}</small></div>`).join("")}</div></section>
  <h3>Module progress</h3><p>Expand a segment to review each attempt. Marks show correct answers out of questions answered. Active and interrupted attempts show partial marks.</p>
  ${u.structure.map((m, i) => moduleReport(u, m, i, logs)).join("")}</div>`;
 }
+function inviteStatus(u) {
+  if (u.email) return "Email " + u.email;
+  const i = u.invitation;
+  if (!i) return "No email on file";
+  return i.failed
+    ? "Invitation to " + i.email + " could not be delivered"
+    : i.until < Date.now()
+      ? "Invitation to " + i.email + " expired"
+      : "Invited at " + i.email + " on " + date(i.sent);
+}
+function inviteForm() {
+  const u = record;
+  featureForm(
+    "Email invitation",
+    `<strong>${esc(u.name)} · ${esc(u.id)}</strong><p>We’ll email a link for choosing a password. It works once and expires after seven days. The current password keeps working until the link is used.</p>
+ <label>Email address<span><input type="email" name="email" required value="${esc(u.email || u.invitation?.email || "")}"></span></label>`,
+    "Send invitation",
+    async ({ email }, dialog) => {
+      await api("invite", { id: u.id, email });
+      dialog.close();
+      renderAdmin();
+      toast("Invitation sent to " + email + ".");
+    },
+  );
+}
 function closeReport() {
   const id = selectedId;
   selectedId = null;
+  record = null;
   renderAdmin();
   document.querySelector('[data-trainee="' + id + '"] .person')?.focus();
 }
@@ -285,13 +327,12 @@ function renderAdmin() {
   if (tab === "Analytics") return analytics();
   if (tab === "Roles") return rolesPage();
   if (tab === "Course editor") return loadEditor();
-  const selected = learners.find((u) => u.id === selectedId);
-  if (selected) return shell(detail(selected), tab, true);
+  if (selectedId) return openReport();
   shell(
     `<div class="title"><div><small class="tag">Training management</small><h1>${tab === "Overview" ? "Overview" : tab === "Access" ? "Account access" : tab}</h1></div><a class="button" href="/api/trainees.xlsx" download>${icon("sheet")} Export all trainees (.xlsx)</a><span class="pill">${icon("calendar-days")}${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span></div>
- ${identity.access !== "viewer" && (tab === "Overview" || tab === "Trainees") ? `<div class="row rosterTools">${btn("Analytics", "adminTab(&quot;Analytics&quot;)", "chart-column", "light")}${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${hasDirectory ? btn("Employee directory", "importDirectory()", "building", "light") : ""}${btn("Import Excel", "importTrainees()", "file-up", "light")}${btn("Activity log", "showActivity()", "history", "light")}${identity.id === "ADMIN" ? btn("Administrators", "administrators()", "shield-check", "light") : ""}${btn("Feedback", "feedbackList()", "messages-square", "light")}${identity.access === "full" ? btn("Trash", "trashPanel(false)", "trash-2", "light") : ""}</div>` : ""} ${tab === "Overview" ? overview() : ""}
+ ${!readOnly() && (tab === "Overview" || tab === "Trainees") ? `<div class="row rosterTools">${btn("Analytics", "adminTab(&quot;Analytics&quot;)", "chart-column", "light")}${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${hasDirectory ? btn("Employee directory", "importDirectory()", "building", "light") : ""}${btn("Import Excel", "importTrainees()", "file-up", "light")}${btn("Activity log", "showActivity()", "history", "light")}${identity.id === "ADMIN" ? btn("Administrators", "administrators()", "shield-check", "light") : ""}${btn("Feedback", "feedbackList()", "messages-square", "light")}${identity.access === "full" ? btn("Trash", "trashPanel(false)", "trash-2", "light") : ""}</div>` : ""} ${tab === "Overview" ? overview() : ""}
  
- <section class="card roster"><div class="title"><h3>${tab === "Certificates" ? "Issued certificates" : "Trainee directory"}</h3><label class="search">${icon("search")}<input aria-label="Search trainees" placeholder="Search trainees" value="${esc(query)}" oninput="query=this.value;document.querySelector('#records').innerHTML=records();lucide.createIcons()"></label></div>
+ <section class="card roster"><div class="title"><h3>${tab === "Certificates" ? "Issued certificates" : "Trainee directory"}</h3><label class="search">${icon("search")}<input aria-label="Search trainees" placeholder="Search trainees" value="${esc(query)}" oninput="query=this.value;shown=100;document.querySelector('#records').innerHTML=records();lucide.createIcons()"></label></div>
  ${reportOptions()}${selectionBar()}<div id="records">${records()}</div></section>`,
     tab,
     true,
@@ -344,7 +385,9 @@ function traineeForm(id) {
  <label>Role<span><input name="role" required maxlength="60" list="jobRoles" value="${esc(u?.role || "")}" placeholder="Choose or type a role"></span></label>
  <datalist id="jobRoles">${roles.map((r) => '<option value="' + esc(r) + '"></option>').join("")}</datalist>
  <label>Years of experience<span><input name="years" type="number" required min="0" max="80" step="any" value="${u?.years ?? ""}"></span></label>
- <p>${u ? "Saving signs the trainee out and keeps their training history." : "A password will be generated. The deadline starts when the trainee begins."}</p>
+ ${u ? "" : `<label>Email (optional)<span><input name="email" type="email" maxlength="254" placeholder="Sends an invitation to choose a password"></span></label>`}
+ <label>Manager (optional)<span><select name="manager"><option value="">No manager</option>${managers.map((m) => `<option value="${esc(m.id)}" ${u?.manager === m.id ? "selected" : ""}>${esc(m.name)} · ${esc(m.id)}</option>`).join("")}</select></span></label>
+ <p>${u ? "Saving signs the trainee out and keeps their training history." : "With an email address, the trainee receives a link for choosing a password. Without one, you’ll see a generated password to pass on. The deadline starts when the trainee begins."}</p>
  <button>${u ? "Save changes" : "Create account"}</button></form>`,
   );
   dialog.querySelector("form").onsubmit = (e) => {
@@ -366,7 +409,10 @@ function confirmAction(action, id) {
   );
 }
 async function saveAccounts(action, payload) {
-  const { learners: list, issued } = await api("trainees/" + action, payload);
+  const { learners: list, issued, invited = [] } = await api(
+    "trainees/" + action,
+    payload,
+  );
   learners = list;
   if (action === "remove" || action === "add") {
     selectedId = null;
@@ -379,10 +425,18 @@ async function saveAccounts(action, payload) {
   dismissManager();
   renderAdmin();
   if (!issued.length)
-    return toast(action === "remove" ? "Trainee removed." : "Trainee updated.");
+    return toast(
+      action === "remove"
+        ? "Trainee removed."
+        : invited.length
+          ? "Sending " +
+            invited.length +
+            (invited.length === 1 ? " invitation." : " invitations.")
+          : "Trainee updated.",
+    );
   const dialog = managementDialog(
     "Save sign-in details",
-    `<p>Passwords appear here once. You can reset them later from a trainee’s report.</p>
+    `${invited.length ? `<p>${invited.length} other ${invited.length === 1 ? "trainee was" : "trainees were"} emailed an invitation.</p>` : ""}<p>Passwords appear here once. You can reset them later from a trainee’s report.</p>
  <div class="importRows"><table><thead><tr><th>Employee ID</th><th>Name</th><th>Password</th></tr></thead><tbody>${issued.map((r) => `<tr><td>${r.id}</td><td>${esc(list.find((u) => u.id === r.id).name)}</td><td><code>${r.password}</code></td></tr>`).join("")}</tbody></table></div>
  <div class="row"><button id="saveLogins">${icon("download")} Save passwords (.txt)</button>${btn("Done", "dismissManager()", "check", "light")}</div>`,
     true,
@@ -406,7 +460,7 @@ async function saveAccounts(action, payload) {
 function importTrainees() {
   const dialog = managementDialog(
     "Import trainees",
-    `<p>Use the first sheet with Employee ID, Name, Role and Years of experience. Format IDs as text to keep leading zeros.</p>
+    `<p>Use the first sheet with Employee ID, Name, Role and Years of experience. Email and Manager ID are optional. Trainees with an email address receive an invitation. Format IDs as text to keep leading zeros.</p>
  <a href="/api/trainees/template" download>${icon("file-spreadsheet")} Download Excel template</a>
  <form><label>Excel workbook · up to 5 MB and 1,000 trainees<span><input name="sheet" type="file" required accept=".xlsx"></span></label><button>Preview import</button></form>`,
   );
@@ -440,9 +494,9 @@ function reviewRows(rows, directory = false) {
   const issues = rows.filter((r) => r.errors.length).length;
   const preview = managementDialog(
     "Review import",
-    `<p>${rows.length} trainees · ${issues ? issues + " rows need corrections. Check your source and try again." : "All rows are ready. Each trainee will receive a unique login password."}</p>
-   <div class="importRows"><table><thead><tr><th>Row</th><th>Employee ID</th><th>Name</th><th>Role</th><th>Years</th><th>Check</th></tr></thead>
-   <tbody>${rows.map((r) => `<tr><td>${r.line}</td><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.role)}</td><td>${r.years ?? "—"}</td><td class="${r.errors.length ? "red" : "right"}">${r.errors.join(", ") || "Ready"}</td></tr>`).join("")}</tbody></table></div>
+    `<p>${rows.length} trainees · ${issues ? issues + " rows need corrections. Check your source and try again." : "All rows are ready. Trainees with an email address receive an invitation. You’ll see a generated password for everyone else."}</p>
+   <div class="importRows"><table><thead><tr><th>Row</th><th>Employee ID</th><th>Name</th><th>Role</th><th>Years</th><th>Email</th><th>Manager</th><th>Check</th></tr></thead>
+   <tbody>${rows.map((r) => `<tr><td>${r.line}</td><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.role)}</td><td>${r.years ?? "—"}</td><td>${esc(r.email || "—")}</td><td>${esc(r.manager || "—")}</td><td class="${r.errors.length ? "red" : "right"}">${r.errors.join(", ") || "Ready"}</td></tr>`).join("")}</tbody></table></div>
    <div class="row">${directory ? "" : btn("Choose another file", "importTrainees()", "upload", "light")}${issues ? "" : '<button id="commitImport">Import ' + rows.length + " trainees</button>"}</div>`,
     true,
   );

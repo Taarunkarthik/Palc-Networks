@@ -5,6 +5,7 @@ const derive = promisify(scrypt);
 import ExcelJS from "exceljs";
 
 const headers = ["Employee ID", "Name", "Role", "Years of experience"];
+const optional = ["Email (optional)", "Manager ID (optional)"];
 const aliases = [
   ["employeeid", "empid", "employeeids", "id"],
   ["name", "employeename", "fullname", "traineename", "names"],
@@ -18,6 +19,8 @@ const aliases = [
     "experienceyears",
     "experienceinyears",
   ],
+  ["emailoptional", "email", "emailaddress", "workemail"],
+  ["manageridoptional", "managerid", "manager"],
 ];
 const hash = (code) => createHash("sha256").update(code).digest("hex");
 const clean = (v) => (typeof v === "string" ? v.trim() : "");
@@ -29,9 +32,9 @@ async function template() {
   const sheet = book.addWorksheet("Trainees", {
     views: [{ state: "frozen", ySplit: 1 }],
   });
-  sheet.columns = headers.map((header, i) => ({
+  sheet.columns = [...headers, ...optional].map((header, i) => ({
     header,
-    width: [23, 35, 34, 28][i],
+    width: [23, 35, 34, 28, 38, 26][i],
     style: { numFmt: i === 3 ? "General" : "@" },
   }));
   sheet.getRow(1).height = 28;
@@ -61,11 +64,12 @@ async function parseFile(encoded) {
   const columns = aliases.map((names) =>
     findHeader.findIndex((h) => names.includes(h)),
   );
-  if (columns.includes(-1)) throw Error("Missing columns");
+  if (columns.slice(0, headers.length).includes(-1)) throw Error("Missing columns");
   const rows = [];
   sheet.eachRow((row, line) => {
     if (line === 1) return;
     const values = columns.map((n) => {
+      if (n < 0) return "";
       const c = row.getCell(n);
       if (
         c.formula ||
@@ -82,14 +86,15 @@ async function parseFile(encoded) {
       return c.text.trim();
     });
     if (values.some(Boolean)) {
-      const [id, name, role, years] = values;
-      rows.push({ line, id, name, role, years });
+      const [id, name, role, years, email, manager] = values;
+      rows.push({ line, id, name, role, years, email, manager });
     }
   });
   return rows;
 }
 
 import { archive } from "./records.js";
+import { validEmail } from "./mail.js";
 export function traineeManager({
   adminPassword,
   db,
@@ -113,7 +118,7 @@ export function traineeManager({
     const digest = digestFor(id);
     if (!digest)
       return id === "ADMIN"
-        ? password === adminPassword
+        ? hash(password) === hash(adminPassword)
         : demo.includes(id) && password === "demo";
     // Existing random, system-issued credentials retain their original format.
     if (!digest.startsWith("scrypt:")) return digest === hash(password);
@@ -176,12 +181,28 @@ export function traineeManager({
         errors.push("Role required (up to 60 characters)");
       if (!/^\d+(\.\d+)?$/.test(String(row.years).trim()) || years > 80)
         errors.push("Enter 0 to 80 years");
+      const email = clean(row.email).toLowerCase();
+      if (email && !validEmail(email)) errors.push("Invalid email address");
+      // Leaving the field out of an edit keeps the current manager.
+      const lead =
+        row.manager === undefined && original
+          ? read(original).manager || ""
+          : clean(row.manager).toUpperCase();
+      if (
+        lead &&
+        !db
+          .prepare("SELECT 1 FROM administrators WHERE id=? AND disabled=0")
+          .get(lead)
+      )
+        errors.push("Manager needs an active administrator account");
       return {
         line: row.line || i + 2,
         id,
         name,
         role,
         years: Number.isFinite(years) ? years : null,
+        email,
+        manager: lead,
         errors,
       };
     });
@@ -209,11 +230,18 @@ export function traineeManager({
         const rows = [];
         for (const r of external
           .prepare(
-            "SELECT id,name,role,years FROM portal_employees ORDER BY id",
+            "SELECT * FROM portal_employees ORDER BY id",
           )
           .iterate()) {
           if (!read(String(r.id).trim().toUpperCase()))
-            rows.push({ ...r, id: String(r.id ?? "") });
+            rows.push({
+              id: String(r.id ?? ""),
+              name: r.name,
+              role: r.role,
+              years: r.years,
+              email: r.email ?? "",
+              manager: r.manager ?? "",
+            });
           if (rows.length === maxRows) break;
         }
         if (!rows.length) return bad("No new employees to import.");
@@ -242,7 +270,8 @@ export function traineeManager({
     const u = typeof b.original === "string" && read(b.original);
     if (path !== "/trainees/add" && !u)
       return bad("Trainee no longer exists. Refresh the directory.");
-    const issued = [];
+    const issued = [],
+      invited = [];
     db.exec("BEGIN IMMEDIATE");
     try {
       if (path === "/trainees/add" || path === "/trainees/edit") {
@@ -256,8 +285,14 @@ export function traineeManager({
         const rows = validate(b.rows, edit ? u.id : null);
         const invalid = rows.find((r) => r.errors.length);
         if (invalid) throw Error(invalid.errors.join(". "));
-        for (const { id, name, role, years } of rows) {
-          const profile = { id, name, role: registry.ensure(role), years };
+        for (const { id, name, role, years, email, manager } of rows) {
+          const profile = {
+            id,
+            name,
+            role: registry.ensure(role),
+            years,
+            manager: manager || undefined,
+          };
           if (edit) {
             if (id !== u.id) {
               db.prepare("UPDATE contacts SET id=? WHERE id=?").run(id, u.id);
@@ -280,7 +315,10 @@ export function traineeManager({
               round: 1,
               addedAt: Date.now(),
             });
-            issued.push(issue(id));
+            // An invited trainee chooses a password from the emailed link instead.
+            const login = issue(id);
+            if (email) invited.push(api.invites.create(id, email));
+            else issued.push(login);
           }
         }
       } else if (path === "/trainees/remove") {
@@ -290,6 +328,7 @@ export function traineeManager({
         if (demo.includes(u.id)) credentials.run(u.id, "disabled");
       } else if (path === "/trainees/password") {
         issued.push(issue(u.id));
+        api.invites.cancel(u.id);
       } else throw Error("Unknown action.");
       db.exec("COMMIT");
     } catch (e) {
@@ -297,17 +336,21 @@ export function traineeManager({
       return bad(e.message);
     }
     if (u && path !== "/trainees/add") invalidate(u.id);
+    if (invited.length) api.invites.sendAll(invited);
     res.json({
       learners: all(),
       issued,
+      invited: invited.map(({ id, email }) => ({ id, email })),
       roles: registry.names(),
       settings: registry.list(),
     });
   }
-  return {
+  const api = {
     handle,
     verify,
     issue,
+    // services.js supplies this once mail is ready.
+    invites: null,
     verifyCurrent: (id, p) => verify(id, p, adminPassword),
     async recover(id, next, valid) {
       if (
@@ -323,4 +366,5 @@ export function traineeManager({
     },
     changePassword,
   };
+  return api;
 }

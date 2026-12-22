@@ -4,10 +4,18 @@
 
 ## Daily administration
 
-- **Administrators** is available to the original `ADMIN` account. Create a named login for each administrator and save the generated password from the one-time display. Choose **Full administrator**, **Course editor only** or **Report viewer only**. Editors manage and preview course content without trainee reports. Viewers can read and export reports and certificates without changing them. Changing access ends that administrator’s sessions. Only the owner can create administrators, disable or enable them, and reset their passwords. Disabling an account or resetting a password closes that account’s sessions.
-- **Notifications** opens the bell inbox for the signed-in account. Opening it marks the displayed updates and earlier entries as read. Admins receive notices for training completions, blocked accounts, question shortages, certificate changes and feedback. Trainees receive deadline, access and enrollment updates.
+- **Administrators** is available to the original `ADMIN` account. Create a named login for each administrator and save the generated password from the one-time display. Choose **Full administrator**, **Course editor only**, **Report viewer only** or **Team manager (own trainees only)**. Editors manage and preview course content without trainee reports. Viewers can read and export reports and certificates without changing them. Changing access ends that administrator’s sessions. Only the owner can create administrators, disable or enable them, and reset their passwords. Disabling an account or resetting a password closes that account’s sessions.
+- **Notifications** opens the bell inbox for the signed-in account. Opening it marks the displayed updates and earlier entries as read. Admins receive notices for training completions, blocked accounts, question shortages, certificate changes and feedback. Trainees receive deadline, access and enrollment updates. When a deadline passes, administrators get one notice and one email listing the overdue trainees. Emails go to administrators with a verified address.
 - In **Trainees**, select individual checkboxes or **Select filtered**. Choose **Manage selected** to review all selected people, including those hidden by a later filter. Apply an extension, restore blocked accounts, change roles or remove trainees. Review the names before entering `REMOVE` to move those accounts to Trash. If anyone is ineligible, the whole batch stays unchanged.
 - Under **Certificates**, open a trainee’s report to revoke a certificate. The old QR lookup stops validating and the download disappears. Reissuing creates a fresh ID while keeping the original completion date. Copies already saved on another device cannot be recalled.
+
+## Team managers
+
+A team manager sees the dashboard, reports and exports for assigned trainees only, and cannot change them or open the activity log. Create the account under **Administrators**, then pick the manager in **Add trainee** or **Edit trainee**. To assign several people at once, select them in **Trainees**, choose **Manage selected** and set the manager. The import accepts the manager’s ID in the **Manager ID** column.
+
+## Two-step sign-in
+
+Open **My profile** from the account menu and choose **Set up two-step sign-in**. Scan the code with an authenticator app, enter the six digits and store the eight recovery codes somewhere safe. Each recovery code works once. If an administrator loses the phone, **ADMIN** can reset it under **Administrators**. If ADMIN loses both the phone and the codes, run `npm run reset-two-step -- ADMIN` on the server.
 
 ## Helping a trainee resume
 
@@ -21,11 +29,11 @@
 
 ## Managing trainees
 
-In Overview or Trainees, use Add trainee or Import Excel. The import dialog includes an .xlsx template. Put Employee ID, Name, Role and Years of experience on the first sheet, using text for IDs that start with zero. Imports accept up to 1,000 rows and 5 MB. Check the preview before importing. Duplicate IDs and invalid rows stop the entire batch.
+In Overview or Trainees, use Add trainee or Import Excel. The import dialog includes an .xlsx template. Put Employee ID, Name, Role and Years of experience on the first sheet, using text for IDs that start with zero. Email and Manager ID are optional columns. Imports accept up to 1,000 rows and 5 MB. Check the preview before importing. Duplicate IDs and invalid rows stop the entire batch.
 
 IDs use uppercase letters, digits, periods, underscores, @ or hyphens and start with a letter or digit. Enter 0 to 80 years, including fractional years. Roles outside the sample list use generic scenarios.
 
-After creation save the generated passwords from the one-time display. Each password works until the trainee changes it or an administrator resets it. Passwords are excluded from reports. The seven-day deadline starts when the trainee chooses Begin training.
+Trainees with an email address receive a link to choose their own password. It works once and expires after seven days. Choose **Resend invitation** in the trainee report to send a new one, which cancels the old link. For everyone else, save the generated passwords from the one-time display after creation. Each password works until the trainee changes it or an administrator resets it. Passwords are excluded from reports. The seven-day deadline starts when the trainee chooses Begin training.
 
 Open a trainee report to edit the profile, reset their password or remove the account. Editing preserves past attempts and signs out active sessions. Removing a trainee deactivates access and moves the record into Trash. Select **Restore** to recover progress and issue a new password. The employee ID must be free. A previously issued certificate can validate again after restoration.
 
@@ -35,12 +43,13 @@ Open a trainee report to edit the profile, reset their password or remove the ac
 
 Module, segment and question forms retain unsaved edits in the current tab for the same draft revision. Reopen the same form to recover them. Save to the shared draft before closing the tab or switching revisions. **Discard local edits** clears the form copy.
 
-Sign in as ADMIN and select Course editor. Add or rename a module, then select a segment to edit slides and notes, attach learning material or replace its questions. Removing a module removes its segments from the draft. Save edits as you go. Discard draft restores the published version.
+Sign in as ADMIN and select Course editor. Add or rename a module, then select a segment to edit slides, detailed reading and role notes, attach learning material or replace its questions. Removing a module removes its segments from the draft. Save edits as you go. Discard draft restores the published version.
 
 - Files up to 25 MB each are stored in SQLite. PDF, MP4, MP3, PNG and JPEG display inside the lesson. PPTX, DOCX and TXT are downloadable. Slide text provides the read-aloud transcript.
-- Download the Excel template from the assignment section. In the first sheet use Question, Option A, Option B, Option C, Option D, Correct answer (single letter A–D), and optionally Role, Min years, Max years and Difficulty. Role matches the trainee's role without regard to case. Both year boundaries are inclusive. Blank filters apply to all trainees. Preview the workbook before confirming the replacement. Each segment accepts 16–2,000 rows in one .xlsx file up to 5 MB.
+- Download the Excel template from the assignment section. In the first sheet use Question, Option A, Option B, Option C, Option D, Correct answer (single letter A–D), and optionally Role, Min years, Max years, Difficulty and Topic. Topic names appear under **Topics to revise** on the trainee’s result page. Role matches the trainee's role without regard to case. Both year boundaries are inclusive. Blank filters apply to all trainees. Preview the workbook before confirming the replacement. Each segment accepts 16–2,000 rows in one .xlsx file up to 5 MB.
 - Plan at least 16 eligible questions per attempt, or 32 for two full attempts. The portal warns about low coverage and uses paired questions if standalone questions run out. Fewer than 16 eligible source questions can still block an assignment. Use Add questions in a trainee report to supplement an existing enrollment.
 - Publish course applies the draft to future starts, including provisioned accounts that have not yet begun. Existing trainees keep their original course, files and scoring history. The dashboard compares completion by module ID. Reports and exports use each trainee's version.
+- The detailed reading supplied with the default course is a draft. Have the relevant team review it before real use.
 - Back up the SQLite database with its course versions and attachments. Version 1 contains the initial six modules. The original sample question generators use course.js and topics.js.
 
 ### Individual questions

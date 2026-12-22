@@ -1,6 +1,6 @@
 const selectedTrainees = new Set();
 function rowSelection(u) {
-  if (identity.access === "viewer") return "";
+  if (readOnly()) return "";
   if (tab === "Certificates") return "";
   return `<input type="checkbox" class="pick" aria-label="Select ${esc(u.name)}" ${selectedTrainees.has(u.id) ? "checked" : ""} onchange="pickTrainee(this)">`;
 }
@@ -20,15 +20,15 @@ function updateSelection() {
 }
 function pickAll(select) {
   if (!select) selectedTrainees.clear();
+  // Include matches that are not on screen yet.
+  else for (const u of filteredLearners()) selectedTrainees.add(u.id);
   for (const input of document.querySelectorAll(".record .pick")) {
     input.checked = select;
-    if (select)
-      selectedTrainees.add(input.closest("[data-trainee]").dataset.trainee);
   }
   updateSelection();
 }
 function selectionBar() {
-  if (identity.access === "viewer") return "";
+  if (readOnly()) return "";
   return tab === "Certificates"
     ? ""
     : `<div class="row rosterTools bulkBar">${btn("Select filtered", "pickAll(true)", "list-checks", "bare")}${btn("Clear selection", "pickAll(false)", "x", "bare")}<button id="bulkAction" ${!selectedTrainees.size ? "disabled" : ""} onclick="bulkDialog()">Manage selected (${selectedTrainees.size})${icon("users")}</button></div>`;
@@ -39,7 +39,7 @@ function bulkDialog() {
   const modal = featureForm(
     "Manage " + ids.length + " trainees",
     `<details><summary>Review selected people, including hidden rows</summary><div class="timeline">${rows.map((u) => esc(u.name + " · " + u.id + " · " + status(u))).join("<br>")}</div></details>
- <label>Action<span><select name="action"><option value="extend">Extend deadlines</option><option value="unblock">Restore blocked accounts</option><option value="role">Change role</option><option value="remove">Remove trainees permanently</option></select></span></label>
+ <label>Action<span><select name="action"><option value="extend">Extend deadlines</option><option value="unblock">Restore blocked accounts</option><option value="role">Change role</option><option value="manager">Assign a manager</option><option value="remove">Remove trainees permanently</option></select></span></label>
  <div id="bulkFields"></div>`,
     "Apply changes",
     async (data, d) => {
@@ -59,6 +59,7 @@ function bulkDialog() {
       unblock:
         "<p>Select blocked accounts only. This clears their full-screen warnings.</p>",
       role: `<label>New role<span><select name="role">${roles.map((r) => "<option>" + esc(r) + "</option>").join("")}</select></span></label><p>Select unfinished trainees with no open puzzle.</p>`,
+      manager: `<label>Manager<span><select name="manager"><option value="">No manager</option>${managers.map((m) => `<option value="${esc(m.id)}">${esc(m.name)} · ${esc(m.id)}</option>`).join("")}</select></span></label><p>A team manager sees reports and overdue alerts for their own trainees only.</p>`,
       remove: `<div class="warning">Move ${ids.length} accounts to Trash. Their certificates will be inactive until restored.</div><label>Type REMOVE to confirm<span><input required pattern="REMOVE" name="confirm" autocomplete="off"></span></label>`,
     }[input.value];
   };
@@ -74,8 +75,8 @@ async function administrators(data) {
    .map(
      (
        a,
-     ) => `<section class="title"><div><strong>${esc(a.name)}</strong><small>${esc(a.id)} · ${a.disabled ? "Disabled" : "Active"} · ${a.access}</small></div>
- ${a.id === "ADMIN" ? "Owner" : `<div class="row">${btn("Permissions", "accessForm('" + a.id + "','" + a.access + "')", "settings", "light")}${btn("Reset password", "adminChange('reset','" + a.id + "')", "key-round", "light")}${btn(a.disabled ? "Enable" : "Disable", "adminChange('" + (a.disabled ? "enable" : "disable") + "','" + a.id + "')", a.disabled ? "user-check" : "user-x", "light")}</div>`}</section>`,
+     ) => `<section class="title"><div><strong>${esc(a.name)}</strong><small>${esc(a.id)} · ${a.disabled ? "Disabled" : "Active"} · ${accessNames[a.access]} · Two-step sign-in ${a.twoStep ? "on" : "off"}</small></div>
+ ${a.id === "ADMIN" ? "Owner" : `<div class="row">${btn("Permissions", "accessForm('" + a.id + "','" + a.access + "')", "settings", "light")}${btn("Reset password", "adminChange('reset','" + a.id + "')", "key-round", "light")}${a.twoStep ? btn("Reset two-step", "adminChange('resetTwoStep','" + a.id + "')", "smartphone", "light") : ""}${btn(a.disabled ? "Enable" : "Disable", "adminChange('" + (a.disabled ? "enable" : "disable") + "','" + a.id + "')", a.disabled ? "user-check" : "user-x", "light")}</div>`}</section>`,
    )
    .join("")}</div>`,
     true,
@@ -93,7 +94,7 @@ function addAdmin() {
 function adminChange(action, id) {
   featureForm(
     "Confirm administrator change",
-    `<p>${action === "reset" ? "Reset the password for" : action === "enable" ? "Restore access for" : "Disable access for"} ${esc(id)}? Existing sessions will close.</p>`,
+    `<p>${action === "reset" ? "Reset the password for" : action === "resetTwoStep" ? "Remove two-step sign-in for" : action === "enable" ? "Restore access for" : "Disable access for"} ${esc(id)}? Existing sessions will close.</p>`,
     "Confirm",
     () => changeAdmin({ action, id }),
   );
@@ -117,7 +118,7 @@ function reportActions(u) {
  ${(u.migrations || []).map((m) => "<small>Course " + m.from + " → " + m.to + " · " + m.retained + " passes retained · " + date(m.at) + "</small>").join("")}
  ${u.archived?.length ? `<details><summary>Archived attempts from removed segments (${u.archived.length})</summary>${u.archived.map((a, i) => "<h3>" + esc(a.title + " / " + a.name) + "</h3>" + attemptLog(a.attempt, i)).join("")}</details>` : ""}`;
 }
-const reportTarget = () => learners.find((u) => u.id === selectedId);
+const reportTarget = () => record;
 async function reportUpdate(path, data) {
   const r = await api(path, data);
   learners = r.learners;
