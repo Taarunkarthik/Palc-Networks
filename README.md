@@ -177,4 +177,5 @@ The server listens on `127.0.0.1`. Set `PORT` to change the default port or `DB_
 Before starting a new assessment, trainees must select **I have completed this lesson**, or finish the slide sequence and choose **Go to assignment**. The server records that confirmation for the current segment and module attempt and rejects assessment starts without it. An existing assessment can be resumed. Restarting a failed module requires confirming the lessons again. Confirmation records the trainee's declaration of completion and does not measure comprehension or time spent reading.
 
 Retakes prefer unused eligible questions, then unused combinations. When those are exhausted, previously used eligible questions fill the remaining tiles. Each puzzle still contains 16 distinct questions with shuffled options. Repetition therefore never blocks another retake, provided the segment contains at least 16 eligible distinct questions for the trainee's profile. Administrators must supply that minimum when authoring a course.
-`nVerification for these changes passed all seven backend tests and the browser workflow in Edge and Chrome. Firefox and Safari have not been verified.
+
+Verification for these changes passed all seven backend tests and the browser workflow in Edge and Chrome. Firefox and Safari have not been verified.
