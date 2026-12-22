@@ -2,9 +2,9 @@
 
 # PalC Networks · Training Portal
 
-**A seven-day onboarding course with role-specific puzzles, progress reports and PDF certificates.**
+**A seven-day onboarding course with role-specific lessons and tests, progress reports and PDF certificates.**
 
-[Download the PowerPoint presentation (16 slides)](docs/media/PalC-Training-Portal.pptx?raw=true) · [Download the narrated walkthrough (MP4, 2 min 11 sec)](docs/media/PalC-Portal-Walkthrough.mp4?raw=true)
+[Download the PowerPoint presentation (21 slides)](docs/media/PalC-Training-Portal.pptx?raw=true) · [Download the narrated walkthrough (MP4, 2 min 42 sec)](docs/media/PalC-Portal-Walkthrough.mp4?raw=true)
 
 [Run the demo](#run-the-demo) · [Explore the dashboard](#explore-the-dashboard) · [Trainee walkthrough](#trainee-walkthrough) · [Admin workflows](#admin-workflows) · [Course rules](#course-rules) · [Administrator guide](docs/admin-guide.md)
 
@@ -34,9 +34,6 @@ If you set `ADMIN_PASSWORD` before the first start, use that value instead of th
 
 > [!TIP]
 > Sign in as **ADMIN** first. The 12 fictional **SAMPLE** records populate the reports. Use **DEMO01** or **DEMO02** to take the course yourself. A private browser window lets you keep both views open.
-
-> [!NOTE]
-> The presentation and video show the portal before the latest changes. Trainees now see their marks, and a failed test repeats one segment instead of the whole module.
 
 ## Navigation and appearance
 
@@ -116,6 +113,8 @@ The seven-day deadline starts when a trainee begins training. The default course
 4. **Unlock the next module.** Pass all five segments.
 5. **Submit the course.** Submit the completed course, then [rate the training to unlock the PDF](#feedback-and-certificates).
 
+![Result page after a failed test: 10 of 16 correct, with the topics to revise](docs/result.png)
+
 | Default experience | Difficulty | Example task |
 | --- | --- | --- |
 | Under 2 years | Easy | Classify a workplace scenario |
@@ -148,6 +147,8 @@ Only one tab or device may control a puzzle. If you close that tab, allow up to 
 - Choose **Review** on a passed segment to revisit the material without opening another assessment. The countdown on Home shows the time remaining.
 - Slides and uploaded audio and video resume in the same browser. Read-aloud resumes from word boundaries when the browser voice provides them.
 - Open **My profile → Accessibility** for larger text and reduced motion.
+
+![Lesson notes ending with a note for the network operations role](docs/lesson.png)
 
 ## Sign-in and security
 

@@ -82,6 +82,20 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
     .getByText("Course published", { exact: true })
     .waitFor({ state: "hidden" });
   await p.waitForSelector("#records [data-trainee=SAMPLE02]");
+  // A team manager has no selection column, so the trainee rows need their own layout.
+  const lead = await p.request.post(base + "/api/admins", {
+    data: { action: "create", id: "LEAD", name: "Team Lead", access: "manager" },
+  });
+  const { login } = await lead.json();
+  await post("bulk", { action: "manager", manager: "LEAD", ids: ["SAMPLE02"] });
+  await post("logout", {});
+  await post("login", { id: "LEAD", password: login.password });
+  await p.goto(base);
+  await p.locator(".railLink[aria-label=Trainees]").click();
+  const row = p.locator("#records .record");
+  await row.waitFor();
+  assert.equal(await row.count(), 1);
+  assert.ok((await row.boundingBox()).height < 120, "Trainee row is too tall");
   await post("logout", {});
   await post("login", { id: "DEMO02", password: "demo" });
   await post("enroll", { name: "Test Learner", years: 2, role: "Sales" });

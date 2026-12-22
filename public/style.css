@@ -255,7 +255,7 @@ form label span,
 form label span:focus-within,
 .search:focus-within {
   border-color: #7593ff;
-  box-shadow: 0 0 0 4px #5772ff20;
+  box-shadow: 0 0 0 3px #5772ff80;
 }
 input,
 select {

@@ -1,4 +1,4 @@
-main[data-access="viewer"]
+main:is([data-access="viewer"], [data-access="manager"])
   :is(
     .report .rosterTools,
     .report .warning button,
@@ -14,6 +14,10 @@ main[data-access="editor"] #portalRail .railGroup:not(:has(button)) {
 :focus-visible {
   outline: 3px solid #579cff;
   outline-offset: 3px;
+}
+/* The surrounding field already shows a focus ring. */
+:is(form label span, .search) :is(input, select):focus-visible {
+  outline: none;
 }
 .largeType
   :is(
@@ -163,7 +167,7 @@ main[data-access="editor"] #portalRail .railGroup:not(:has(button)) {
 button:disabled {
   cursor: default;
 }
-main[data-access="viewer"] .record.selectable {
+main:is([data-access="viewer"], [data-access="manager"]) .record.selectable {
   grid-template-columns: minmax(0, 1fr) auto auto auto;
 }
 #management form > small[role="status"]:empty {
@@ -187,7 +191,7 @@ main[data-access="viewer"] .record.selectable {
   padding: 8px;
 }
 @media (max-width: 760px) {
-  main[data-access="viewer"] .record.selectable {
+  main:is([data-access="viewer"], [data-access="manager"]) .record.selectable {
     display: flex;
     flex-wrap: wrap;
   }

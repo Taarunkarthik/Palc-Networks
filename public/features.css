@@ -21,6 +21,16 @@
   margin: 14px 0;
   flex-wrap: wrap;
 }
+.reportTools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reportTools input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #526fff;
+}
 .reportTools select,
 textarea {
   width: auto;
