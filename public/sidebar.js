@@ -71,6 +71,7 @@ function portalSidebar(section, isAdmin) {
     ${item("Roles", "sliders-horizontal", "Roles & difficulty")}
     ${item(null, "history", "Activity log", 0, "showActivity()")}
     ${item(null, "messages-square", "Feedback", 0, "feedbackList()")}
+    ${identity.id === "ADMIN" ? item(null, "user-check", "Registration requests", 0, "registrationRequests()") : ""}
     ${identity.id === "ADMIN" ? item(null, "shield-check", "Administrators", 0, "administrators()") : ""}
     </div>` : `<div class="railGroup"><small>Learning</small>
     ${item("Training", "layout-dashboard", "Training", 0, "home()")}

@@ -118,6 +118,8 @@ const ops = services({
   all,
   tools,
 });
+import { registrations } from "./registration.js";
+const register = registrations(db, ops, read);
 app.disable("x-powered-by");
 if (production) app.set("trust proxy", "loopback");
 // Event attributes are part of the interface, so script-src-attr allows them. Injected
@@ -440,6 +442,7 @@ app.use("/api", async (req, res, next) => {
     ["/pulse", "/notifications"].includes(path)
   )
     return tools.common(id, key, path, b, res);
+  if (["/register-code","/register-submit","/registration-admin"].includes(path)) return register(req,res,id,fail);
   if ((await ops.handle(req, res, id, key)) !== false) return;
   if (id && sessions.get(key) !== id) return fail("Please sign in.", 401);
   if (path === "/login" && req.method === "POST") {

@@ -69,6 +69,17 @@ For Excel templates, course publishing, question banks and account management, s
 
 ## Trainee walkthrough
 
+### First-time registration with admin approval
+
+Employees whose ID has already been added to the portal can request access before choosing their first portal password or starting training. The employee list may omit their email address.
+
+1. On the sign-in page, select **First time? Register here**, enter your employee ID and email address, and select **Send code**.
+2. Enter the six-digit email code within ten minutes, choose a password and select **Request approval**.
+3. The owner administrator signs in as **ADMIN** and opens **Registration requests** in the sidebar. The email code verifies access to the inbox. Before selecting **Approve**, confirm with HR that the email belongs to the employee identified in the request. Select **Reject** if the details cannot be verified.
+4. After approval, the employee signs in with their employee ID and chosen password.
+
+For a local test, upload a new employee ID with no email and use the code written to `local-mail/`. For delivery to employee inboxes, configure `SMTP_URL` and `MAIL_FROM` as described in the [operations guide](docs/operations.md).
+
 Use **Training** to resume your current lesson or assignment, **Modules** to browse your learning path and **Certificate** to check what you still need to do before downloading your certificate. Select the PalC Networks logo to return to **Training**.
 
 1. Sign in as **DEMO01** in a private window. Choose a role and enter your experience to see how the course adapts.

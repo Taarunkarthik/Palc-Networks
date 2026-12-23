@@ -144,3 +144,23 @@ test("One upload creates accounts and emails people a link to set a password", a
   await a("performance.pdf?id=N4");
   await a("trainees.xlsx");
 });
+
+test("Employee with no listed email registers only after OTP and owner approval", async (t) => {
+  const { client, password, mail } = await testPortal(t);
+  const admin = client(), employee = client();
+  await admin("login", { id: "ADMIN", password });
+  await admin("trainees/upload", { file: encode("Employee ID,Name\nREG1,Example Employee") });
+  const { ticket } = await employee("register-code", { id:"reg1", email:"employee@example.com" });
+  const code = mail().find(m => m.includes("Training registration code")).match(/code is (\d{6})/)[1];
+  const next = "my registration password";
+  await employee("register-submit", { ticket, code:"incorrect", password:next }, 400);
+  await employee("register-submit", { ticket, code, password:next });
+  await employee("register-submit", { ticket, code, password:next }, 400);
+  await employee("login", { id:"REG1", password:next }, 400);
+  const {items} = await admin("registration-admin");
+  assert.equal(items[0].email,"employee@example.com");
+  const action = {ticket:items[0].ticket,action:"approve"};
+  await employee("registration-admin", action, 403);
+  await admin("registration-admin", action);
+  await employee("login", { id:"REG1", password:next });
+});

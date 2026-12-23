@@ -340,3 +340,46 @@ async function coverageNotice() {
 async function showCoverage() {
   managementDialog("Question coverage", await coverageNotice(), true);
 }
+function firstRegistration() {
+  const d = managementDialog("First-time registration", '<form><label>Employee ID<input name="id" required maxlength="64"></label><label>Email address<input name="email" type="email" required></label><button>Send code</button></form>');
+  const form = d.querySelector("form");
+  let ticket;
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      d.querySelector(".formError").textContent = "";
+      if (!ticket) {
+        ({ticket} = await request("register-code",data));
+        form.innerHTML = '<p>If your employee record is eligible, a code will arrive in your inbox. Enter it within 10 minutes.</p><label>Email code<input name="code" required pattern="[0-9]{6}" autocomplete="one-time-code"></label><label>Create password<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label><button>Request approval</button>';
+      } else {
+        await request("register-submit",{...data,ticket});
+        form.replaceWith(document.createTextNode("Registration submitted. Once your administrator approves your identity, sign in with your employee ID and chosen password."));
+      }
+    } catch(error) { d.querySelector(".formError").textContent = error.message; }
+    finally { button.disabled = false; }
+  };
+}
+async function registrationRequests() {
+  const {items} = await request("registration-admin");
+  const d = managementDialog("Registration requests",items.length ? "<p>Confirm the employee ID and email with HR before approving access.</p>" : "<p>No pending registrations.</p>");
+  for (const r of items) {
+    const row = document.createElement("div");
+    row.className = "card";
+    row.innerHTML = "<strong>"+esc(r.name || r.id)+"</strong><p>"+esc(r.id)+" · "+esc(r.email)+"</p>";
+    for (const action of ["approve","reject"]) {
+      const button = document.createElement("button");
+      button.textContent = action==="approve" ? "Approve" : "Reject";
+      button.onclick = async () => {
+        try {
+          await request("registration-admin",{ticket:r.ticket,action});
+          await registrationRequests();
+        } catch(error) { d.querySelector(".formError").textContent = error.message; }
+      };
+      row.append(button);
+    }
+    d.querySelector(".dialogBody").append(row);
+  }
+}

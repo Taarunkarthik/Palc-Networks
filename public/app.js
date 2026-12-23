@@ -137,7 +137,7 @@ function login() {
   <label>Password<span>${icon("lock-keyhole")}<input name="password" placeholder="Enter your password" type="password" autocomplete="current-password" required><button type="button" aria-label="Show or hide password" class="bare" onclick="const p=this.previousElementSibling;p.type=p.type==='text'?'password':'text'">${icon("eye")}</button></span></label>
   <button>Sign in ${icon("arrow-right")}</button></form>
   <a class="button light ssoButton" href="/api/sso/start" hidden></a>
-  <button class="bare" onclick="recoverAccount()">Forgot password?</button><div class="demo" hidden><b>Trainee demo</b><small>Default password is <strong>demo</strong> unless changed.</small>
+  <button class="bare" onclick="firstRegistration()">First time? Register here</button><button class="bare" onclick="recoverAccount()">Forgot password?</button><div class="demo" hidden><b>Trainee demo</b><small>Default password is <strong>demo</strong> unless changed.</small>
   <div class="row">${["DEMO01", "DEMO02"].map((id) => '<button class="light" onclick="fill(this)">' + id + "</button>").join("")}</div><small>Admins sign in with their own ID and password.</small></div>`);
   const demoBox = document.querySelector(".demo");
   api("config").then((cfg) => {
