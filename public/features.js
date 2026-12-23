@@ -457,6 +457,7 @@ async function eventForm(id) {
   <label>Details<textarea name="details" rows="3" maxlength="2000">${esc(e?.details || "")}</textarea></label>
   <button>${id ? "Save event" : "Create event"}</button></form>`,
   );
+  dialog.classList.add("eventDialog");
   dialog.querySelector("form").onsubmit = (ev) => {
     ev.preventDefault();
     manage(async () => {

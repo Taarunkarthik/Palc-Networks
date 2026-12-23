@@ -497,7 +497,7 @@ dialog.illuminatedNotice::backdrop {
   .illuminatedNotice { animation: none; }
 }
 
-#management.registrationDialog form input {
+#management:is(.registrationDialog, .eventDialog) form :is(input, textarea) {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -510,10 +510,11 @@ dialog.illuminatedNotice::backdrop {
   color: #f4f7ff;
   caret-color: currentColor;
 }
-#management.registrationDialog input::placeholder { color: #b6c1d8; opacity: 1; }
-#management.registrationDialog input:focus-visible { outline: 3px solid #80aaff; outline-offset: 2px; }
-[data-theme="light"] #management.registrationDialog input { background: white; color: #18243b; border-color: #687b98; }
-[data-theme="light"] #management.registrationDialog input::placeholder { color: #566581; }
+#management.eventDialog form textarea { height: auto; resize: vertical; }
+#management:is(.registrationDialog, .eventDialog) :is(input, textarea)::placeholder { color: #b6c1d8; opacity: 1; }
+#management:is(.registrationDialog, .eventDialog) :is(input, textarea):focus-visible { outline: 3px solid #80aaff; outline-offset: 2px; }
+[data-theme="light"] #management:is(.registrationDialog, .eventDialog) form :is(input, textarea) { background: white; color: #18243b; border-color: #687b98; }
+[data-theme="light"] #management:is(.registrationDialog, .eventDialog) :is(input, textarea)::placeholder { color: #566581; }
 
 /* Compact cards for pending registration requests. */
 #management .dialogBody:has(> .card) { display: block; }
