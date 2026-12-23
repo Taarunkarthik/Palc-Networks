@@ -275,7 +275,11 @@ export function services({
       return res.json({ ok: true, email: invitation.email });
     }
     if (path === "/account" && id)
-      return res.json({ email: contact(id) || "", local: localMail });
+      return res.json({
+        email: contact(id) || "",
+        phone: read(id)?.phone || "",
+        local: localMail,
+      });
     const reset = path === "/forgot" || path === "/reset";
     if (
       post &&

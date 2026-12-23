@@ -1,19 +1,39 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import nodemailer from "nodemailer";
 
 const smtp = process.env.SMTP_URL
   ? nodemailer.createTransport(process.env.SMTP_URL, { requireTLS: true })
   : null;
 export const localMail = !smtp;
-export async function mail(to, subject, text) {
-  if (smtp)
-    return smtp.sendMail({ from: process.env.MAIL_FROM, to, subject, text });
+export async function mail(to, subject, text, html, attachments) {
+  if (smtp) {
+    // People should see the company name, not just a mailbox address.
+    const from = process.env.MAIL_FROM?.includes("<")
+      ? process.env.MAIL_FROM
+      : "PalC Networks <" + process.env.MAIL_FROM + ">";
+    return smtp.sendMail({
+      from,
+      to,
+      subject,
+      text,
+      ...(html ? { html } : {}),
+      ...(attachments ? { attachments } : {}),
+    });
+  }
   const directory = process.env.LOCAL_MAIL_DIR || "local-mail";
   mkdirSync(directory, { recursive: true, mode: 0o700 });
+  // Saved messages should preview in a browser, so attached images are inlined.
+  let preview = html || "";
+  for (const a of attachments || [])
+    if (a.cid)
+      preview = preview.replaceAll(
+        "cid:" + a.cid,
+        "data:image/png;base64," + readFileSync(a.path).toString("base64"),
+      );
   writeFileSync(
     directory + "/" + Date.now() + "-" + randomUUID() + ".txt",
-    [to, subject, text].join("\n\n"),
+    [to, subject, text, preview].filter(Boolean).join("\n\n"),
     { mode: 0o600 },
   );
 }

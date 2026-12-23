@@ -251,6 +251,32 @@ function analytics() {
       days.set(day, (days.get(day) || 0) + 1);
     }
     const rate = (n, d) => Math.round((100 * n) / Math.max(1, d));
+    const commentRows = rated
+      .slice()
+      .sort((a, b) => b.feedback.at - a.feedback.at)
+      .map((u) => {
+        const f = u.feedback,
+          note = f.comment?.trim();
+        return (
+          '<div class="comment ' +
+          (f.rating >= 4 ? "pos" : "neg") +
+          (note ? " note" : "") +
+          '"><div><strong>' +
+          esc(u.name) +
+          "</strong><small>" +
+          esc(u.role || "Role not set") +
+          " · " +
+          date(f.at) +
+          '</small><span class="stars">' +
+          stars(f.rating) +
+          "</span></div>" +
+          (note
+            ? "<p>" + esc(note) + "</p>"
+            : '<p class="muted">No written comment.</p>') +
+          "</div>"
+        );
+      })
+      .join("");
     const bars = (rows, max) =>
       rows
         .map(
@@ -301,6 +327,24 @@ function analytics() {
           ]),
           rated.length,
         ),
+      ) +
+      card(
+        "Feedback comments",
+        rated.length
+          ? "<p>" +
+            rated.filter((u) => u.feedback.comment?.trim()).length +
+            " written comments · " +
+            rated.filter((u) => u.feedback.rating <= 3).length +
+            " ratings of 3 or less.</p>" +
+            '<div class="commentFilters">' +
+            '<input type="radio" name="commentFilter" id="cf-all" checked><label for="cf-all">All</label>' +
+            '<input type="radio" name="commentFilter" id="cf-pos"><label for="cf-pos">Positive 4–5★</label>' +
+            '<input type="radio" name="commentFilter" id="cf-neg"><label for="cf-neg">Needs attention 1–3★</label>' +
+            '<input type="radio" name="commentFilter" id="cf-note"><label for="cf-note">With comment</label>' +
+            '<div class="commentList">' +
+            commentRows +
+            "</div></div>"
+          : "<p>Comments will appear here after trainees submit feedback.</p>",
       ) +
       card(
         "Module failure rates",

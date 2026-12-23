@@ -102,7 +102,7 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
   await p.goto(base);
   await p.waitForSelector("#remaining");
   const nav = p.getByRole("navigation", { name: "Trainee navigation" });
-  assert.equal(await nav.locator(".railLink").count(), 3);
+  assert.equal(await nav.locator(".railLink").count(), 4);
   await click("Collapse navigation");
   await click("Modules");
   await p.getByRole("heading", { name: "Training modules" }).waitFor();

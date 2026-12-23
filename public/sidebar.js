@@ -69,6 +69,7 @@ function portalSidebar(section, isAdmin) {
     <div class="railGroup"><small>Workspace</small>
     ${item("Course editor", "book-open")}
     ${item("Roles", "sliders-horizontal", "Roles & difficulty")}
+    ${item("Events", "calendar-days")}
     ${item(null, "history", "Activity log", 0, "showActivity()")}
     ${item(null, "messages-square", "Feedback", 0, "feedbackList()")}
     ${identity.id === "ADMIN" ? item(null, "user-check", "Registration requests", 0, "registrationRequests()") : ""}
@@ -76,6 +77,7 @@ function portalSidebar(section, isAdmin) {
     </div>` : `<div class="railGroup"><small>Learning</small>
     ${item("Training", "layout-dashboard", "Training", 0, "home()")}
     ${item("Modules", "layers", "Modules", 0, "home('Modules')")}
+    ${item("Calendar", "calendar-days", "Calendar", 0, "calendar()")}
     ${item("Certificate", "award", "Certificate", 0, "certificate()")}
     </div>`}
     <small class="railEmpty" hidden>No matching pages</small></div>

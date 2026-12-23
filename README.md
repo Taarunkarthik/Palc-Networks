@@ -73,12 +73,12 @@ For Excel templates, course publishing, question banks and account management, s
 
 Employees whose ID has already been added to the portal can request access before choosing their first portal password or starting training. The employee list may omit their email address.
 
-1. On the sign-in page, select **First time? Register here**, enter your employee ID and email address, and select **Send code**.
-2. Enter the six-digit email code within ten minutes, choose a password and select **Request approval**.
-3. The owner administrator signs in as **ADMIN** and opens **Registration requests** in the sidebar. The email code verifies access to the inbox. Before selecting **Approve**, confirm with HR that the email belongs to the employee identified in the request. Select **Reject** if the details cannot be verified.
-4. After approval, the employee signs in with their employee ID and chosen password.
+1. On the sign-in page, select **First time? Register here**, enter your employee ID, email address and phone number, and select **Send code**.
+2. Enter the six-digit email code within ten minutes, choose a password and select **Request approval**. Your email address receives a confirmation message and is kept with your account.
+3. The owner administrator signs in as **ADMIN** and opens **Registration requests** in the sidebar. The email code verifies access to the inbox. Before selecting **Approve**, confirm the employee's identity. Select **Reject** if the details cannot be verified.
+4. After approval, the employee receives an approval email and signs in with their employee ID and chosen password.
 
-For a local test, upload a new employee ID with no email and use the code written to `local-mail/`. For delivery to employee inboxes, configure `SMTP_URL` and `MAIL_FROM` as described in the [operations guide](docs/operations.md).
+For a local test, upload a new employee ID with no email and use the code written to `local-mail/`. For delivery to employee inboxes, configure `SMTP_URL` and `MAIL_FROM` as described in the [operations guide](docs/operations.md). The phone number is kept on the employee record.
 
 Use **Training** to resume your current lesson or assignment, **Modules** to browse your learning path and **Certificate** to check what you still need to do before downloading your certificate. Select the PalC Networks logo to return to **Training**.
 
@@ -101,7 +101,9 @@ Admins can preview and download certificates while feedback is pending. Every PD
 
 | When you need to… | Where to go |
 | --- | --- |
-| Review results by date | Open **Analytics**. Compare module failure rates, attempts per segment, missed questions, daily completions, feedback and certificate downloads. |
+| Review results by date | Open **Analytics**. Compare module failure rates, attempts per segment, missed questions, daily completions, feedback and certificate downloads. Filter the feedback comments by rating to see what trainees praised or struggled with. |
+| Schedule a session | Open **Events** and create one with a date, place and optional capacity. Trainees see it in their **Calendar** and register while seats remain. |
+| Control how many people can be approved | Open **Registration requests**. Approvals are capped (10 by default). Raise the limit at any time from the same dialog. |
 | Recover deleted work | Use **Trash** for trainees or **Course editor → Course trash** for modules, segments and questions. Restored content goes into the draft. |
 | Give another administrator access | Sign in as **ADMIN** and open **Administrators**. Save the one-time password for the new account. Only the original owner manages admin logins. |
 | Let a team lead follow their own trainees | Add an administrator with **Team manager** access, then choose that person as **Manager** on each trainee. See [team managers](docs/admin-guide.md#team-managers). |

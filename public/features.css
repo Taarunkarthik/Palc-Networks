@@ -496,3 +496,167 @@ dialog.illuminatedNotice::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .illuminatedNotice { animation: none; }
 }
+
+#management.registrationDialog form input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid #91a3c7;
+  border-radius: 9px;
+  background: #10192b;
+  color: #f4f7ff;
+  caret-color: currentColor;
+}
+#management.registrationDialog input::placeholder { color: #b6c1d8; opacity: 1; }
+#management.registrationDialog input:focus-visible { outline: 3px solid #80aaff; outline-offset: 2px; }
+[data-theme="light"] #management.registrationDialog input { background: white; color: #18243b; border-color: #687b98; }
+[data-theme="light"] #management.registrationDialog input::placeholder { color: #566581; }
+
+/* Compact cards for pending registration requests. */
+#management .dialogBody:has(> .card) { display: block; }
+#management .dialogBody > .card {
+  padding: 16px 18px;
+  border-radius: 14px;
+  margin: 0 0 10px;
+}
+#management .dialogBody > .card:last-child { margin-bottom: 0; }
+#management .dialogBody > .card strong { display: block; font-size: 15px; }
+#management .dialogBody > .card p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#management .dialogBody > .card .row { margin-top: 12px; gap: 10px; }
+#management .dialogBody > .card .row button { padding: 9px 16px; font-size: 13px; }
+
+/* Feedback comments in Analytics. */
+.commentFilters { margin-top: 10px; }
+.commentFilters input { position: absolute; opacity: 0; pointer-events: none; }
+.commentFilters label {
+  display: inline-flex;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  cursor: pointer;
+  margin: 0 6px 6px 0;
+}
+.commentFilters input:checked + label {
+  background: var(--blue);
+  border-color: transparent;
+  color: #fff;
+}
+.commentFilters input:focus-visible + label { outline: 2px solid #86b0ff; outline-offset: 2px; }
+#cf-pos:checked ~ .commentList .comment:not(.pos),
+#cf-neg:checked ~ .commentList .comment:not(.neg),
+#cf-note:checked ~ .commentList .comment:not(.note) { display: none; }
+.commentList { margin-top: 10px; display: grid; gap: 10px; max-height: 42vh; overflow: auto; }
+.comment { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.comment > div { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.comment small { color: var(--muted); }
+.comment .stars { margin-left: auto; letter-spacing: 2px; }
+.comment p { margin: 6px 0 0; font-size: 13px; }
+.comment.neg { border-left: 3px solid #cf3353; }
+.comment.pos { border-left: 3px solid #30a46c; }
+.comment p.muted { color: var(--muted); }
+
+/* Events admin page. */
+.eventList { display: grid; gap: 14px; margin-top: 18px; }
+.eventCard .title { align-items: flex-start; }
+.eventCard details { margin-top: 12px; }
+.eventCard summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.eventCard .statLine { margin-top: 8px; }
+
+/* Trainee calendar. */
+.calendarLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 18px;
+}
+@media (max-width: 900px) {
+  .calendarLayout { grid-template-columns: 1fr; }
+}
+.calendarHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.calendarHead h3 { margin: 0; }
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-top: 16px;
+}
+.calendarGrid > small {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 4px 0;
+}
+.calendarDay {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+}
+.calendarDay:hover:enabled { background: #ffffff10; transform: none; filter: none; }
+.calendarDay.today { border-color: var(--blue); }
+.calendarDay.selected { background: var(--blue); color: #fff; }
+.calendarDay.muted { opacity: 0.3; }
+.calendarDay i { width: 5px; height: 5px; border-radius: 50%; background: var(--mint); }
+.calendarDay.selected i { background: #fff; }
+.calendarHint {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.calendarHint svg { width: 15px; flex: none; }
+.session {
+  display: grid;
+  gap: 6px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.session:first-of-type { margin-top: 10px; }
+.session small { color: var(--muted); }
+.session p { font-size: 13px; }
+.session button { justify-self: start; padding: 9px 16px; font-size: 13px; }
+
+/* Upcoming sessions on the trainee dashboard. */
+.upcomingCard { margin-top: 18px; }
+.sessionList { display: grid; margin-top: 6px; }
+.session.compact {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 10px 0;
+}
+.session.compact:first-child { margin-top: 0; }
+.session.compact strong { grid-column: 1; }
+.session.compact small { grid-column: 1; }
+.session.compact button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: end;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.sessionDetails { display: grid; gap: 8px; margin-bottom: 16px; }
+.sessionDetails h3 { margin: 0; }
+.sessionDetails .statLine { margin: 0; }
+.sessionDetails p { font-size: 13px; }

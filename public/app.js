@@ -310,7 +310,8 @@ function home(section = "Training") {
  ${
    section === "Training"
      ? `<div class="feature"><section class="hero card" ${art(u.module)}><small class="tag">${current() ? "Module 0" + (u.module + 1) + " &nbsp; / &nbsp; Segment " + (u.segment + 1) + " of " + outline[u.module].lessons.length : "Course complete"}</small><h2>${esc(current()?.name || "") || "All modules passed"}</h2><p>${current() ? esc(outline[u.module].title) : u.completed && !u.feedback ? "A rating is required before you can download your certificate." : "Your next step is on the certificate page."}</p>${action()}</section>
- <section class="card progress"><h3>Learning progress</h3>${ring(progress(u), "Completed")}<small>${doneCount(u)} of ${total()} assignments passed</small></section></div>`
+ <section class="card progress"><h3>Learning progress</h3>${ring(progress(u), "Completed")}<small>${doneCount(u)} of ${total()} assignments passed</small></section></div>
+ ${section === "Training" ? `<section class="card upcomingCard" id="upcomingCard" hidden><div class="title"><div><small class="tag">Calendar</small><h3>Upcoming sessions</h3></div><button class="light" onclick="calendar()">Open calendar</button></div><div id="upcomingList" class="sessionList"></div></section>` : ""}`
      : ""
  }
  ${lastResult()}${bookmarks()}<div class="title"><h3>Your learning path</h3><small>${outline.length} modules · ${total()} assignments</small></div>
@@ -335,6 +336,7 @@ function home(section = "Training") {
  <p class="foot">Each segment ends with a puzzle. Pass every segment to unlock the next module. If you fail a test, you repeat that segment only.</p>`,
     section,
   );
+  if (section === "Training") loadUpcoming().catch(() => {});
 }
 function lesson(mi = user.module, si = user.segment) {
   reviewing = !preview && (mi !== user.module || si !== user.segment);
@@ -630,7 +632,7 @@ async function showProfile(isAdmin) {
   managementDialog(
     "My profile",
     `<div class="accountName row">${avatar(name)}<strong>${esc(name)}</strong></div>
- ${readingPrefs()}<dl class="accountFields">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}<div><dt>Verified email</dt><dd>${esc(account.email || "None yet")}</dd></div></dl>${btn(account.email ? "Change email" : "Verify email", "verifyEmail()", "mail", "light")}${isAdmin ? (twoStepOn && twoStepRequired ? "<p>Two-step sign-in is on.</p>" : btn(twoStepOn ? "Turn off two-step sign-in" : "Set up two-step sign-in", "twoStepForm()", "smartphone", "light")) : ""}${account.local ? "<p>Local demo • Messages appear in the project’s local-mail folder.</p>" : ""}`,
+ ${readingPrefs()}<dl class="accountFields">${fields.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}<div><dt>Verified email</dt><dd>${esc(account.email || "None yet")}</dd></div><div><dt>Phone</dt><dd>${esc(account.phone || "None yet")}</dd></div></dl>${btn(account.email ? "Change email" : "Verify email", "verifyEmail()", "mail", "light")}${isAdmin ? (twoStepOn && twoStepRequired ? "<p>Two-step sign-in is on.</p>" : btn(twoStepOn ? "Turn off two-step sign-in" : "Set up two-step sign-in", "twoStepForm()", "smartphone", "light")) : ""}${account.local ? "<p>Local demo • Messages appear in the project’s local-mail folder.</p>" : ""}`,
   );
 }
 function changePassword() {

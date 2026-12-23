@@ -146,21 +146,91 @@ test("One upload creates accounts and emails people a link to set a password", a
 });
 
 test("Employee with no listed email registers only after OTP and owner approval", async (t) => {
-  const { client, password, mail } = await testPortal(t);
+  const { client, password, mail, db } = await testPortal(t);
   const admin = client(), employee = client();
   await admin("login", { id: "ADMIN", password });
   await admin("trainees/upload", { file: encode("Employee ID,Name\nREG1,Example Employee") });
-  const { ticket } = await employee("register-code", { id:"reg1", email:"employee@example.com" });
-  const code = mail().find(m => m.includes("Training registration code")).match(/code is (\d{6})/)[1];
+  const phone = "+91 98765 43210", email = "employee@example.com";
+  await employee("register-code", { id:"reg1", email, phone:"12" }, 400);
+  await employee("register-code", { id:"reg1", email, phone:"ab" }, 400);
+  const { ticket } = await employee("register-code", { id:"reg1", email, phone });
+  const code = mail().find(m => m.includes("registration code")).match(/code is (\d{6})/)[1];
   const next = "my registration password";
   await employee("register-submit", { ticket, code:"incorrect", password:next }, 400);
   await employee("register-submit", { ticket, code, password:next });
   await employee("register-submit", { ticket, code, password:next }, 400);
   await employee("login", { id:"REG1", password:next }, 400);
+  // A branded receipt email is sent to the address the employee entered.
+  const receipt = mail().find(m => m.includes("We received your registration"));
+  assert.ok(receipt.startsWith(email));
+  assert.ok(receipt.includes("<!doctype html>"));
   const {items} = await admin("registration-admin");
-  assert.equal(items[0].email,"employee@example.com");
+  assert.equal(items[0].email, email);
+  assert.equal(items[0].phone, "+919876543210");
   const action = {ticket:items[0].ticket,action:"approve"};
   await employee("registration-admin", action, 403);
   await admin("registration-admin", action);
   await employee("login", { id:"REG1", password:next });
+  // Approval saves the contact details permanently and sends the welcome email.
+  assert.ok(mail().some(m => m.startsWith(email) && m.includes("Your account is approved")));
+  assert.equal(db.prepare("SELECT email FROM contacts WHERE id='REG1'").get().email, email);
+  assert.equal(JSON.parse(db.prepare("SELECT data FROM learners WHERE id='REG1'").get().data).phone, "+919876543210");
+});
+
+test("Approval limit blocks approvals until the owner raises it", async (t) => {
+  const { client, password, mail } = await testPortal(t);
+  const admin = client(), employee = client();
+  await admin("login", { id: "ADMIN", password });
+  await admin("trainees/upload", { file: encode("Employee ID,Name\nLIM1,First Person\nLIM2,Second Person") });
+  await admin("registration-admin", { action: "limit", limit: -1 }, 400);
+  await admin("registration-admin", { action: "limit", limit: 1 });
+  const codeFor = (email) =>
+    mail()
+      .find((m) => m.startsWith(email) && m.includes("registration code"))
+      .match(/code is (\d{6})/)[1];
+  for (const [id, email] of [["LIM1", "lim1@example.com"], ["LIM2", "lim2@example.com"]]) {
+    const { ticket } = await employee("register-code", { id, email, phone: "98765 43210" });
+    await employee("register-submit", { ticket, code: codeFor(email), password: "limit-pass" });
+  }
+  const { items, limit, used } = await admin("registration-admin");
+  assert.deepEqual([limit, used, items.length], [1, 0, 2]);
+  await admin("registration-admin", { ticket: items[0].ticket, action: "approve" });
+  // The cap is enforced on the server, not just hidden in the interface.
+  await admin("registration-admin", { ticket: items[1].ticket, action: "approve" }, 400);
+  await admin("registration-admin", { action: "limit", limit: 5 });
+  await admin("registration-admin", { ticket: items[1].ticket, action: "approve" });
+  const after = await admin("registration-admin");
+  assert.deepEqual([after.limit, after.used, after.items.length], [5, 2, 0]);
+  await employee("login", { id: items[0].id, password: "limit-pass" });
+});
+
+test("Admins schedule events and trainees register while seats last", async (t) => {
+  const { client, password } = await testPortal(t);
+  const admin = client(), trainee = client(), other = client(), lead = client();
+  await admin("login", { id: "ADMIN", password });
+  await admin("events", { action: "create", title: "No date" }, 400);
+  const startsAt = Date.now() + 86400000;
+  const created = await admin("events", { action: "create", title: "Network basics", details: "Bring your laptop.", place: "Room 1", capacity: 1, startsAt });
+  assert.equal(created.items.length, 1);
+  const eventId = created.items[0].id;
+  await trainee("login", { id: "DEMO01", password: "demo" });
+  let list = await trainee("events");
+  assert.deepEqual([list.items.length, list.items[0].registered, list.items[0].seatsLeft], [1, false, 1]);
+  await trainee("events/signup", { id: eventId });
+  await other("login", { id: "DEMO02", password: "demo" });
+  await other("events/signup", { id: eventId }, 400);
+  await trainee("events/signup", { id: eventId });
+  await other("events/signup", { id: eventId });
+  list = await other("events");
+  assert.equal(list.items[0].registered, true);
+  // Trainees and restricted administrators cannot manage events.
+  await trainee("events", { action: "remove", id: eventId }, 400);
+  const { login } = await admin("admins", { action: "create", id: "LEAD", name: "Lead", access: "manager" });
+  await lead("login", login);
+  await lead("events", undefined, 403);
+  const updated = await admin("events", { action: "update", id: eventId, title: "Network basics II", details: "", place: "Room 2", capacity: 0, startsAt });
+  assert.equal(updated.items[0].title, "Network basics II");
+  assert.equal(updated.items[0].attendees.length, 1);
+  const removed = await admin("events", { action: "remove", id: eventId });
+  assert.equal(removed.items.length, 0);
 });

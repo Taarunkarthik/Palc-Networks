@@ -119,7 +119,9 @@ const ops = services({
   tools,
 });
 import { registrations } from "./registration.js";
-const register = registrations(db, ops, read);
+import { events as eventSessions } from "./events.js";
+const register = registrations(db, ops, read, save);
+const eventsApi = eventSessions(db, read);
 app.disable("x-powered-by");
 if (production) app.set("trust proxy", "loopback");
 // Event attributes are part of the interface, so script-src-attr allows them. Injected
@@ -578,6 +580,8 @@ app.use("/api", async (req, res, next) => {
         settings: registry.list(),
       });
     }
+    if (path === "/events")
+      return eventsApi.handle(req, res, id, true, fail);
     if (path === "/practice" && req.method === "POST") {
       const attempt = practice.get(key);
       if (!attempt || attempt.token !== b.token)
@@ -746,6 +750,8 @@ app.use("/api", async (req, res, next) => {
     return res.json({ ok: true });
   }
   if (path === "/state") return state();
+  if (!tools.isAdmin(id) && path === "/events" && req.method === "GET")
+    return eventsApi.handle(req, res, id, false, fail);
   if (path === "/certificate" && req.method === "GET" && u.cert) {
     if (!u.feedback)
       return fail(
@@ -763,6 +769,8 @@ app.use("/api", async (req, res, next) => {
     return certificates.download(u, res);
   }
   if (req.method !== "POST") return fail("Unavailable.");
+  if (!tools.isAdmin(id) && path === "/events/signup")
+    return eventsApi.handle(req, res, id, false, fail);
   if (path === "/enroll" && !u.deadline) {
     u.version = course.latest();
     // An employee list can leave out parts of the profile. Ask only for those.
@@ -965,6 +973,16 @@ app.use((error, req, res, next) => {
 });
 import { scheduleBackups } from "./snapshots.js";
 scheduleBackups(db);
-const listener = app.listen(Number(process.env.PORT || 3180), "127.0.0.1", () =>
+const listener = app.listen(Number(process.env.PORT || 3180), "127.0.0.1");
+listener.on("error", (error) => {
+  console.error(
+    "Training portal could not start on port " +
+      (process.env.PORT || 3180) +
+      ": " +
+      error.message,
+  );
+  process.exit(1);
+});
+listener.on("listening", () =>
   console.log("Training portal ready " + listener.address().port),
 );
