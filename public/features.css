@@ -516,6 +516,74 @@ dialog.illuminatedNotice::backdrop {
 [data-theme="light"] #management:is(.registrationDialog, .eventDialog) form :is(input, textarea) { background: white; color: #18243b; border-color: #687b98; }
 [data-theme="light"] #management:is(.registrationDialog, .eventDialog) :is(input, textarea)::placeholder { color: #566581; }
 
+/* Approval counter and limit bar in the registration requests dialog. */
+.approvalInfo { margin-bottom: 14px; }
+.approvalInfo > p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+#management .approvalLimit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff08;
+}
+#management .approvalLimit > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+#management .approvalLimit > span strong { color: var(--ink); }
+#management .approvalLimit label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#management .approvalLimit input {
+  width: 66px;
+  height: 36px;
+  padding: 0 6px;
+  border: 1px solid #91a3c7;
+  border-radius: 8px;
+  background: #10192b;
+  color: #f4f7ff;
+  font-size: 14px;
+  text-align: center;
+  box-sizing: border-box;
+}
+#management .approvalLimit input:focus-visible { outline: 2px solid #80aaff; outline-offset: 2px; }
+#management .approvalLimit button {
+  padding: 8px 14px;
+  font-size: 13px;
+  border-radius: 10px;
+  flex: none;
+}
+[data-theme="light"] #management .approvalLimit {
+  background: #566da310;
+  border-color: #30477330;
+}
+[data-theme="light"] #management .approvalLimit input {
+  background: white;
+  color: #18243b;
+  border-color: #687b98;
+}
+@media (max-width: 600px) {
+  #management .approvalLimit { row-gap: 8px; }
+  #management .approvalLimit > span { flex-basis: 100%; }
+  #management .approvalLimit label { margin-right: auto; }
+}
+
 /* Compact cards for pending registration requests. */
 #management .dialogBody:has(> .card) { display: block; }
 #management .dialogBody > .card {

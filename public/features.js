@@ -372,7 +372,7 @@ async function registrationRequests() {
     body.innerHTML = "";
     const summary = document.createElement("div");
     summary.className = "approvalInfo";
-    summary.innerHTML = "<p>Confirm the employee ID and phone with the employee before approving access.</p><div class=\"row approvalLimit\"><span>"+used+" of "+(limit ? limit : "unlimited")+" approvals used</span><label>Limit<input type=\"number\" min=\"0\" max=\"10000\" value=\""+limit+"\"></label><button type=\"button\" class=\"light\">Save</button></div>";
+    summary.innerHTML = "<p>Confirm the employee ID and phone with the employee before approving access.</p><div class=\"approvalLimit\"><span><strong>"+used+"</strong> of "+(limit ? limit : "unlimited")+" approvals used</span><label>Limit<input type=\"number\" min=\"0\" max=\"10000\" value=\""+limit+"\"></label><button type=\"button\" class=\"light\">Save</button></div>";
     const limitInput = summary.querySelector("input");
     summary.querySelector("button").onclick = async () => {
       error.textContent = "";
