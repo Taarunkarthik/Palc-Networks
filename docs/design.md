@@ -18,7 +18,7 @@ flowchart TD
   A --> P[PDF and Excel exports]
 ```
 
-The browser uses HTML, CSS and JavaScript served from `public/`. The Node.js 24 server in `server.js` handles requests and uses SQLite through `node:sqlite`. The application runs as one process because sessions, assessment locks and some temporary state live in memory. Company sign-in uses OpenID Connect when configured. Mail uses Nodemailer with a local delivery folder for development.
+The browser uses HTML, CSS and JavaScript served from `frontend/public/`. The Node.js 24 server in `backend/src/server.js` handles requests and uses SQLite through `node:sqlite`. The application runs as one process because sessions, assessment locks and some temporary state live in memory. Company sign-in uses OpenID Connect when configured. Mail uses Nodemailer with a local delivery folder for development.
 
 ## Components
 
@@ -31,7 +31,7 @@ The browser uses HTML, CSS and JavaScript served from `public/`. The Node.js 24 
 | `employee-list.js`, `invitations.js` | Employee import and password setup invitations |
 | `sso.js`, `two-step.js` | Company sign-in and two-step authentication |
 | `certificate.js`, `exports.js` | Certificate verification, PDF reports and Excel exports |
-| `summaries.js`, `public/insights.js` | Dashboard summaries and analytics |
+| `summaries.js`, `frontend/public/insights.js` | Dashboard summaries and analytics |
 
 ## Main workflows
 

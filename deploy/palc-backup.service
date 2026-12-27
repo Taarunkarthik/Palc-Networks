@@ -7,6 +7,6 @@ Type=oneshot
 User=palc
 WorkingDirectory=/opt/palc
 EnvironmentFile=/etc/palc/portal.env
-ExecStart=/usr/bin/node backup.js
+ExecStart=/usr/bin/node backend/src/backup.js
 UMask=0077
 NoNewPrivileges=true

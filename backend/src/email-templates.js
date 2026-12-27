@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 // inlines it as a data URI so saved messages preview without a mail client.
 export const logo = {
   filename: "palc-logo.png",
-  path: fileURLToPath(new URL("./public/palc-email-logo.png", import.meta.url)),
+  path: fileURLToPath(new URL("../../frontend/public/palc-email-logo.png", import.meta.url)),
   cid: "palc-logo",
 };
 

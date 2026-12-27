@@ -172,14 +172,21 @@ Administrators can turn on two-step sign-in in **My profile** with any authentic
 
 ### Security checks and maintenance
 
-The reviewed Semgrep exception applies only to the HMAC used for authenticator codes. The access tests check six-digit results against RFC 6238 time vectors and exercise replay rejection. The 20 tracked files matched by Semgrep’s local default vendor exclusion are the two PDF.js browser bundles, fonts, licenses and vendor README under `vendor/pdfjs/`. Review these assets separately when updating PDF.js.
+The reviewed Semgrep exception applies only to the HMAC used for authenticator codes. The access tests check six-digit results against RFC 6238 time vectors and exercise replay rejection. The 20 tracked files matched by Semgrep’s local default vendor exclusion are the two PDF.js browser bundles, fonts, licenses and vendor README under `frontend/vendor/pdfjs/`. Review these assets separately when updating PDF.js.
 
 - The test workflow pins GitHub Actions to full commit hashes. Verify replacement commits against the upstream repositories when upgrading.
 - The course editor creates slide fields with DOM methods. The server validates slide content and role notes before updating a lesson. The browser uses `html-escaper` for text in HTML templates.
 - Company sign-in returns to fixed portal routes. The server checks the format of two-step tickets before including them in a redirect. Existing authenticator enrollments use RFC 6238 HMAC-SHA1. Changing the algorithm requires coordinating authenticator enrollment.
-- Certificate previews use [browser-only PDF.js assets](vendor/pdfjs/README.md). Review and update these separately from npm dependencies. The portal does not require the native canvas package.
+- Certificate previews use [browser-only PDF.js assets](frontend/vendor/pdfjs/README.md). Review and update these separately from npm dependencies. The portal does not require the native canvas package.
 
 Run `npm audit`, `npm test` and `npm run test:browser` after dependency changes. To compare security findings across revisions, run the same Semgrep Code and Supply Chain policies against each commit and check the scan exclusions.
+
+## Project layout
+
+- `frontend/public/` contains the browser UI and static assets. `frontend/vendor/` contains the browser PDF viewer.
+- `backend/src/` contains the Express server, application logic, SQLite utilities and tests.
+
+Run `npm ci` and `npm start` from the repository root. Express serves the UI and the `/api` routes on the same origin. Local environment configuration and the default SQLite database stay at the repository root.
 
 ## Local commands
 
@@ -194,7 +201,7 @@ Run these from the repository root. Stop the server with **Ctrl+C** before manag
 | `npm run backup` | Create and check a database snapshot. |
 | `npm run demo` | Add missing sample IDs and start the portal. Existing records keep their progress. |
 | `npm start` | Start the portal with the current database, without adding samples. |
-| `npm run seed` | Run [seed-demo.js](seed-demo.js) without starting the server. |
+| `npm run seed` | Run [seed-demo.js](backend/src/seed-demo.js) without starting the server. |
 | `npm run seed:clear` | Remove marked sample trainees, including edits to those records, and their associated logins and certificate records. |
 
 The default local database gets a daily backup while the portal runs. The newest 14 daily snapshots are retained. [Read the recovery instructions](docs/operations.md) before restoring.
@@ -205,10 +212,10 @@ To reset the demo dates and progress, run `npm run seed:clear` followed by `npm 
 
 | Layer | Implementation |
 | --- | --- |
-| Interface | HTML, CSS, JavaScript and Lucide icons in [public/](public/) |
-| Server | Node.js 24 and Express in [server.js](server.js) |
+| Interface | HTML, CSS, JavaScript and Lucide icons in [frontend/public/](frontend/public/) |
+| Server | Node.js 24 and Express in [server.js](backend/src/server.js) |
 | Storage | SQLite via `node:sqlite` for progress, course versions, attachments and account settings |
-| Course | [Lesson content](course.js), [detailed reading](lessons.js), [topics](topics.js), [profile matching](personalize.js) and [role settings](role-settings.js) |
+| Course | [Lesson content](backend/src/course.js), [detailed reading](backend/src/lessons.js), [topics](backend/src/topics.js), [profile matching](backend/src/personalize.js) and [role settings](backend/src/role-settings.js) |
 | Documents | ExcelJS for spreadsheets, PDFKit for reports and certificates, PDF.js for browser previews and QRCode for verification links |
 
 The server listens on `127.0.0.1`. Set `PORT` to change the default port or `DB_FILE` to select another database. Sessions end on restart. Training progress, warnings and access restrictions persist.
