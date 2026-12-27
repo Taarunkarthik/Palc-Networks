@@ -4,7 +4,7 @@ import { site } from "./services.js";
 import PDFDocument from "pdfkit";
 import { readFileSync } from "node:fs";
 const logo = Buffer.from(
-  readFileSync(new URL("./public/palc-logo-white.svg", import.meta.url), "utf8")
+  readFileSync(new URL("../../frontend/public/palc-logo-white.svg", import.meta.url), "utf8")
     .split("base64,")[1]
     .split('"')[0],
   "base64",

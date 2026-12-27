@@ -27,9 +27,9 @@ export async function testPortal(t, extra = {}) {
     LOCAL_MAIL_DIR: join(cwd, "mail"),
     ...extra,
   };
-  execFileSync(process.execPath, [resolve("seed-demo.js")], { cwd, env });
+  execFileSync(process.execPath, [resolve("backend/src/seed-demo.js")], { cwd, env });
   const db = new DatabaseSync(file, { timeout: 5000 });
-  const proc = spawn(process.execPath, [resolve("server.js")], {
+  const proc = spawn(process.execPath, [resolve("backend/src/server.js")], {
     env,
     stdio: ["ignore", "pipe", "inherit"],
   });

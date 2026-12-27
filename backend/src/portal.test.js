@@ -41,7 +41,7 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
     "CREATE TABLE portal_employees(id TEXT,name TEXT,role TEXT,years REAL);INSERT INTO portal_employees VALUES('EMP0001','Jordan Lee','Sales',2.5)",
   );
   external.close();
-  const server = spawn(process.execPath, [resolve("server.js")], {
+  const server = spawn(process.execPath, [resolve("backend/src/server.js")], {
     cwd,
     env: {
       ...process.env,
@@ -325,7 +325,7 @@ test("Recovery, reminders, permissions, coverage, feedback and certificate verif
 test("Production configuration excludes demos and requires proxy HTTPS", async (t) => {
   const cwd = mkdtempSync(join(tmpdir(), "palc-config-"));
   const password = randomUUID();
-  const server = spawn(process.execPath, [resolve("server.js")], {
+  const server = spawn(process.execPath, [resolve("backend/src/server.js")], {
     cwd,
     env: {
       ...process.env,

@@ -165,7 +165,7 @@ test("Managers see only their own trainees and receive their overdue alerts", as
     ).run(Date.now() - 3 * 86400000, id);
   // Alerts run at startup, so a second server on the same data sends them once.
   for (let i = 0; i < 2; i++) {
-    const other = spawn(process.execPath, [resolve("server.js")], {
+    const other = spawn(process.execPath, [resolve("backend/src/server.js")], {
       cwd,
       env: {
         ...process.env,

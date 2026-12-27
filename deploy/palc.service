@@ -7,7 +7,7 @@ User=palc
 WorkingDirectory=/opt/palc
 EnvironmentFile=/etc/palc/portal.env
 Environment=NODE_ENV=production
-ExecStart=/usr/bin/node server.js
+ExecStart=/usr/bin/node backend/src/server.js
 StateDirectory=palc
 UMask=0077
 Restart=on-failure
