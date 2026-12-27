@@ -26,6 +26,8 @@ function base32(bytes) {
 export function codeAt(secret, step) {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(step));
+  // RFC 6238 default HMAC for existing authenticator enrollments. Changing
+  // this requires coordinated re-enrollment. Passwords use a separate KDF.
   const mac = createHmac("sha1", Buffer.from(secret, "hex"))
     .update(counter)
     .digest();

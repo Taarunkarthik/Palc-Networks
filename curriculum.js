@@ -563,7 +563,10 @@ export function curriculum(db, getRegistry) {
           break;
         case "lesson": {
           const name = text(b.name, 65);
+          requireValue(Array.isArray(b.topics) && b.topics.length <= 40, "Supply up to 40 slides.");
           const topics = b.topics.map((t) => {
+            requireValue(t && typeof t === "object" && !Array.isArray(t) &&
+              (t.detail === undefined || typeof t.detail === "string"), "Invalid slide.");
             const topic = {
               label: text(t.label, 100),
               body: text(t.body, 4000),
@@ -577,10 +580,13 @@ export function curriculum(db, getRegistry) {
             if (!l || detail !== defaultDetail(l, topic)) topic.detail = detail;
             return topic;
           });
-          requireValue(topics.length <= 40, "Use up to 40 slides.");
-          const roleNotes = {};
+          requireValue(b.roleNotes === undefined || (b.roleNotes &&
+            typeof b.roleNotes === "object" && !Array.isArray(b.roleNotes)), "Invalid role notes.");
+          const roleNotes = Object.create(null);
           for (const [role, value] of Object.entries(b.roleNotes || {})) {
-            const note = String(value ?? "").trim();
+            requireValue(typeof value === "string" && role.trim() &&
+              !["__proto__", "prototype", "constructor"].includes(role), "Invalid role note.");
+            const note = value.trim();
             requireValue(
               role.length <= 60 && note.length <= 2000,
               "Use up to 2,000 characters for each role note.",
@@ -592,11 +598,9 @@ export function curriculum(db, getRegistry) {
             : roleNotes;
           if (b.lesson) {
             requireValue(l, "Segment not found.");
-            Object.assign(l, {
-              name,
-              topics,
-              roleNotes: b.roleNotes ? notes : l.roleNotes,
-            });
+            l.name = name;
+            l.topics = topics;
+            if (b.roleNotes !== undefined) l.roleNotes = notes;
           } else
             m.lessons.push({
               id: randomUUID(),

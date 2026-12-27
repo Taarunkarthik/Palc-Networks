@@ -101,13 +101,12 @@ export function singleSignOn({ site, production, resolve, signIn }) {
     );
     if (!id) return res.redirect("/#sso/unknown");
     const result = signIn(id, req, res);
-    return res.redirect(
-      result.error
-        ? "/#sso/" + result.error
-        : result.ticket
-          ? "/#code/" + result.ticket
-          : "/",
-    );
+    if (result.error === "blocked") return res.redirect("/#sso/blocked");
+    if (result.error) return res.redirect("/#sso/unknown");
+    if (!result.ticket) return res.redirect("/");
+    if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(result.ticket))
+      return res.redirect("/#sso/rejected");
+    return res.redirect("/#code/" + encodeURIComponent(result.ticket));
   }
   return { start, callback };
 }

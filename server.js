@@ -949,8 +949,9 @@ function grade(a, b) {
   }
   return result;
 }
-app.use("/pdfjs", express.static("node_modules/pdfjs-dist/build"));
-app.use("/pdf-fonts", express.static("node_modules/pdfjs-dist/standard_fonts"));
+app.get("/html-escaper.js", (req, res) => res.sendFile("node_modules/html-escaper/min.js", { root: process.cwd() }));
+app.use("/pdfjs", express.static("vendor/pdfjs/build"));
+app.use("/pdf-fonts", express.static("vendor/pdfjs/standard_fonts"));
 app.use("/icons", express.static("node_modules/lucide/dist/umd"));
 app.use(
   "/fonts",

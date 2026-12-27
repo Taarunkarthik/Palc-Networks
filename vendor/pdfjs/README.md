@@ -1,0 +1,1 @@
+Browser assets from pdfjs-dist 6.5.438 (Apache-2.0). To update, extract the reviewed npm tarball, copy LICENSE and standard_fonts, and copy build/pdf.min.mjs and build/pdf.worker.min.mjs into build/ without the .min suffix. Verify certificate previews after updates. No native canvas runtime is required.

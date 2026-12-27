@@ -141,10 +141,9 @@ function autosaveForm(dialog, kind, id) {
   if (saved) {
     const { slides, fields } = JSON.parse(saved);
     if (kind === "lesson")
-      form.querySelector(".slideFields").innerHTML = Array.from(
-        { length: slides },
-        () => slideFields(),
-      ).join("");
+      form.querySelector(".slideFields").replaceChildren(
+        ...Array.from({ length: Math.min(slides, 40) }, () => slideFields()),
+      );
     controls().forEach((el, i) => {
       if (el.type === "radio") el.checked = fields[i];
       else el.value = fields[i] ?? "";

@@ -133,24 +133,52 @@ function moduleForm(edit) {
     );
   };
 }
-function slideFields(t = { label: "", body: "", detail: "" }) {
-  return `<fieldset><label>Slide title<span><input required maxlength="100" value="${esc(t.label)}"></span></label><label>Lesson text<textarea maxlength="4000" required rows="4">${esc(t.body)}</textarea></label><label>Detailed reading (optional)<textarea name="detail" maxlength="8000" rows="6" placeholder="Shown under the lesson text. Leave a blank line between paragraphs. Start a line with $ for a command.">${esc(t.detail || "")}</textarea></label>${btn("Remove slide", "this.closest('fieldset').remove()", "minus", "bare")}</fieldset>`;
+function slideFields(topic = {}) {
+  const fieldset = document.createElement("fieldset");
+  const field = (caption, element, limit, value, rows) => {
+    const label = document.createElement("label");
+    label.textContent = caption;
+    const input = document.createElement(element);
+    input.maxLength = limit;
+    input.value = value ?? "";
+    if (rows) input.rows = rows;
+    if (element === "input") {
+      const span = document.createElement("span");
+      span.append(input);
+      label.append(span);
+    } else label.append(input);
+    fieldset.append(label);
+    return input;
+  };
+  field("Slide title", "input", 100, topic.label).required = true;
+  field("Lesson text", "textarea", 4000, topic.body, 4).required = true;
+  const detail = field("Detailed reading (optional)", "textarea", 8000, topic.detail, 6);
+  detail.name = "detail";
+  detail.placeholder = "Leave a blank line between paragraphs. Start a line with $ for a command.";
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "bare";
+  remove.textContent = "Remove slide";
+  remove.onclick = () => fieldset.remove();
+  fieldset.append(remove);
+  return fieldset;
 }
 function lessonForm(edit) {
   const l = edit ? currentLesson() : null;
   const dialog = managementDialog(
     edit ? "Edit segment" : "Add segment",
     `<form><label>Segment name<span><input name="name" required maxlength="65" value="${esc(l?.name || "")}"></span></label>
- <p>Write slides here, or save the segment and upload a file. The slide text also appears in lesson notes and read-aloud mode.</p><div class="slideFields">${(l?.topics || []).map(slideFields).join("")}</div>
+ <p>Write slides here, or save the segment and upload a file. The slide text also appears in lesson notes and read-aloud mode.</p><div class="slideFields"></div>
  <button type="button" class="light addSlide">Add slide</button>
  <details><summary>Notes for each role</summary><p>Each trainee sees the note for their own role at the end of the lesson.</p>${[...new Set([...roles, ...Object.keys(l?.roleNotes || {})])].map((role) => `<label>${esc(role)}<textarea class="roleNoteField" data-role="${esc(role)}" maxlength="2000" rows="3">${esc(l?.roleNotes?.[role] || "")}</textarea></label>`).join("")}</details><button>Save segment</button></form>`,
     true,
   );
+  dialog.querySelector(".slideFields").append(...(l?.topics || []).map(slideFields));
   autosaveForm(dialog, "lesson", l?.id);
   dialog.querySelector(".addSlide").onclick = () => {
     dialog
       .querySelector(".slideFields")
-      .insertAdjacentHTML("beforeend", slideFields());
+      .append(slideFields());
     lucide.createIcons();
     dialog.querySelector("fieldset:last-child input").focus();
   };

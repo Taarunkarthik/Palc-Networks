@@ -12,12 +12,7 @@ let user,
   exitPending = false,
   twoStepOn = false,
   twoStepRequired = false;
-const esc = (s) =>
-  String(s)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+const esc = (value) => html.escape(String(value));
 const icon = (n) => '<i data-lucide="' + n + '"></i>';
 const brand =
   '<img class="brand" src="/palc-logo-white.svg" alt="PalC Networks">';
@@ -554,7 +549,7 @@ if (page === "verify") verificationPage();
 else if (page === "invite") invitationPage();
 else {
   if (page) history.replaceState(null, "", "/");
-  if (page === "code") codePage(value);
+  if (page === "code" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value)) codePage(value);
   else
     init().then(() => {
       if (page === "sso") toast(ssoMessage(value));
