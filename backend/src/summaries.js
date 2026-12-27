@@ -11,10 +11,15 @@ export function summaryStore(db, course) {
   const revisions = db.prepare(
     "SELECT learners.id,seq FROM learners JOIN learner_revision USING(id) ORDER BY learners.rowid",
   );
-  const one = db.prepare("SELECT data FROM learners WHERE id=?");
+  const changed = db.prepare(`
+    SELECT l.id, l.data, r.seq
+    FROM json_each(?) AS ids
+    JOIN learners l ON l.id = ids.value
+    JOIN learner_revision r ON r.id = l.id
+  `);
   const cache = new Map();
   let version = 0;
-  function summarise(u) {
+  function summarise(u, latest) {
     const {
       history = [],
       active,
@@ -27,7 +32,7 @@ export function summaryStore(db, course) {
       migrations,
       ...profile
     } = u;
-    const { structure } = course.forUser(u);
+    const { structure } = course.forUser(u, latest);
     const logs = [
       ...archived.map((r) => r.attempt),
       ...history,
@@ -60,32 +65,37 @@ export function summaryStore(db, course) {
   return {
     list() {
       // Trainees who have not started follow the latest published course.
-      if (version !== course.latest()) cache.clear();
-      version = course.latest();
-      const seen = new Set();
-      const rows = revisions.all().map(({ id, seq }) => {
-        seen.add(id);
-        const known = cache.get(id);
-        if (known?.seq === seq) return known.summary;
-        const summary = summarise(JSON.parse(one.get(id).data));
-        cache.set(id, { seq, summary });
-        return summary;
-      });
+      const latest = course.latest();
+      if (version !== latest) cache.clear();
+      version = latest;
+      const revisionsNow = revisions.all();
+      const pending = revisionsNow.filter(({ id, seq }) => cache.get(id)?.seq !== seq);
+      if (pending.length) {
+        for (const { id, data, seq } of changed.all(JSON.stringify(pending.map(({ id }) => id)))) {
+          cache.set(id, { seq, summary: summarise(JSON.parse(data), latest) });
+        }
+      }
+      const seen = new Set(revisionsNow.map(({ id }) => id));
       for (const id of cache.keys()) if (!seen.has(id)) cache.delete(id);
-      return rows;
+      return revisionsNow.flatMap(({ id }) => cache.has(id) ? [cache.get(id).summary] : []);
     },
   };
 }
-// Read one record at a time and give other requests a turn between groups.
-export async function analytics({ ids, read, course, since, until }) {
+// Fetch bounded groups and give other requests a turn between groups.
+async function* learnerGroups(ids, readLearners) {
+  const size = 20;
+  for (let offset = 0; offset < ids.length; offset += size) {
+    if (offset) await new Promise((resolve) => setImmediate(resolve));
+    yield* readLearners(ids.slice(offset, offset + size));
+  }
+}
+export async function analytics({ ids, readLearners, course, since, until }) {
   const within = (at) => at && at >= since && at < until;
   const modules = new Map(),
     questions = new Map();
-  for (const [i, id] of ids.entries()) {
-    if (i % 20 === 19) await new Promise((resolve) => setImmediate(resolve));
-    const u = read(id);
-    if (!u) continue;
-    const { structure } = course.forUser(u);
+  const latest = course.latest();
+  for await (const u of learnerGroups(ids, readLearners)) {
+    const { structure } = course.forUser(u, latest);
     for (const a of u.history) {
       if (!within(a.ended) || a.result === "interrupted") continue;
       const m = structure[a.module];
@@ -98,7 +108,7 @@ export async function analytics({ ids, read, course, since, until }) {
       modules.set(m.title, row);
       row.runs++;
       row.failed += Number(a.result === "retry");
-      row.pairs.add(JSON.stringify([id, m.id, a.segment]));
+      row.pairs.add(JSON.stringify([u.id, m.id, a.segment]));
       for (const t of a.tiles || []) {
         if (t.answer == null) continue;
         const q = questions.get(t.question) || { n: 0, wrong: 0 };

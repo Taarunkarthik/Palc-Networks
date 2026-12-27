@@ -49,17 +49,19 @@ const read = (id) =>
   JSON.parse(
     db.prepare("SELECT data FROM learners WHERE id=?").get(id)?.data || "null",
   );
+const learnerBatch = db.prepare(`
+  SELECT learners.data FROM json_each(?) AS ids
+  JOIN learners ON learners.id = ids.value ORDER BY ids.key
+`);
+const readLearners = (ids) =>
+  learnerBatch.all(JSON.stringify(ids)).map(({ data }) => JSON.parse(data));
 const summaries = summaryStore(db, course);
 // Lists use summaries. Reports and exports load the complete records they need.
 const all = () => {
   const pending = ops.invites.all();
   return summaries.list().map((u) => ({ ...u, invitation: pending.get(u.id) }));
 };
-const complete = (ids) =>
-  ids
-    .map(read)
-    .filter(Boolean)
-    .map(adminRecord);
+const complete = (ids) => readLearners(ids).map(adminRecord);
 const sessions = new Map();
 const lease = assessmentLocks(sessions);
 // One temporary practice attempt per admin session. Never write it to learners.
@@ -121,7 +123,7 @@ const ops = services({
 import { registrations } from "./registration.js";
 import { events as eventSessions } from "./events.js";
 const register = registrations(db, ops, read, save);
-const eventsApi = eventSessions(db, read);
+const eventsApi = eventSessions(db);
 app.disable("x-powered-by");
 if (production) app.set("trust proxy", "loopback");
 // Event attributes are part of the interface, so script-src-attr allows them. Injected
@@ -667,7 +669,7 @@ app.use("/api", async (req, res, next) => {
       return res.json(
         await analytics({
           ids: visible().map((u) => u.id),
-          read,
+          readLearners,
           course,
           since,
           until,

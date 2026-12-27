@@ -188,6 +188,13 @@ Run `npm audit`, `npm test` and `npm run test:browser` after dependency changes.
 
 Run `npm ci` and `npm start` from the repository root. Express serves the UI and the `/api` routes on the same origin. Local environment configuration and the default SQLite database stay at the repository root.
 
+## Performance
+
+- The dashboard batches trainee summary refreshes and Excel export reads. Analytics processes up to 20 learners per query and gives other requests a turn between batches.
+- Event lists load seat counts and attendees in bulk. On startup, SQLite creates indexes for event start times and signup order if they are missing.
+- Learner summaries are refreshed when SQLite records change or a new course version is published. Published course content is reused by version.
+- Training attachment images load as they approach the viewport. Bookmark controls update immediately and restore their previous state if saving fails.
+
 ## Local commands
 
 Run these from the repository root. Stop the server with **Ctrl+C** before managing sample records.

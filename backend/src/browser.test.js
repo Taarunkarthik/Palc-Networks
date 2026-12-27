@@ -118,6 +118,22 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
   await go(1280);
   await click("Start learning");
   await p.fill("#journalText", "My notes");
+  const bookmark = p.locator(".journal button").first();
+  let releaseSave;
+  const saveGate = new Promise((resolve) => { releaseSave = resolve; });
+  await p.route("**/api/study", async (route) => {
+    await saveGate;
+    await route.fulfill({ status: 400, json: { error: "Bookmark could not be saved" } });
+  }, { times: 1 });
+  await click("Bookmark segment");
+  try {
+    assert.equal(await bookmark.getAttribute("aria-pressed"), "true");
+    assert.ok(await bookmark.isDisabled());
+  } finally {
+    releaseSave();
+  }
+  await p.getByText("Bookmark could not be saved").waitFor();
+  assert.equal(await bookmark.getAttribute("aria-pressed"), "false");
   await click("Bookmark segment");
   await p.getByText("Saved to your profile").waitFor();
   await click("Next slide");

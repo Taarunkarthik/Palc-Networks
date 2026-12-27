@@ -387,7 +387,8 @@ export function curriculum(db, getRegistry) {
     }
     return cache.get(id);
   }
-  const forUser = (u) => get(u.version || (u.deadline ? 1 : latest()));
+  const forUser = (u, publishedVersion) =>
+    get(u.version || (u.deadline ? 1 : (publishedVersion ?? latest())));
   const draft = () =>
     JSON.parse(
       db.prepare("SELECT data FROM course_versions WHERE id=0").get()?.data ||
