@@ -49,18 +49,37 @@ export function operations({
       .prepare("SELECT COUNT(*) n FROM notifications WHERE owner=? AND seen=0")
       .get(id).n;
   const idleMs = Math.max(1, Number(process.env.IDLE_MINUTES) || 30) * 60000;
+  // Activity cannot extend a session past this age, so a copied cookie stops working.
+  const hours = Number(process.env.SESSION_HOURS);
+  const maxAge = (hours > 0 ? hours : 12) * 3600000;
   const clocks = new Map();
   function touch(key) {
-    clocks.set(key, Date.now());
+    const clock = clocks.get(key);
+    if (clock) clock.seen = Date.now();
+    else clocks.set(key, { started: Date.now(), seen: Date.now(), exam: 0 });
   }
-  function expired(key) {
-    if (!sessions.has(key)) return false;
-    if (Date.now() - (clocks.get(key) || 0) < idleMs) return false;
+  // Someone in the middle of a test may finish it, for up to two more hours.
+  function tooOld({ started, exam }) {
+    const over = Date.now() - started - maxAge;
+    return over >= 0 && (over >= 2 * 3600000 || Date.now() - exam > 60000);
+  }
+  // Returns the reason when a session has just ended.
+  function ended(key) {
+    if (!sessions.has(key)) return "";
+    const clock = clocks.get(key);
+    const reason =
+      !clock || Date.now() - clock.seen >= idleMs
+        ? "Signed out due to inactivity."
+        : tooOld(clock)
+          ? "Your session reached its time limit. Please sign in again."
+          : "";
+    if (!reason) return "";
     practice.delete(key);
     sessions.delete(key);
     clocks.delete(key);
-    return true;
+    return reason;
   }
+  const expired = (key) => !!ended(key);
   setInterval(() => {
     for (const k of clocks.keys())
       if (!sessions.has(k) || expired(k)) clocks.delete(k);
@@ -125,12 +144,10 @@ export function operations({
   function common(id, key, path, b, res) {
     if (path === "/pulse") {
       const u = isAdmin(id) ? null : read(id);
-      if (
-        b.active ||
-        (b.exam &&
-          ((u?.active && u.deadline > Date.now()) || practice.has(key)))
-      )
-        touch(key);
+      const exam =
+        b.exam && ((u?.active && u.deadline > Date.now()) || practice.has(key));
+      if (b.active || exam) touch(key);
+      if (exam) clocks.get(key).exam = Date.now();
       return res.json({
         id,
         now: Date.now(),
@@ -357,6 +374,7 @@ export function operations({
     unread,
     touch,
     expired,
+    ended,
     extend,
     restore,
     common,

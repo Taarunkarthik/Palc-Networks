@@ -187,7 +187,8 @@ test("Videos can be played from any point", async (t) => {
     lesson: m.lessons[0].id,
     revision: c.revision,
     name: "clip.mp4",
-    file: encode("0123456789".repeat(100)),
+    // A video starts with its type. The rest only needs a known order.
+    file: encode("\0\0\0\x20ftyp89" + "0123456789".repeat(99)),
   });
   const id = after.editor[0].lessons[0].files[0].id;
   const login = await fetch(base + "/api/login", {
@@ -208,7 +209,7 @@ test("Videos can be played from any point", async (t) => {
   assert.equal(part.status, 206);
   assert.equal(part.headers.get("content-range"), "bytes 995-999/1000");
   assert.equal(await part.text(), "56789");
-  assert.equal(await (await get("bytes=3-5")).text(), "345");
+  assert.equal(await (await get("bytes=13-15")).text(), "345");
   assert.equal((await get("bytes=5000-")).status, 416);
 });
 test("One address cannot try a password on every account", async (t) => {

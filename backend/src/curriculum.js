@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
 import { modules as initial } from "./course.js";
+import { checkWorkbook, matchesType } from "./file-checks.js";
 import { shownText } from "./employee-list.js";
 
 const types = {
@@ -221,8 +222,11 @@ function changeQuestion(l, b) {
 export async function parseBank(file) {
   const book = new ExcelJS.Workbook();
   try {
-    await book.xlsx.load(Buffer.from(file, "base64"));
-  } catch {
+    const data = Buffer.from(String(file || ""), "base64");
+    await checkWorkbook(data);
+    await book.xlsx.load(data);
+  } catch (e) {
+    if (e.tooLarge) throw e;
     throw Error("Upload an Excel .xlsx workbook.");
   }
   const ws = book.worksheets[0];
@@ -621,10 +625,14 @@ export function curriculum(db, getRegistry) {
           const name = text(b.name, 180).replace(/[\\/\r\n]/g, "_"),
             ext = name.split(".").pop().toLowerCase();
           requireValue(Object.hasOwn(types, ext), "Unsupported file type.");
-          const bytes = Buffer.from(b.file, "base64");
+          const bytes = Buffer.from(String(b.file || ""), "base64");
           requireValue(
             bytes.length && bytes.length <= 25 * 1024 * 1024,
             "Choose a nonempty file up to 25 MB.",
+          );
+          requireValue(
+            matchesType(bytes, ext),
+            "The contents of this file do not match its ." + ext + " name. Export it again and retry.",
           );
           const id = randomUUID();
           l.files.push({ name, id, ext, size: bytes.length });

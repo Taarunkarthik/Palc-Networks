@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import assert from "node:assert/strict";
-export async function testPortal(t, extra = {}) {
+export async function testPortal(t, extra = {}, args = ["--demo"]) {
   const cwd = mkdtempSync(join(tmpdir(), "palc-run-")),
     file = join(cwd, "local.sqlite"),
     password = randomUUID();
@@ -29,7 +29,7 @@ export async function testPortal(t, extra = {}) {
   };
   execFileSync(process.execPath, [resolve("backend/src/seed-demo.js")], { cwd, env });
   const db = new DatabaseSync(file, { timeout: 5000 });
-  const proc = spawn(process.execPath, [resolve("backend/src/server.js")], {
+  const proc = spawn(process.execPath, [resolve("backend/src/server.js"), ...args], {
     env,
     stdio: ["ignore", "pipe", "inherit"],
   });

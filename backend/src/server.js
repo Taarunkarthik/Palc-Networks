@@ -67,6 +67,9 @@ const lease = assessmentLocks(sessions);
 const practice = new Map();
 const week = 7 * 24 * 3600000;
 const demo = ["DEMO01", "DEMO02", "ADMIN"];
+// The two demo logins have a public password, so they work only when asked for with
+// "npm run demo", and never in production.
+const demoLogins = !production && process.argv.includes("--demo");
 const certificates = certificateRegistry(db);
 const registry = roleSettings(db);
 if (
@@ -85,6 +88,7 @@ const requireSecondStep =
   (production && process.env.ADMIN_TWO_STEP !== "optional");
 const manager = traineeManager({
   adminPassword,
+  demoLogins,
   db,
   read,
   save,
@@ -423,13 +427,13 @@ app.use("/api", async (req, res, next) => {
   if (req.method === "POST" && !req.is("application/json"))
     return res.sendStatus(415);
   const key = sessionKey(req);
-  const timedOut = tools.expired(key);
+  const ended = tools.ended(key);
   const id = sessions.get(key);
   const { path, body: b } = req;
   const fail = (error, status = 400) => res.status(status).json({ error });
   if (path === "/config")
     return res.json({
-      demo: !production,
+      demo: demoLogins,
       localMail: !process.env.SMTP_URL,
       sso: ssoLabel,
     });
@@ -440,8 +444,7 @@ app.use("/api", async (req, res, next) => {
     (!b || typeof b !== "object" || Array.isArray(b))
   )
     return fail("Invalid request.");
-  if (timedOut && !openPaths.includes(path))
-    return fail("Signed out due to inactivity.", 401);
+  if (ended && !openPaths.includes(path)) return fail(ended, 401);
   const tabId = req.get("X-Portal-Tab") || "default";
   if (id && path === "/pulse" && b?.exam) lease(id, key, tabId, "renew");
   const access = id && tools.account(id)?.access;
@@ -756,7 +759,7 @@ app.use("/api", async (req, res, next) => {
         settings: registry.list(),
       });
     if (path === "/unblock" && req.method === "POST") {
-      const target = read(b.id);
+      const target = typeof b.id === "string" && read(b.id);
       if (!target?.blockedAt) return fail("No blocked account found.");
       tools.restore(target, id);
       return res.json({ learners: all() });
@@ -850,6 +853,13 @@ app.use("/api", async (req, res, next) => {
     save(u);
     return state();
   }
+  // The browser sends a UUID here so that a repeated message is counted once.
+  if (
+    ["/answer", "/exit"].includes(path) &&
+    b.request !== undefined &&
+    (typeof b.request !== "string" || b.request.length > 64)
+  )
+    return fail("Invalid request.");
   if (path === "/answer" && b.request && u.lastRequest?.id === b.request)
     return res.json({
       user: view(u),

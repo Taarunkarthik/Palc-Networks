@@ -1,8 +1,11 @@
+import { execFile } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import ExcelJS from "exceljs";
+import { checkWorkbook } from "./file-checks.js";
 import { validEmail } from "./mail.js";
 
 export const maxPeople = 5000;
@@ -140,6 +143,7 @@ function cellText(cell) {
   return shownText(cell);
 }
 async function excel(data) {
+  await checkWorkbook(data);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(data);
   return book.worksheets.map((sheet) => {
@@ -213,6 +217,40 @@ export function readDatabase(file) {
     db.close();
   }
 }
+const reader = fileURLToPath(new URL("./read-database.js", import.meta.url));
+// A view inside a database file can run forever and would freeze the portal for everyone.
+// Read the file in its own process and stop that process after a few seconds.
+export function openDatabase(file, timeout = 10000) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      process.execPath,
+      ["--no-warnings", reader, file],
+      {
+        timeout,
+        killSignal: "SIGKILL",
+        maxBuffer: 64 * 1024 * 1024,
+        windowsHide: true,
+        // The reader needs none of the portal's passwords. Windows needs SystemRoot.
+        env: process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {},
+      },
+      (failure, output) => {
+        if (failure?.killed)
+          return reject(
+            Error(
+              "Reading this database took too long. Export the employee table to Excel or CSV and upload that instead.",
+            ),
+          );
+        try {
+          const { list, error, code } = JSON.parse(output);
+          if (list) return resolve(list);
+          reject(Object.assign(Error(error), { code }));
+        } catch {
+          reject(failure || Error("The database could not be read."));
+        }
+      },
+    );
+  });
+}
 function table(db, name) {
   const query = db.prepare(
     'SELECT * FROM "' + name.replaceAll('"', '""') + '" LIMIT ' + (maxPeople + 1),
@@ -235,8 +273,8 @@ export async function readList(encoded) {
     let grids;
     try {
       grids = await excel(data);
-    } catch {
-      throw unreadable;
+    } catch (e) {
+      throw e.tooLarge ? e : unreadable;
     }
     return people(grids);
   }
@@ -245,7 +283,7 @@ export async function readList(encoded) {
     try {
       const file = join(folder, "list.sqlite");
       writeFileSync(file, data, { mode: 0o600 });
-      return readDatabase(file);
+      return await openDatabase(file);
     } catch (e) {
       throw e.code ? unreadable : e;
     } finally {

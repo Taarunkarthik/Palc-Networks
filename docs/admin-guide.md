@@ -31,7 +31,7 @@ Open **My profile** from the account menu and choose **Set up two-step sign-in**
 
 In Overview or Trainees, use **Add trainee** for one person or **Upload employee list** for everyone.
 
-**Upload employee list** accepts an Excel (.xlsx), CSV or SQLite file of up to 20 MB and 5,000 people. **There is no review step. Accounts are created and emails are sent as soon as you upload**, so remove people who have left or don't need training first.
+**Upload employee list** accepts an Excel (.xlsx), CSV or SQLite file of up to 20 MB and 5,000 people. **There is no review step. Accounts are created and emails are sent as soon as you upload**, so remove people who have left or don't need training first. An Excel file can hold up to 30 MB once opened, and a database that takes longer than 10 seconds to read is refused.
 
 - **Columns.** Only an employee ID is required. The portal recognises common headings, such as Employee ID, Emp Code or Staff No. for IDs and Email, Official Email or Work Mail for addresses, in any order. It also uses names, roles, years of experience and a manager's administrator ID when they are present. The result shows which ID and email columns were used. The dialog includes an Excel template. Format IDs as text to keep leading zeros.
 - **Missing details.** People without a usable name, role or experience in the file enter it when they first sign in. Question difficulty depends on experience, so include it if you don't want people to enter their own.
@@ -53,7 +53,7 @@ Module, segment and question forms retain unsaved edits in the current tab for t
 
 Sign in as ADMIN and select Course editor. Add or rename a module, then select a segment to edit slides, detailed reading and role notes, attach learning material or replace its questions. Removing a module removes its segments from the draft. Save edits as you go. Discard draft restores the published version.
 
-- Files up to 25 MB each are stored in SQLite. PDF, MP4, MP3, PNG and JPEG display inside the lesson. PPTX, DOCX and TXT are downloadable. Slide text provides the read-aloud transcript.
+- Files up to 25 MB each are stored in SQLite. The contents must match the file type. PDF, MP4, MP3, PNG and JPEG display inside the lesson. PPTX, DOCX and TXT are downloadable. Slide text provides the read-aloud transcript.
 - Download the Excel template from the assignment section. In the first sheet use Question, Option A, Option B, Option C, Option D, Correct answer (single letter A–D), and optionally Role, Min years, Max years, Difficulty and Topic. Topic names appear under **Topics to revise** on the trainee’s result page. Role matches the trainee's role without regard to case. Both year boundaries are inclusive. Blank filters apply to all trainees. Preview the workbook before confirming the replacement. Each segment accepts 16–2,000 rows in one .xlsx file up to 5 MB.
 - Plan at least 16 eligible questions per attempt, or 32 for two full attempts. The portal warns about low coverage and uses paired questions if standalone questions run out. Fewer than 16 eligible source questions can still block an assignment. Use Add questions in a trainee report to supplement an existing enrollment.
 - Publish course applies the draft to future starts, including provisioned accounts that have not yet begun. Existing trainees keep their original course, files and scoring history. The dashboard compares completion by module ID. Reports and exports use each trainee's version.

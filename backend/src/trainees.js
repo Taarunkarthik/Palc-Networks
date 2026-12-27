@@ -40,9 +40,10 @@ async function template() {
 }
 import { archive } from "./records.js";
 import { localMail, validEmail } from "./mail.js";
-import { readDatabase, readList } from "./employee-list.js";
+import { openDatabase, readList } from "./employee-list.js";
 export function traineeManager({
   adminPassword,
+  demoLogins,
   db,
   read,
   save,
@@ -65,7 +66,7 @@ export function traineeManager({
     if (!digest)
       return id === "ADMIN"
         ? hash(password) === hash(adminPassword)
-        : demo.includes(id) && password === "demo";
+        : demoLogins && demo.includes(id) && password === "demo";
     // Existing random, system-issued credentials retain their original format.
     if (!digest.startsWith("scrypt:")) return digest === hash(password);
     const [, salt, stored] = digest.split(":");
@@ -272,15 +273,13 @@ export function traineeManager({
       );
     if (req.method !== "POST" || !b) return bad("Invalid request.");
     if (path === "/trainees/directory" && process.env.EMPLOYEE_DB) {
-      let list;
-      try {
-        list = readDatabase(process.env.EMPLOYEE_DB);
-      } catch {
-        return bad(
-          "Could not read the employee directory. Check EMPLOYEE_DB and the portal_employees view.",
-        );
-      }
-      return createAll(list, res);
+      return openDatabase(process.env.EMPLOYEE_DB).then(
+        (list) => createAll(list, res),
+        () =>
+          bad(
+            "Could not read the employee directory. Check EMPLOYEE_DB and the portal_employees view.",
+          ),
+      );
     }
     if (path === "/trainees/upload")
       return readList(b.file).then(

@@ -47,13 +47,17 @@ export function events(db) {
       seatsLeft: available(event, enrolled),
     }));
   }
+  const latest = Date.UTC(2100, 0, 1);
   function fields(b) {
+    for (const name of ["title", "details", "place"])
+      if (b[name] !== undefined && typeof b[name] !== "string")
+        throw Error("Enter the title, details and place as text.");
     const title = String(b.title || "").trim();
     if (!title || title.length > 120)
       throw Error("Enter a title up to 120 characters.");
     const startsAt = Number(b.startsAt);
-    if (!Number.isFinite(startsAt) || startsAt <= 0)
-      throw Error("Choose the date and time of the event.");
+    if (!Number.isInteger(startsAt) || startsAt <= 0 || startsAt >= latest)
+      throw Error("Choose a date and time before the year 2100.");
     const details = String(b.details || "").trim();
     if (details.length > 2000) throw Error("Keep details under 2,000 characters.");
     const place = String(b.place || "").trim();

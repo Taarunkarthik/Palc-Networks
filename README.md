@@ -172,6 +172,8 @@ Only one tab or device may control a puzzle. If you close that tab, allow up to 
 
 Administrators can turn on two-step sign-in in **My profile** with any authenticator app. It is required when `NODE_ENV=production`. Trainees and administrators can also use the company account once IT adds the OpenID Connect settings. The [operations guide](docs/operations.md#sign-in-options) lists both.
 
+A session ends after 30 minutes without activity, and after 12 hours in any case. Someone in the middle of a test gets up to two more hours to finish it.
+
 ### Security checks and maintenance
 
 The reviewed Semgrep exception applies only to the HMAC used for authenticator codes. The access tests check six-digit results against RFC 6238 time vectors and exercise replay rejection. The 20 tracked files matched by Semgrep’s local default vendor exclusion are the two PDF.js browser bundles, fonts, licenses and vendor README under `frontend/vendor/pdfjs/`. Review these assets separately when updating PDF.js.
@@ -208,8 +210,8 @@ Run these from the repository root. Stop the server with **Ctrl+C** before manag
 | `npm run restore -- backups/daily-YYYY-MM-DD.sqlite restored.sqlite` | Verify a snapshot and restore it to a new file. Use that file as `DB_FILE` when starting the portal. |
 | `npm run reset-two-step -- ADMIN` | Remove two-step sign-in for an administrator who lost the phone and the recovery codes. |
 | `npm run backup` | Create and check a database snapshot. |
-| `npm run demo` | Add missing sample IDs and start the portal. Existing records keep their progress. |
-| `npm start` | Start the portal with the current database, without adding samples. |
+| `npm run demo` | Add missing sample IDs and start the portal with the `DEMO01` and `DEMO02` logins. Existing records keep their progress. |
+| `npm start` | Start the portal with the current database, without adding samples. The demo logins are off. |
 | `npm run seed` | Run [seed-demo.js](backend/src/seed-demo.js) without starting the server. |
 | `npm run seed:clear` | Remove marked sample trainees, including edits to those records, and their associated logins and certificate records. |
 

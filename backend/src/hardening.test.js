@@ -1,0 +1,189 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { deflateRawSync } from "node:zlib";
+import ExcelJS from "exceljs";
+import { checkWorkbook, matchesType } from "./file-checks.js";
+import { openDatabase } from "./employee-list.js";
+import { testPortal } from "./test-portal.js";
+
+// A one-file ZIP whose header can claim any unpacked size.
+function zip(content, claimed = content.length) {
+  const name = Buffer.from("xl/a.xml"),
+    data = deflateRawSync(content);
+  const local = Buffer.alloc(30),
+    central = Buffer.alloc(46),
+    end = Buffer.alloc(22);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(8, 8);
+  local.writeUInt32LE(data.length, 18);
+  local.writeUInt32LE(claimed, 22);
+  local.writeUInt16LE(name.length, 26);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(8, 10);
+  central.writeUInt32LE(data.length, 20);
+  central.writeUInt32LE(claimed, 24);
+  central.writeUInt16LE(name.length, 28);
+  const at = 30 + name.length + data.length;
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(46 + name.length, 12);
+  end.writeUInt32LE(at, 16);
+  return Buffer.concat([local, name, data, central, name, end]);
+}
+test("Uploads cannot freeze the portal, fill its memory or hide their type", async (t) => {
+  const { client, password, cwd } = await testPortal(t);
+  const a = client();
+  await a("login", { id: "ADMIN", password });
+
+  const file = join(cwd, "endless.sqlite");
+  const db = new DatabaseSync(file);
+  db.exec(
+    'CREATE VIEW staff AS WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c) SELECT count(*) AS "Employee ID" FROM c',
+  );
+  db.close();
+  await assert.rejects(openDatabase(file, 1500), /took too long/);
+  const upload = a(
+    "trainees/upload",
+    { file: readFileSync(file).toString("base64") },
+    400,
+  );
+  await new Promise((done) => setTimeout(done, 1000));
+  const before = Date.now();
+  await client()("config");
+  assert.ok(Date.now() - before < 1000, "The portal answers while the file is read.");
+  assert.match((await upload).error, /took too long/);
+
+  // 60 MB of spaces, once declared honestly and once declared as 10 bytes.
+  const spaces = Buffer.alloc(60 * 1024 * 1024, 32);
+  for (const bomb of [zip(spaces), zip(spaces, 10)]) {
+    assert.ok(bomb.length < 100000);
+    await assert.rejects(checkWorkbook(bomb), /too large once opened/);
+    const { error } = await a("trainees/upload", { file: bomb.toString("base64") }, 400);
+    assert.match(error, /too large once opened/);
+  }
+  const book = new ExcelJS.Workbook();
+  book.addWorksheet("Staff").addRows([["Employee ID"], ["Z1"]]);
+  await checkWorkbook(Buffer.from(await book.xlsx.writeBuffer()));
+
+  const html = Buffer.from("<script>alert(1)</script>");
+  for (const ext of ["pdf", "png", "jpg", "mp4", "mp3", "docx", "pptx"])
+    assert.equal(matchesType(html, ext), false, ext);
+  const c = await a("course"),
+    [m] = c.editor;
+  const { error } = await a(
+    "course",
+    {
+      action: "file",
+      module: m.id,
+      lesson: m.lessons[0].id,
+      revision: c.revision,
+      name: "notes.pdf",
+      file: html.toString("base64"),
+    },
+    400,
+  );
+  assert.match(error, /do not match its \.pdf name/);
+});
+test("A session ends at its maximum age even while it is in use", async (t) => {
+  // About two seconds.
+  const { client, password } = await testPortal(t, { SESSION_HOURS: "0.0006" });
+  const a = client(),
+    u = client();
+  await a("login", { id: "ADMIN", password });
+  await u("login", { id: "DEMO01", password: "demo" });
+  await u("enroll", { name: "Sam", role: "Sales", years: 2 });
+  await u("learning-complete", { confirm: true });
+  await u("start", {});
+  await a("pulse", { active: true });
+  await u("pulse", { exam: true });
+  await new Promise((done) => setTimeout(done, 2500));
+  assert.match((await a("pulse", { active: true }, 401)).error, /time limit/);
+  await a("state", undefined, 401);
+  // A test in progress is not cut off.
+  await u("answer", { tile: 0, answer: 0 });
+  await a("login", { id: "ADMIN", password });
+  await a("state");
+});
+test("The default maximum is 12 hours, with two more to finish a test", async (t) => {
+  const { operations } = await import("./operations.js");
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec("CREATE TABLE learners(id TEXT PRIMARY KEY,data TEXT)");
+  t.mock.timers.enable({ apis: ["Date"], now: 100000 });
+  const sessions = new Map([
+    ["working", "A"],
+    ["exam", "B"],
+  ]);
+  const ops = operations({
+    db,
+    sessions,
+    practice: new Map(),
+    read: () => ({ active: {}, deadline: Infinity }),
+  });
+  for (const key of sessions.keys()) ops.touch(key);
+  // Send the same activity signal as an open page, every 30 seconds.
+  const pass = (minutes) => {
+    for (let i = 0; i < minutes * 2; i++) {
+      t.mock.timers.tick(30000);
+      for (const [key, id] of sessions)
+        if (!ops.expired(key))
+          ops.common(id, key, "/pulse", { active: true, exam: key === "exam" }, { json: () => {} });
+    }
+  };
+  pass(12 * 60 - 1);
+  assert.deepEqual([...sessions.keys()], ["working", "exam"]);
+  pass(1);
+  assert.deepEqual([...sessions.keys()], ["exam"]);
+  pass(119);
+  assert.deepEqual([...sessions.keys()], ["exam"]);
+  pass(1);
+  assert.deepEqual([...sessions.keys()], []);
+});
+test("Oversized, mistyped and impossible values are refused", async (t) => {
+  const { client, password, db } = await testPortal(t);
+  const a = client(),
+    u = client();
+  await a("login", { id: "ADMIN", password });
+  for (const id of [{ a: 1 }, [1], 5, null]) await a("unblock", { id }, 400);
+  const event = { action: "create", title: "Intro", startsAt: Date.now() + 86400000 };
+  for (const wrong of [
+    { startsAt: 1e300 },
+    { startsAt: Date.UTC(2100, 0, 1) },
+    { startsAt: 1.5 },
+    { startsAt: "soon" },
+    { title: { a: 1 } },
+    { details: ["x"] },
+    { place: 7 },
+  ])
+    await a("events", { ...event, ...wrong }, 400);
+  assert.equal((await a("events", event)).items.length, 1);
+
+  await u("login", { id: "DEMO01", password: "demo" });
+  await u("enroll", { name: "Sam", role: "Sales", years: 2 });
+  await u("learning-complete", { confirm: true });
+  await u("start", {});
+  for (const request of [{ junk: 1 }, "x".repeat(65), 5]) {
+    await u("answer", { tile: 0, answer: 0, request }, 400);
+    await u("exit", { request }, 400);
+  }
+  const { active, warningAt, lastRequest } = JSON.parse(
+    db.prepare("SELECT data FROM learners WHERE id='DEMO01'").get().data,
+  );
+  assert.deepEqual([active.count, active.exits.length, warningAt, lastRequest], [0, 0, undefined, undefined]);
+  await u("answer", { tile: 0, answer: 0, request: crypto.randomUUID() });
+});
+test("Demo logins work only when the portal is started as a demo", async (t) => {
+  const { client, password } = await testPortal(t, {}, []);
+  const a = client();
+  assert.equal((await a("config")).demo, false);
+  for (const id of ["DEMO01", "DEMO02"]) await a("login", { id, password: "demo" }, 400);
+  await a("login", { id: "ADMIN", password });
+  const demo = await testPortal(t);
+  const d = demo.client();
+  assert.equal((await d("config")).demo, true);
+  await d("login", { id: "DEMO01", password: "demo" });
+});
