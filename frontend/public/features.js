@@ -18,17 +18,16 @@ async function invitationPage() {
     return toast(e.message);
   }
   welcome(`<h1>Welcome, ${esc(person.name)}</h1><p>Your employee ID is <strong>${esc(person.id)}</strong>. Choose a password to open your account.</p>
-  <form><label>New password<span><input type="password" name="next" autocomplete="new-password" minlength="8" maxlength="128" required></span></label>
-  <label>Confirm password<span><input type="password" name="confirm" autocomplete="new-password" minlength="8" maxlength="128" required></span></label>
-  <button>Save and sign in ${icon("arrow-right")}</button></form>`);
-  passwordButtons(main);
-  lucide.createIcons();
-  main.querySelector("form").onsubmit = async (e) => {
+  <form>${newPasswordBox()}<button>Save and sign in ${icon("arrow-right")}</button></form>`);
+  const form = main.querySelector("form");
+  newPasswordField(form, person.id);
+  form.onsubmit = async (e) => {
     e.preventDefault();
-    const { next, confirm } = Object.fromEntries(new FormData(e.target));
-    if (next !== confirm) return toast("Passwords don’t match.");
-    const { id } = await api("accept-invitation", { token, next });
-    await api("login", { id, password: next });
+    const next = form.elements.next.value;
+    await whileSaving(form, "Saving…", async () => {
+      const { id } = await api("accept-invitation", { token, next });
+      await api("login", { id, password: next });
+    });
     init();
   };
 }
@@ -154,20 +153,20 @@ function recoverAccount() {
     "Send reset code",
     async ({ id }) => {
       await api("forgot", { id });
-      featureForm(
+      const reset = featureForm(
         "Reset password",
-        `<p>If this account has a verified email, a code is on its way. It expires in 10 minutes.</p>${codeInput}
- <label>New password<span><input type="password" name="next" autocomplete="new-password" minlength="8" maxlength="128" required></span></label>
- <label>Confirm password<span><input type="password" name="confirm" autocomplete="new-password" required></span></label>`,
+        `<p>If this account has a verified email, a code is on its way. It expires in 10 minutes.</p>${codeInput}${newPasswordBox()}`,
         "Reset password",
-        async ({ code, next, confirm }, modal) => {
-          if (next !== confirm) throw Error("Passwords don’t match.");
-          await api("reset", { id, code, next });
+        async ({ code, next }, modal) => {
+          await whileSaving(modal.querySelector("form"), "Saving…", () =>
+            api("reset", { id, code, next }),
+          );
           modal.close();
           login();
           toast("Password reset. Sign in with your new password.");
         },
       );
+      newPasswordField(reset.querySelector("form"), id);
     },
   );
 }
@@ -354,10 +353,11 @@ function firstRegistration() {
       d.querySelector(".formError").textContent = "";
       if (!ticket) {
         ({ticket} = await request("register-code",data));
-        form.innerHTML = `<p>If your employee record is eligible, a code will arrive in your inbox. Enter it within 10 minutes. If nothing arrives, check your spam folder, then contact your administrator.</p><label>Email code<input name="code" placeholder="6-digit code" inputmode="numeric" maxlength="6" required pattern="[0-9]{6}" autocomplete="one-time-code"></label><label>Create password<input name="password" placeholder="At least 8 characters" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label><button>Request approval</button>`;
+        form.innerHTML = `<p>If your employee record is eligible, a code will arrive in your inbox. Enter it within 10 minutes. If nothing arrives, check your spam folder, then contact your administrator.</p><label>Email code<input name="code" placeholder="6-digit code" inputmode="numeric" maxlength="6" required pattern="[0-9]{6}" autocomplete="one-time-code"></label>${newPasswordBox("password")}<button>Request approval</button>`;
+        newPasswordField(form, data.id);
         form.elements.code.focus();
       } else {
-        await request("register-submit",{...data,ticket});
+        await whileSaving(form, "Sending…", () => request("register-submit",{...data,ticket}));
         form.replaceWith(document.createTextNode("Registration submitted. Once your administrator approves your identity, sign in with your employee ID and chosen password."));
       }
     } catch(error) { d.querySelector(".formError").textContent = error.message; }

@@ -201,7 +201,7 @@ Features [F2](01-prd.md#f2-self-registration-with-approval) and [F14](01-prd.md#
 | Experience | 0 to 80 years |
 | Email | Up to 254 characters |
 | Phone | 10 to 15 digits |
-| New password | 8 to 128 characters |
+| New password | 8 to 128 characters. Not a common password, a simple change to one, or a short one built on the employee ID or company name. |
 | Extension | 1 to 365 whole days |
 | Rating | Whole number from 1 to 5, given once |
 | Feedback comment, private note | 1,500 and 3,000 characters |

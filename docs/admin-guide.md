@@ -92,4 +92,4 @@ In Certificates, select Preview beside a completed trainee or use Preview certif
 
 ### Account menu
 
-Select the top-right avatar to view your profile, change your password or log out. Changing a password requires the current password and a new one of 8–128 characters. Other sessions for that account are signed out. Changes are stored as salted scrypt hashes in SQLite and persist across restarts. For ADMIN the saved password takes precedence over the initial environment variable or password file. The file is never updated with the new password.
+Select the top-right avatar to view your profile, change your password or log out. Changing a password requires the current password and a new one of 8–128 characters that is not a common password or based on the employee ID or company name. Other sessions for that account are signed out. Changes are stored as salted scrypt hashes in SQLite and persist across restarts. For ADMIN the saved password takes precedence over the initial environment variable or password file. The file is never updated with the new password.

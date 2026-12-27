@@ -1,6 +1,7 @@
 import { randomInt, randomUUID, randomBytes, scrypt } from "node:crypto";
 import { promisify } from "node:util";
 import { mail, validEmail } from "./mail.js";
+import { checkNewPassword } from "./passwords.js";
 import {
   registrationCodeEmail,
   registrationReceivedEmail,
@@ -120,7 +121,7 @@ export function registrations(db, ops, read, save) {
     }
     const c=challenges.get(b.ticket);
     if (!c || c.until<=Date.now() || ++c.tries>5 || c.code!==String(b.code)) return fail("Invalid or expired code.");
-    if(typeof b.password!=="string" || b.password.trim().length<8 || b.password.length>128) return fail("Choose a password of 8 to 128 characters.");
+    try { checkNewPassword(b.password,c.id); } catch(e) { return fail(e.message); }
     challenges.delete(b.ticket);
     const salt=randomBytes(16).toString("hex");
     const hash=await derive(b.password,salt,64);

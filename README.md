@@ -74,7 +74,7 @@ For Excel templates, course publishing, question banks and account management, s
 Employees whose ID has already been added to the portal can request access before choosing their first portal password or starting training. The employee list may omit their email address.
 
 1. On the sign-in page, select **First time? Register here**, enter your employee ID, email address and phone number, and select **Send code**.
-2. Enter the six-digit email code within ten minutes (check spam if it doesn’t arrive), choose a password and select **Request approval**. Your email address receives a confirmation message and is kept with your account.
+2. Enter the six-digit email code within ten minutes (check spam if it doesn’t arrive), choose a password and select **Request approval**. See [choosing a password](#choosing-a-password). Your email address receives a confirmation message and is kept with your account.
 3. The owner administrator signs in as **ADMIN** and opens **Registration requests** in the sidebar. The email code verifies access to the inbox. Before selecting **Approve**, confirm the employee's identity. Select **Reject** if the details cannot be verified.
 4. After approval, the employee receives an approval email and signs in with their employee ID and chosen password.
 
@@ -174,6 +174,10 @@ Administrators can turn on two-step sign-in in **My profile** with any authentic
 
 A session ends after 30 minutes without activity, and after 12 hours in any case. Someone in the middle of a test gets up to two more hours to finish it.
 
+### Choosing a password
+
+Invitations, registration, resets and **My profile** share one password box. A password needs 8 to 128 characters and no particular mix of letters, numbers or symbols, so a phrase of a few words works well. The portal refuses about 46,000 common passwords, simple changes to them such as `P@ssw0rd`, and short passwords built on the employee ID or the company name. **Use a strong password** suggests one such as `Velvet-Moth-Arcade-Tulip-9`. The [word lists](frontend/vendor/passwords/README.md) are part of the portal, and nothing is sent to another service. Passwords chosen earlier keep working.
+
 ### Security checks and maintenance
 
 The reviewed Semgrep exception applies only to the HMAC used for authenticator codes. The access tests check six-digit results against RFC 6238 time vectors and exercise replay rejection. The 20 tracked files matched by Semgrep’s local default vendor exclusion are the two PDF.js browser bundles, fonts, licenses and vendor README under `frontend/vendor/pdfjs/`. Review these assets separately when updating PDF.js.
@@ -187,7 +191,7 @@ Run `npm audit`, `npm test` and `npm run test:browser` after dependency changes.
 
 ## Project layout
 
-- `frontend/public/` contains the browser UI and static assets. `frontend/vendor/` contains the browser PDF viewer.
+- `frontend/public/` contains the browser UI and static assets. `frontend/vendor/` contains the browser PDF viewer and the password word lists.
 - `backend/src/` contains the Express server, application logic, SQLite utilities and tests.
 
 Run `npm ci` and `npm start` from the repository root. Express serves the UI and the `/api` routes on the same origin. Local environment configuration and the default SQLite database stay at the repository root.
@@ -246,4 +250,4 @@ The browser tests cover the first-exit warning popup, returning to the assignmen
 
 Retakes prefer unused eligible questions, then unused combinations. When those are exhausted, previously used eligible questions fill the remaining tiles. Each puzzle still contains 16 distinct questions with shuffled options. Repetition therefore never blocks another retake, provided the segment contains at least 16 eligible distinct questions for the trainee's profile. Administrators must supply that minimum when authoring a course.
 
-GitHub runs the 32 backend tests and the four browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.
+GitHub runs the 50 backend tests and the five browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.

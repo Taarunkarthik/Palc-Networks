@@ -53,6 +53,7 @@ All are in [`backend/src/`](../backend/src/).
 | `trainees.js`, `employee-list.js`, `read-database.js` | Accounts, passwords and employee lists | F1 |
 | `invitations.js`, `registration.js` | Emailed links and self-registration | F1, F2 |
 | `two-step.js`, `reset-two-step.js`, `sso.js` | Authenticator codes and company sign-in | F3 |
+| `passwords.js` | Refuses common and easily guessed new passwords. The rule itself is in `frontend/public/password-rules.js`, which the browser also uses. | F1, F2, F3 |
 | `sign-in-limits.js` | Waits after wrong passwords, and browsers that signed in before | F3 |
 | `course.js`, `topics.js`, `lessons.js` | Default course text | F4 |
 | `curriculum.js`, `file-checks.js` | Course versions, editor, files and coverage check | F4, F10 |

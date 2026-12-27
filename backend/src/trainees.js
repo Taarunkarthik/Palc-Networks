@@ -39,6 +39,7 @@ async function template() {
   return book.xlsx.writeBuffer();
 }
 import { publicMessage } from "./errors.js";
+import { checkNewPassword } from "./passwords.js";
 import { archive } from "./records.js";
 import { localMail, validEmail } from "./mail.js";
 import { openDatabase, readList } from "./employee-list.js";
@@ -84,8 +85,7 @@ export function traineeManager({
       : demoLogins && demo.includes(id) && password === "demo";
   }
   async function changePassword(id, session, current, next, adminPassword) {
-    if (typeof next !== "string" || next.trim().length < 8 || next.length > 128)
-      throw Error("Use 8 to 128 characters for your new password.");
+    checkNewPassword(next, id);
     const original = digestFor(id);
     if (!(await verify(id, current, adminPassword)))
       throw Error("Current password is incorrect.");
@@ -371,12 +371,7 @@ export function traineeManager({
     invites: null,
     verifyCurrent: (id, p) => verify(id, p, adminPassword),
     async recover(id, next, valid) {
-      if (
-        typeof next !== "string" ||
-        next.trim().length < 8 ||
-        next.length > 128
-      )
-        throw Error("Use 8 to 128 characters. Request a fresh code.");
+      checkNewPassword(next, id);
       const salt = randomBytes(16).toString("hex");
       const key = await derive(next, salt, 64);
       if (!valid()) throw Error("Account changed. Request a new code.");

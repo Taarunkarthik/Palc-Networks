@@ -10,7 +10,7 @@
     "demo": "node backend/src/seed-demo.js && node backend/src/server.js --demo",
     "seed": "node backend/src/seed-demo.js",
     "seed:clear": "node backend/src/seed-demo.js --clear",
-    "test": "node --test --test-concurrency=1 backend/src/portal.test.js backend/src/assessment.test.js backend/src/access.test.js backend/src/upload.test.js backend/src/review.test.js backend/src/hardening.test.js backend/src/sign-in.test.js",
+    "test": "node --test --test-concurrency=1 backend/src/portal.test.js backend/src/assessment.test.js backend/src/access.test.js backend/src/upload.test.js backend/src/review.test.js backend/src/hardening.test.js backend/src/sign-in.test.js backend/src/password.test.js",
     "restore": "node backend/src/restore.js",
     "test:browser": "node --test backend/src/browser.test.js",
     "backup": "node backend/src/backup.js",

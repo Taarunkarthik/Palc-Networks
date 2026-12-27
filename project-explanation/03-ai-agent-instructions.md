@@ -23,7 +23,7 @@ If a document and the code disagree, the code is right. Tell the person and corr
 ```text
 backend/src/          Express server, all logic, command-line tools and *.test.js files
 frontend/public/      Pages, styles, scripts and images, served as they are
-frontend/vendor/      PDF.js. Do not edit it.
+frontend/vendor/      PDF.js and the password word lists. Do not edit them by hand.
 deploy/               Example Caddy and systemd files
 docs/                 README images, administrator, operations and older design guides
 project-explanation/  These eight documents

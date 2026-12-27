@@ -128,6 +128,21 @@ Created with `btn()` in `app.js`. Icons come from Lucide.
 
 Password fields have a show and hide button.
 
+### New password box
+
+Created with `newPasswordBox()` and `newPasswordField()` in `password-field.js`, wherever someone chooses a password. There is one field, with no second field to confirm it. The text is monospace.
+
+| State | Behaviour |
+| --- | --- |
+| Empty | “Use at least 8 characters. A few unrelated words work well.” |
+| Typing | Blue bar that fills up, with “6 more characters” |
+| Too common or easy to guess | Amber bar and a suggestion, shown after a short pause in typing. Never red. |
+| Ready | Green bar. A shorter password gets a tip for making it stronger. |
+| Suggested | **Use a strong password** fills in and shows a password, with a **Copy** button |
+| Sending | The main button shows a spinner and “Saving…” |
+
+The main button stays disabled until the form is complete. Screen readers hear the hint after a pause, not after every key.
+
 ### Cards
 
 | State | Behaviour |

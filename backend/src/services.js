@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import { mail, localMail, validEmail } from "./mail.js";
+import { checkNewPassword } from "./passwords.js";
 import { invitations } from "./invitations.js";
 
 export const production = process.env.NODE_ENV === "production";
@@ -356,6 +357,14 @@ export function services({
         (reset ? contact(target) !== c.email : c.key !== key)
       )
         return fail("Code invalid or expired. Request a new code if needed.");
+      if (reset) {
+        // Check this first, so a refused password does not use up the emailed code.
+        try {
+          checkNewPassword(b.next, target);
+        } catch (e) {
+          return fail(e.message);
+        }
+      }
       challenges.delete(name);
       if (reset) {
         try {

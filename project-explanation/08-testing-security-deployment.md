@@ -12,10 +12,10 @@ GitHub runs these on every push and pull request, along with a check for known d
 
 | Command | Covers |
 | --- | --- |
-| `npm test` (48 tests) | Accounts, sign-in limits, permissions, tests and retakes, deadlines, email, uploads, certificates, exports, events, security limits, SQL injection and restore |
-| `npm run test:browser` (4 tests) | Dashboard and editor, first and second full-screen exit, reloading during a test, employee upload |
+| `npm test` (50 tests) | Accounts, sign-in limits, permissions, tests and retakes, deadlines, email, uploads, certificates, exports, events, security limits, SQL injection and restore |
+| `npm run test:browser` (5 tests) | Dashboard and editor, first and second full-screen exit, reloading during a test, employee upload, choosing a password |
 
-On 27 December 2026, the 48 backend tests passed on Linux with the sign-in, registration and email changes on top of commit `e3f4779`. `npm audit` found no known problems.
+On 27 December 2026, the 50 backend tests passed on Linux, and the 5 browser tests passed in Chrome on Linux, with the password changes on top of commit `47e24a7`. `npm audit` found no known problems.
 
 ### Manual tests
 
@@ -51,6 +51,7 @@ These results are a guide. Repeat a short test on the real server.
 **Accounts**
 
 - [x] Passwords chosen by people are stored as salted scrypt hashes. Temporary ones are random and stored as SHA-256 hashes.
+- [x] Common passwords, and short ones built on the employee ID or company name, are refused by the server in all four places. The list is local, so nothing about a password leaves the portal.
 - [x] Five wrong passwords make an account wait 5 minutes, then up to 15, whichever address is used. A restart does not clear this. A browser that signed in before is counted separately, so others cannot lock its owner out.
 - [x] Sign-in gives the same message, and takes about the same time, for real and unknown IDs. So does asking for a registration code.
 - [x] Two-step sign-in is required for administrators in production.
