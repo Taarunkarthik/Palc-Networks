@@ -249,8 +249,11 @@ export function services({
       }
     }
     if (post && ["/invitation", "/accept-invitation"].includes(path)) {
-      if (limit("invite:" + req.ip, 40, 600000))
+      // Count only links that do not work, so a whole office can join through one address.
+      const wrong = "invite:" + req.ip;
+      if (limit(wrong, 200, 600000, false))
         return fail("Too many requests. Try again later.", 429);
+      if (!invites.check(b.token)) limit(wrong, 200, 600000);
       if (path === "/invitation") {
         const person = invites.check(b.token);
         return person

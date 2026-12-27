@@ -100,7 +100,8 @@ export function registrations(db, ops, read, save) {
     if (req.path === "/register-code") {
       if (!validEmail(email) || email.length>254 || !id || id.length>64) return fail("Enter your employee ID and email.");
       if (!validPhone(phone)) return fail("Enter a valid phone number with 10 to 15 digits.");
-      if (ops.limit("reg-ip:"+req.ip,20,600000) || ops.limit("reg-mail:"+email,1,60000)) return fail("Please wait before requesting another code.",429);
+      // An office often shares one address, so each employee ID has its own smaller limit.
+      if (ops.limit("reg-ip:"+req.ip,300,600000) || ops.limit("reg-mail:"+email,1,60000) || ops.limit("reg-id:"+id,5,600000)) return fail("Please wait before requesting another code.",429);
       const ticket = randomUUID(), initial = original(id);
       for (const [key,c] of challenges) if (c.until <= Date.now() || (c.id===id && c.email===email)) challenges.delete(key);
       if (initial) {

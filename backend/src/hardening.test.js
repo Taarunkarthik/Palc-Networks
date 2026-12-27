@@ -187,3 +187,35 @@ test("Demo logins work only when the portal is started as a demo", async (t) => 
   assert.equal((await d("config")).demo, true);
   await d("login", { id: "DEMO01", password: "demo" });
 });
+test("A whole office can join through one address, and guessing is still limited", async (t) => {
+  const { client, password, mail } = await testPortal(t);
+  const a = client(),
+    u = client();
+  await a("login", { id: "ADMIN", password });
+  const rows = Array.from({ length: 30 }, (_, i) => ({
+    id: "OFF" + i,
+    name: "Person " + i,
+    role: "Sales",
+    years: 1,
+    email: "off" + i + "@example.com",
+  }));
+  await a("trainees/add", { rows });
+  const tokens = () => mail().map((m) => m.match(/#invite\/(\S+)/)?.[1]).filter(Boolean);
+  for (let i = 0; i < 100 && tokens().length < 30; i++)
+    await new Promise((done) => setTimeout(done, 50));
+  assert.equal(tokens().length, 30);
+  for (const token of tokens()) {
+    await u("invitation", { token });
+    await u("accept-invitation", { token, next: "office password" });
+  }
+  for (let i = 0; i < 200; i++) await u("invitation", { token: "wrong" + i }, 400);
+  await u("invitation", { token: "wrong" }, 429);
+
+  const ask = (id, email, status) =>
+    u("register-code", { id, email, phone: "9876543210" }, status);
+  for (let i = 0; i < 30; i++) await ask("NEW" + i, "new" + i + "@example.com");
+  for (let i = 0; i < 5; i++) await ask("SAME", "same" + i + "@example.com");
+  await ask("SAME", "same5@example.com", 429);
+  for (let i = 0; i < 264; i++) await ask("MORE" + i, "more" + i + "@example.com");
+  await ask("LAST", "last@example.com", 429);
+});
