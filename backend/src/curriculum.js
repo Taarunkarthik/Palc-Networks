@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
 import { modules as initial } from "./course.js";
+import { shownText } from "./employee-list.js";
 
 const types = {
   pdf: "application/pdf",
@@ -241,7 +242,7 @@ export async function parseBank(file) {
   ws.eachRow((row, n) => {
     if (n === 1) return;
     const cells = indices.map((i) => (i > 0 ? row.getCell(i) : null));
-    const values = cells.map((c) => c?.text.trim() || "");
+    const values = cells.map((c) => c ? shownText(c) : "");
     if (!values.some(Boolean)) return;
     const [question, a, b, c, d, letter, role, min, max] = values;
     const options = [a, b, c, d],
@@ -387,7 +388,8 @@ export function curriculum(db, getRegistry) {
     }
     return cache.get(id);
   }
-  const forUser = (u) => get(u.version || (u.deadline ? 1 : latest()));
+  const forUser = (u, publishedVersion) =>
+    get(u.version || (u.deadline ? 1 : (publishedVersion ?? latest())));
   const draft = () =>
     JSON.parse(
       db.prepare("SELECT data FROM course_versions WHERE id=0").get()?.data ||
@@ -718,15 +720,34 @@ export function curriculum(db, getRegistry) {
         if (u && (i > u.module || (i === u.module && j > u.segment))) continue;
         const f = l.files.find((f) => f.id === req.query.id);
         if (f) {
-          const data = db
-            .prepare("SELECT data FROM course_files WHERE id=?")
-            .get(f.id);
-          if (!data) break;
+          const size = db
+            .prepare("SELECT length(data) size FROM course_files WHERE id=?")
+            .get(f.id)?.size;
+          if (!size) break;
           // The browser's PDF viewer needs a lighter policy than the portal pages.
           res.set("Content-Security-Policy", "frame-ancestors 'self'");
           if (req.query.download || ["docx", "pptx"].includes(f.ext))
             res.attachment(f.name);
-          return res.type(types[f.ext]).send(Buffer.from(data.data));
+          res.type(types[f.ext]).set("Accept-Ranges", "bytes");
+          // Browsers ask for part of a video to seek in it. Safari needs this to play one.
+          const parts = req.range(size);
+          if (parts === -1)
+            return res.set("Content-Range", "bytes */" + size).sendStatus(416);
+          const part =
+            parts?.type === "bytes" && parts.length === 1
+              ? parts[0]
+              : { start: 0, end: size - 1 };
+          if (parts?.length === 1 && parts.type === "bytes")
+            res
+              .status(206)
+              .set(
+                "Content-Range",
+                "bytes " + part.start + "-" + part.end + "/" + size,
+              );
+          const { data } = db
+            .prepare("SELECT substr(data,?,?) data FROM course_files WHERE id=?")
+            .get(part.start + 1, part.end - part.start + 1, f.id);
+          return res.end(Buffer.from(data));
         }
       }
     res.sendStatus(404);

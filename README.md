@@ -144,6 +144,8 @@ Admins can change these ranges for each role. The built-in exercises use authore
 
 The first full-screen exit during an assessment opens an amber illuminated **Warning 1 of 1** popup over a dimmed, blurred background. It explains that another exit will block the account and provides a button to return to the assignment. Closing the popup leaves the warning and return button on the page.
 
+Reloading or closing the page during a test also counts as an exit. A browser crash or power cut does not.
+
 A second exit blocks the account and ends the session. A persistent red illuminated **Account blocked** message explains that the trainee exited full-screen mode again after receiving a warning and must contact an administrator. It stays visible until the trainee chooses **Back to sign in**. The alerts respect reduced-motion preferences.
 
 The warning applies across the training course. An admin can restore access and reset the warning. The trainee restarts the interrupted segment with the original deadline. Browser full-screen mode cannot lock the device or reliably detect tab closures.
@@ -187,6 +189,13 @@ Run `npm audit`, `npm test` and `npm run test:browser` after dependency changes.
 - `backend/src/` contains the Express server, application logic, SQLite utilities and tests.
 
 Run `npm ci` and `npm start` from the repository root. Express serves the UI and the `/api` routes on the same origin. Local environment configuration and the default SQLite database stay at the repository root.
+
+## Performance
+
+- The dashboard batches trainee summary refreshes and Excel export reads. Analytics processes up to 20 learners per query and gives other requests a turn between batches.
+- Event lists load seat counts and attendees in bulk. On startup, SQLite creates indexes for event start times and signup order if they are missing.
+- Learner summaries are refreshed when SQLite records change or a new course version is published. Published course content is reused by version.
+- Training attachment images load as they approach the viewport. Bookmark controls update immediately and restore their previous state if saving fails.
 
 ## Local commands
 
@@ -235,4 +244,4 @@ The browser tests cover the first-exit warning popup, returning to the assignmen
 
 Retakes prefer unused eligible questions, then unused combinations. When those are exhausted, previously used eligible questions fill the remaining tiles. Each puzzle still contains 16 distinct questions with shuffled options. Repetition therefore never blocks another retake, provided the segment contains at least 16 eligible distinct questions for the trainee's profile. Administrators must supply that minimum when authoring a course.
 
-GitHub runs the 19 backend tests and the three browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.
+GitHub runs the 32 backend tests and the four browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.

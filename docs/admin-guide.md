@@ -37,7 +37,7 @@ In Overview or Trainees, use **Add trainee** for one person or **Upload employee
 - **Missing details.** People without a usable name, role or experience in the file enter it when they first sign in. Question difficulty depends on experience, so include it if you don't want people to enter their own.
 - **People without an email address.** Save their generated passwords from the result. They are shown once.
 - **Mistakes.** Rows with an invalid or duplicate ID or an invalid email address are skipped and listed. Everyone else is still added.
-- **Uploading again.** People who already have accounts are not added twice, and their details and progress stay the same. Anyone who still needs a password gets a new link if the last email failed, the link expired or the address changed. People with no email before get their first link.
+- **Uploading again.** People who already have accounts are not added twice, and their details and progress stay the same. Anyone who still needs a password gets a new link if the last email failed, the portal restarted before sending it, the link expired or the address changed. People with no email before get their first link.
 
 IDs use uppercase letters, digits, periods, underscores, @ or hyphens and start with a letter or digit. Enter 0 to 80 years, including fractional years. Roles outside the sample list use generic scenarios. A manager listed by name, or without an administrator account, is ignored in an uploaded list.
 

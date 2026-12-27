@@ -219,10 +219,10 @@ export function operations({
       if (
         !Array.isArray(ids) ||
         !ids.length ||
-        ids.length > 1000 ||
+        ids.length > 5000 ||
         new Set(ids).size !== ids.length
       )
-        throw Error("Choose 1–1,000 different trainees.");
+        throw Error("Choose 1–5,000 different trainees.");
       const users = ids.map(
         (target) => typeof target === "string" && read(target),
       );

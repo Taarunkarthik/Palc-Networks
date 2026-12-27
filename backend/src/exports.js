@@ -1,5 +1,8 @@
 import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const outcome = (a) =>
   ({ passed: "Passed", retry: "Retry required", interrupted: "Interrupted" })[
@@ -83,8 +86,43 @@ function report(u) {
 const local = (t) => (t ? new Date(t + 330 * 60000) : null);
 const stamp = (t) =>
   t ? local(t).toISOString().slice(0, 19).replace("T", " ") : "—";
-export async function workbook(users) {
-  const book = new ExcelJS.Workbook();
+// Excel allows 1,048,576 rows on a sheet, so a long sheet continues on another one.
+const sheetRows = 1000000;
+const goodResults = ["Passed", "Complete", "Submitted"];
+const badResults = ["Blocked", "Interrupted", "Retry required"];
+const bandStyles = ["FFFFFFFF", "FFEEF4FF"].map((argb) => {
+  const base = {
+    alignment: { vertical: "middle", wrapText: true, indent: 1 },
+    fill: { type: "pattern", pattern: "solid", fgColor: { argb } },
+  };
+  const colored = (color) => ({
+    ...base,
+    font: { bold: true, color: { argb: color } },
+  });
+  return { base, good: colored("FF007056"), bad: colored("FFAD354B") };
+});
+// Rows go to a temporary file one trainee at a time. Holding every answer in memory
+// could stop the server when hundreds of people have finished.
+export async function exportWorkbook(ids, load, send) {
+  const folder = mkdtempSync(join(tmpdir(), "palc-export-"));
+  try {
+    const file = join(folder, "trainees.xlsx");
+    await writeWorkbook(ids, load, file);
+    await send(file);
+  } finally {
+    try {
+      rmSync(folder, { recursive: true, force: true, maxRetries: 4 });
+    } catch (e) {
+      // Windows can hold the file briefly after a cancelled download.
+      console.error("Temporary export not removed:", e.message);
+    }
+  }
+}
+async function writeWorkbook(ids, load, filename) {
+  const book = new ExcelJS.stream.xlsx.WorkbookWriter({
+    filename,
+    useStyles: true,
+  });
   book.creator = "PalC Networks";
   const start = [
     ["Employee ID", 18],
@@ -95,59 +133,81 @@ export async function workbook(users) {
     exitCol = ["Full-screen exits", 20];
   const date = (label) => [label + " (IST)", 24, "dd mmm yyyy hh:mm:ss"];
   const pct = (label) => [label, 16, "0%"];
-  function sheet(title, cols) {
-    const ws = book.addWorksheet(title, {
-      views: [{ state: "frozen", xSplit: 2, ySplit: 1, showGridLines: false }],
-    });
-    ws.columns = [...start, ...cols].map(([header, width, numFmt]) => ({
-      header,
-      width,
-      style: { numFmt: numFmt || "General" },
-    }));
-    ws.autoFilter = { from: "A1", to: { row: 1, column: ws.columnCount } };
-    const head = ws.getRow(1);
-    head.height = 30;
-    head.eachCell((c) => {
-      c.font = { bold: true, color: { argb: "FFFFFFFF" } };
-      c.fill = {
-        type: "pattern",
-        pattern: "solid",
-        fgColor: { argb: "FF173260" },
-      };
-      c.alignment = { vertical: "middle", indent: 1 };
-    });
-    return (u, values) => {
-      const r = ws.addRow([u.id, u.name, ...values]);
-      r.height = title === "Answers" ? 65 : 32;
-      r.eachCell({ includeEmpty: true }, (c) => {
-        c.alignment = { vertical: "middle", wrapText: true, indent: 1 };
+  async function sheet(title, cols, fill) {
+    const columns = [...start, ...cols];
+    let ws,
+      part = 0;
+    function open() {
+      ws?.commit();
+      part++;
+      ws = book.addWorksheet(part > 1 ? title + " " + part : title, {
+        views: [
+          { state: "frozen", xSplit: 2, ySplit: 1, showGridLines: false },
+        ],
+      });
+      ws.columns = columns.map(([header, width]) => ({ header, width }));
+      ws.autoFilter = { from: "A1", to: { row: 1, column: columns.length } };
+      const head = ws.getRow(1);
+      head.height = 30;
+      head.eachCell((c) => {
+        c.font = { bold: true, color: { argb: "FFFFFFFF" } };
         c.fill = {
           type: "pattern",
           pattern: "solid",
-          fgColor: { argb: r.number % 2 ? "FFFFFFFF" : "FFEEF4FF" },
+          fgColor: { argb: "FF173260" },
         };
-        if (
-          [
-            "Passed",
-            "Complete",
-            "Submitted",
-            "Blocked",
-            "Interrupted",
-            "Retry required",
-          ].includes(c.value)
-        )
-          c.font = {
-            bold: true,
-            color: {
-              argb: ["Passed", "Complete", "Submitted"].includes(c.value)
-                ? "FF007056"
-                : "FFAD354B",
-            },
-          };
+        c.alignment = { vertical: "middle", indent: 1 };
       });
+      head.commit();
+    }
+    // Sharing style objects keeps large exports fast.
+    const styles = columns.map(([, , numFmt = "General"]) =>
+      bandStyles.map(({ base, good, bad }) => ({
+        base: { ...base, numFmt },
+        good: { ...good, numFmt },
+        bad: { ...bad, numFmt },
+      })),
+    );
+    open();
+    let line = 1;
+    const add = (u, values) => {
+      if (line === sheetRows) {
+        open();
+        line = 1;
+      }
+      line++;
+      const r = ws.getRow(line);
+      r.height = title === "Answers" ? 65 : 32;
+      [u.id, u.name, ...values].forEach((value, i) => {
+        const cell = r.getCell(i + 1);
+        cell.value = value ?? null;
+        const style = styles[i][1 - (line % 2)];
+        cell.style = goodResults.includes(value)
+          ? style.good
+          : badResults.includes(value)
+            ? style.bad
+            : style.base;
+      });
+      r.commit();
     };
+    for (const id of ids) {
+      const u = load(id);
+      if (u) fill(u, add);
+      // Give other requests a turn.
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    ws.commit();
   }
-  const roster = sheet("Trainees", [
+  // One pass over a trainee's attempts, shared by the attempt, event and answer sheets.
+  function eachAttempt({ logs, modules }, visit) {
+    for (const [i, a] of logs.filter((a) => a.archive).entries())
+      visit(a, ["Archived v" + a.version, a.archive], i + 1);
+    for (const m of modules)
+      for (const l of m.lessons)
+        l.entries.forEach((a, i) => visit(a, [m.title, l.name], i + 1));
+  }
+  const attemptCols = [moduleCol, lessonCol, ["Attempt", 14]];
+  await sheet("Trainees", [
     ["Role", 27],
     ["Years", 12],
     ["Status", 20],
@@ -166,69 +226,10 @@ export async function workbook(users) {
     ["Needs questions", 20],
     date("Latest trainee download"),
     ["Feedback status", 24],
-  ]);
-  const mod = sheet("Modules", [
-    moduleCol,
-    ["Status", 20],
-    ["Segments passed", 20],
-    pct("Progress"),
-    ["Failed tests", 21],
-    ["Assignments tried", 22],
-    exitCol,
-  ]);
-  const seg = sheet("Segments", [
-    moduleCol,
-    lessonCol,
-    ["Status", 20],
-    ["Latest outcome", 20],
-    ["Correct", 14],
-    ["Answered", 15],
-    pct("Latest marks"),
-    ["Attempts", 15],
-    exitCol,
-  ]);
-  const attemptCols = [moduleCol, lessonCol, ["Attempt", 14]];
-  const attempt = sheet("Attempts", [
-    ...attemptCols,
-    ["Outcome", 20],
-    ["Correct", 14],
-    ["Answered", 15],
-    pct("Marks"),
-    ["Best streak", 17],
-    exitCol,
-    date("Started"),
-    date("Ended"),
-  ]);
-  const events = sheet("Access events", [
-    date("Event time"),
-    ["Event", 24],
-    moduleCol,
-    lessonCol,
-    ["Restored by", 19],
-  ]);
-  const answer = sheet("Answers", [
-    ...attemptCols,
-    ["Order", 12],
-    ["Question", 76],
-    ["Selected answer", 45],
-    ["Correct answer", 45],
-    ["Result", 16],
-  ]);
-  const feedback = sheet("Feedback", [
-    ["Rating / 5", 14],
-    ["Feedback", 65],
-    date("Submitted"),
-  ]);
-  for (const u of users) {
-    if (u.feedback)
-      feedback(u, [
-        u.feedback.rating,
-        u.feedback.comment,
-        local(u.feedback.at),
-      ]);
+  ], (u, add) => {
     const { logs, modules, passed } = report(u);
     const total = modules.reduce((n, m) => n + m.lessons.length, 0);
-    roster(u, [
+    add(u, [
       u.role || "Not set",
       u.years ?? "",
       status(u),
@@ -250,35 +251,18 @@ export async function workbook(users) {
       local(u.downloadedAt),
       u.feedback ? "Received" : u.completed ? "Pending" : "Not yet eligible",
     ]);
-    for (const [i, a] of logs.filter((a) => a.archive).entries()) {
-      const key = ["Archived v" + a.version, a.archive];
-      attempt(u, [
-        ...key,
-        i + 1,
-        outcome(a),
-        a.correct,
-        a.count,
-        score(a),
-        a.best,
-        a.exits.length,
-        local(a.started),
-        local(a.ended),
-      ]);
-      for (const t of a.exits)
-        events(u, [local(t), "Full-screen exit", ...key]);
-      for (const t of answers(a))
-        answer(u, [
-          ...key,
-          i + 1,
-          t.order,
-          t.question,
-          t.options[t.answer],
-          t.options[t.correct],
-          t.answer === t.correct ? "Correct" : "Incorrect",
-        ]);
-    }
-    for (const m of modules) {
-      mod(u, [
+  });
+  await sheet("Modules", [
+    moduleCol,
+    ["Status", 20],
+    ["Segments passed", 20],
+    pct("Progress"),
+    ["Failed tests", 21],
+    ["Assignments tried", 22],
+    exitCol,
+  ], (u, add) => {
+    for (const m of report(u).modules)
+      add(u, [
         m.title,
         m.state,
         m.passed,
@@ -287,10 +271,23 @@ export async function workbook(users) {
         m.items.length,
         exits(m.items),
       ]);
-      for (const l of m.lessons) {
-        const key = [m.title, l.name];
-        seg(u, [
-          ...key,
+  });
+  await sheet("Segments", [
+    moduleCol,
+    lessonCol,
+    ["Status", 20],
+    ["Latest outcome", 20],
+    ["Correct", 14],
+    ["Answered", 15],
+    pct("Latest marks"),
+    ["Attempts", 15],
+    exitCol,
+  ], (u, add) => {
+    for (const m of report(u).modules)
+      for (const l of m.lessons)
+        add(u, [
+          m.title,
+          l.name,
           l.label,
           l.last ? outcome(l.last) : null,
           l.last?.correct,
@@ -299,41 +296,79 @@ export async function workbook(users) {
           l.entries.length,
           exits(l.entries),
         ]);
-        l.entries.forEach((a, i) => {
-          attempt(u, [
-            ...key,
-            i + 1,
-            outcome(a),
-            a.correct,
-            a.count,
-            score(a),
-            a.best,
-            a.exits.length,
-            local(a.started),
-            local(a.ended),
-          ]);
-          for (const t of a.exits)
-            events(u, [local(t), "Full-screen exit", ...key]);
-          for (const t of answers(a))
-            answer(u, [
-              ...key,
-              i + 1,
-              t.order,
-              t.question,
-              t.options[t.answer],
-              t.options[t.correct],
-              t.answer === t.correct ? "Correct" : "Incorrect",
-            ]);
-        });
-      }
-    }
+  });
+  await sheet("Attempts", [
+    ...attemptCols,
+    ["Outcome", 20],
+    ["Correct", 14],
+    ["Answered", 15],
+    pct("Marks"),
+    ["Best streak", 17],
+    exitCol,
+    date("Started"),
+    date("Ended"),
+  ], (u, add) => {
+    eachAttempt(report(u), (a, key, n) =>
+      add(u, [
+        ...key,
+        n,
+        outcome(a),
+        a.correct,
+        a.count,
+        score(a),
+        a.best,
+        a.exits.length,
+        local(a.started),
+        local(a.ended),
+      ]),
+    );
+  });
+  await sheet("Access events", [
+    date("Event time"),
+    ["Event", 24],
+    moduleCol,
+    lessonCol,
+    ["Restored by", 19],
+  ], (u, add) => {
+    eachAttempt(report(u), (a, key) => {
+      for (const t of a.exits) add(u, [local(t), "Full-screen exit", ...key]);
+    });
     for (const r of u.restorations || []) {
-      events(u, [local(r.blocked), "Blocked"]);
-      events(u, [local(r.restored), "Restored", null, null, r.admin]);
+      add(u, [local(r.blocked), "Blocked"]);
+      add(u, [local(r.restored), "Restored", null, null, r.admin]);
     }
-    if (u.blockedAt) events(u, [local(u.blockedAt), "Blocked"]);
-  }
-  return book.xlsx.writeBuffer();
+    if (u.blockedAt) add(u, [local(u.blockedAt), "Blocked"]);
+  });
+  await sheet("Answers", [
+    ...attemptCols,
+    ["Order", 12],
+    ["Question", 76],
+    ["Selected answer", 45],
+    ["Correct answer", 45],
+    ["Result", 16],
+  ], (u, add) => {
+    eachAttempt(report(u), (a, key, n) => {
+      for (const t of answers(a))
+        add(u, [
+          ...key,
+          n,
+          t.order,
+          t.question,
+          t.options[t.answer],
+          t.options[t.correct],
+          t.answer === t.correct ? "Correct" : "Incorrect",
+        ]);
+    });
+  });
+  await sheet("Feedback", [
+    ["Rating / 5", 14],
+    ["Feedback", 65],
+    date("Submitted"),
+  ], (u, add) => {
+    if (u.feedback)
+      add(u, [u.feedback.rating, u.feedback.comment, local(u.feedback.at)]);
+  });
+  await book.commit();
 }
 export function performancePDF(u, res) {
   const { logs, modules, passed } = report(u);

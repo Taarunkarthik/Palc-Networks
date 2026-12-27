@@ -103,7 +103,9 @@ async function init() {
       );
     else enroll();
   } catch (e) {
-    if (e.message !== "Please sign in.") toast(e.message);
+    if (e.message !== "Please sign in.") return toast(e.message);
+    // The page was reloaded or reopened in this tab after a second exit.
+    if (sessionStorage.getItem("palc-left")) showAssessmentBlocked();
   }
 }
 async function beginEnrolled() {
@@ -432,7 +434,7 @@ function rules() {
   if (preview) return previewRules();
   shell(`<article class="card result">${icon("grid-2x2")}<small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h2>${esc(current().name)}</h2>
  <p>Pick any of the 16 tiles. Each answer is final. Pass early with 8 correct answers in a row. If your streak breaks, keep going. You can still pass with 12 correct answers out of 16 (75%). You’ll see your score and the topics to revise afterwards. If you fail, you’ll repeat this segment only.</p>
- <div class="warning">${icon("shield-alert")}${user.warningAt ? "You’ve used your warning. Leaving full screen again will block your account." : "Your first full-screen exit gives you one warning for the entire course. A second exit blocks your account."} Only an administrator can restore access.</div>
+ <div class="warning">${icon("shield-alert")}${user.warningAt ? "You’ve used your warning. Leaving full screen again will block your account." : "Your first full-screen exit gives you one warning for the entire course. A second exit blocks your account."} Reloading or closing this page during the test counts as leaving. Only an administrator can restore access.</div>
  ${btn(user.active ? "Resume assignment" : "Start assignment", "begin()", "maximize")}${btn("Back to lesson", "lesson()", "arrow-left", "bare")}</article>`);
 }
 
@@ -533,6 +535,9 @@ async function onExit() {
     return;
   }
   if (r.logout) return;
+  showExitWarning();
+}
+function showExitWarning() {
   paint(
     '<article class="card result">' +
       icon("shield-alert") +
@@ -544,6 +549,28 @@ async function onExit() {
   warningPopup.classList.add("illuminatedNotice", "exitWarning");
 }
 document.addEventListener("fullscreenchange", onExit);
+// Reloading or closing the page also leaves full screen, but the browser reports no
+// full-screen change. A crash or power cut does not run this, so it is not counted.
+window.addEventListener("pagehide", () => {
+  if (!quiz || preview || !user?.active) return;
+  quiz = false;
+  if (user.warningAt) sessionStorage.setItem("palc-left", "yes");
+  // Keep the same request in the queue in case this one does not arrive.
+  const entry = assessmentEntry("exit", {});
+  saveQueue([...queued(), entry]);
+  fetch("/api/exit", {
+    method: "POST",
+    keepalive: true,
+    headers: {
+      "Content-Type": "application/json",
+      "X-Portal-Tab": assessmentTab,
+    },
+    body: JSON.stringify(entry.data),
+  }).catch(() => {});
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
+});
 const [, page, value] = location.hash.match(/^#(\w+)\/(.+)$/) || [];
 if (page === "verify") verificationPage();
 else if (page === "invite") invitationPage();

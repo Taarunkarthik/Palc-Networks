@@ -11,7 +11,7 @@ function resource(f) {
         : f.ext === "pdf"
           ? '<iframe title="Training PDF" src="' + url + '"></iframe>'
           : ["jpg", "jpeg", "png"].includes(f.ext)
-            ? '<img alt="' + esc(f.name) + '" src="' + url + '">'
+            ? '<img loading="lazy" decoding="async" alt="' + esc(f.name) + '" src="' + url + '">'
             : "";
   return `<div class="card resource"><div class="title"><b>${esc(f.name)}</b><a href="${url}&download=1" download>${icon("download")} Download</a></div>${preview}</div>`;
 }

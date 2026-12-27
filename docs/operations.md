@@ -19,7 +19,7 @@
 
 The default login uses portal credentials. Administrators can also upload an employee file. For the optional read-only directory, set `EMPLOYEE_DB` to an accessible SQLite snapshot prepared by IT. Provide a table or view named `portal_employees` with an `id` field (text). Include `email` (text) so people receive their link, and `name` (text), `role` (text), `years` (number) and `manager` (an administrator ID) if available. Keep employee IDs as text to preserve leading zeros.
 
-Open **Employee directory** in the dashboard. Accounts are created and links are emailed immediately, for up to 5,000 people, with the same rules as an [uploaded list](admin-guide.md#managing-trainees). IT still needs to supply the actual directory mapping and identity provider requirements. This import does not synchronize password changes or disable departures.
+Open **Employee directory** in the dashboard. After you confirm, accounts are created and links are emailed immediately, for up to 5,000 people, with the same rules as an [uploaded list](admin-guide.md#managing-trainees). IT still needs to supply the actual directory mapping and identity provider requirements. This import does not synchronize password changes or disable departures.
 
 ## Sign-in options
 

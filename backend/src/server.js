@@ -12,7 +12,7 @@ import { certificateRegistry } from "./certificate.js";
 import { modules as original } from "./course.js";
 import { roleSettings } from "./role-settings.js";
 import { curriculum } from "./curriculum.js";
-import { workbook, performancePDF } from "./exports.js";
+import { exportWorkbook, performancePDF } from "./exports.js";
 import { traineeManager } from "./trainees.js";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -49,17 +49,18 @@ const read = (id) =>
   JSON.parse(
     db.prepare("SELECT data FROM learners WHERE id=?").get(id)?.data || "null",
   );
+const learnerBatch = db.prepare(`
+  SELECT learners.data FROM json_each(?) AS ids
+  JOIN learners ON learners.id = ids.value ORDER BY ids.key
+`);
+const readLearners = (ids) =>
+  learnerBatch.all(JSON.stringify(ids)).map(({ data }) => JSON.parse(data));
 const summaries = summaryStore(db, course);
 // Lists use summaries. Reports and exports load the complete records they need.
 const all = () => {
   const pending = ops.invites.all();
   return summaries.list().map((u) => ({ ...u, invitation: pending.get(u.id) }));
 };
-const complete = (ids) =>
-  ids
-    .map(read)
-    .filter(Boolean)
-    .map(adminRecord);
 const sessions = new Map();
 const lease = assessmentLocks(sessions);
 // One temporary practice attempt per admin session. Never write it to learners.
@@ -121,7 +122,7 @@ const ops = services({
 import { registrations } from "./registration.js";
 import { events as eventSessions } from "./events.js";
 const register = registrations(db, ops, read, save);
-const eventsApi = eventSessions(db, read);
+const eventsApi = eventSessions(db);
 app.disable("x-powered-by");
 if (production) app.set("trust proxy", "loopback");
 // Event attributes are part of the interface, so script-src-attr allows them. Injected
@@ -335,7 +336,7 @@ function finish(u, result) {
 }
 const tickets = new Map();
 function openSession(id, req, res) {
-  const old = req.headers.cookie?.match(/(?:^|; *)session=([a-f0-9-]+)/)?.[1];
+  const old = sessionKey(req);
   practice.delete(old);
   sessions.delete(old);
   const token = randomUUID();
@@ -388,15 +389,40 @@ if (ssoLabel) {
   );
   app.get("/api/sso/callback", (req, res) => sso.callback(req, res));
 }
-app.use("/api/course", express.json({ limit: "36mb" }));
-app.use("/api/replenish", express.json({ limit: "8mb" }));
-app.use("/api/trainees", express.json({ limit: "28mb" }));
-app.use(express.json({ limit: "8kb" }));
+const sessionKey = (req) =>
+  req.headers.cookie?.match(/(?:^|; *)session=([a-f0-9-]+)/)?.[1];
+// Only a signed-in administrator can send a large request. Anyone else could use one
+// to fill the server's memory.
+function adminBody(limit) {
+  const parse = express.json({ limit });
+  return (req, res, next) => {
+    if (req.method !== "POST") return next();
+    const id = sessions.get(sessionKey(req));
+    if (!id) return res.status(401).json({ error: "Please sign in." });
+    return tools.isAdmin(id) ? parse(req, res, next) : next();
+  };
+}
+app.use("/api/course", adminBody("36mb"));
+app.use("/api/replenish", adminBody("8mb"));
+app.use("/api/trainees", adminBody("28mb"));
+app.use("/api/bulk", adminBody("512kb"));
+app.use(express.json({ limit: "32kb" }));
+// These pages work without an account, so another session in the browser must not block them.
+const openPaths = [
+  "/login",
+  "/login-code",
+  "/forgot",
+  "/reset",
+  "/invitation",
+  "/accept-invitation",
+  "/register-code",
+  "/register-submit",
+];
 app.use("/api", async (req, res, next) => {
   res.set("Cache-Control", "no-store");
   if (req.method === "POST" && !req.is("application/json"))
     return res.sendStatus(415);
-  const key = req.headers.cookie?.match(/(?:^|; *)session=([a-f0-9-]+)/)?.[1];
+  const key = sessionKey(req);
   const timedOut = tools.expired(key);
   const id = sessions.get(key);
   const { path, body: b } = req;
@@ -414,12 +440,12 @@ app.use("/api", async (req, res, next) => {
     (!b || typeof b !== "object" || Array.isArray(b))
   )
     return fail("Invalid request.");
-  if (timedOut && path !== "/login")
+  if (timedOut && !openPaths.includes(path))
     return fail("Signed out due to inactivity.", 401);
   const tabId = req.get("X-Portal-Tab") || "default";
   if (id && path === "/pulse" && b?.exam) lease(id, key, tabId, "renew");
   const access = id && tools.account(id)?.access;
-  if (!permitted(access, path))
+  if (!openPaths.includes(path) && !permitted(access, path))
     return fail("Your administrator role does not allow this action.", 403);
   const mustSetUp =
     requireSecondStep && tools.isAdmin(id) && !secondStep.enabled(id);
@@ -451,11 +477,19 @@ app.use("/api", async (req, res, next) => {
     const name = String(b.id).trim().toUpperCase();
     if (production && ["DEMO01", "DEMO02"].includes(name))
       return fail("Demo access is disabled.");
-    if (ops.limit("login:" + req.ip + ":" + name, 20, 60000))
-      return fail("Please wait a minute and try again.", 429);
+    // The second limit stops one address from trying a common password on every ID.
+    // It counts failures only, so a whole office can sign in through one address.
+    const wrong = "wrong:" + req.ip;
+    if (
+      ops.limit("login:" + req.ip + ":" + name.slice(0, 64), 20, 60000) ||
+      ops.limit(wrong, 200, 600000, false)
+    )
+      return fail("Too many attempts. Wait a few minutes and try again.", 429);
     const allowed = await manager.verify(name, b.password, adminPassword);
-    if (!allowed || tools.account(name)?.disabled)
+    if (!allowed || tools.account(name)?.disabled) {
+      ops.limit(wrong, 200, 600000);
       return fail("Check your employee ID and password.");
+    }
     const result = signIn(name, req, res);
     if (result.error === "blocked")
       return fail(
@@ -489,6 +523,12 @@ app.use("/api", async (req, res, next) => {
     if (tools.isAdmin(id)) ops.log(id, "Logout");
     return logout();
   }
+  if (
+    ["/password", "/two-step"].includes(path) &&
+    req.method === "POST" &&
+    ops.limit("secret:" + id, 20, 600000)
+  )
+    return fail("Too many attempts. Wait ten minutes and try again.", 429);
   if (path === "/password" && req.method === "POST") {
     try {
       await manager.changePassword(id, key, b.current, b.next, adminPassword);
@@ -646,8 +686,20 @@ app.use("/api", async (req, res, next) => {
       return performancePDF(adminRecord(trainee), res);
     }
     if (req.method === "GET" && path === "/trainees.xlsx") {
-      return workbook(complete(visible().map((u) => u.id))).then((data) =>
-        res.attachment("PalC-trainees.xlsx").send(data),
+      return exportWorkbook(
+        visible().map((u) => u.id),
+        (id) => {
+          const u = read(id);
+          return u && adminRecord(u);
+        },
+        (file) =>
+          new Promise((resolve) =>
+            res.download(file, "PalC-trainees.xlsx", (e) => {
+              // The browser closing early is not a fault.
+              if (e && !res.headersSent) res.sendStatus(500);
+              resolve();
+            }),
+          ),
       );
     }
     if (path === "/trainee" && req.method === "GET") {
@@ -667,7 +719,7 @@ app.use("/api", async (req, res, next) => {
       return res.json(
         await analytics({
           ids: visible().map((u) => u.id),
-          read,
+          readLearners,
           course,
           since,
           until,
@@ -760,10 +812,14 @@ app.use("/api", async (req, res, next) => {
       );
     const cert = u.cert;
     res.once("finish", () => {
-      const person = read(id);
-      if (person?.cert === cert && res.statusCode === 200) {
-        person.downloadedAt = Date.now();
-        save(person);
+      try {
+        const person = read(id);
+        if (person?.cert === cert && res.statusCode === 200) {
+          person.downloadedAt = Date.now();
+          save(person);
+        }
+      } catch (e) {
+        console.error("Download time not saved:", e.message);
       }
     });
     return certificates.download(u, res);
@@ -887,7 +943,10 @@ app.use("/api", async (req, res, next) => {
   if (b.attempt && b.attempt !== (a.attempt || String(a.started)))
     return fail("This assignment changed. Reopen your training.", 409);
   if (path === "/exit") {
-    if (b.request && a.lastExit === b.request) return state();
+    if (b.request && a.lastExit === b.request) {
+      lease(id, key, tabId, "release");
+      return state();
+    }
     a.lastExit = b.request;
     a.exits.push(Date.now());
     if (u.warningAt) {

@@ -5,6 +5,7 @@ import { join } from "node:path";
 const folder = process.env.BACKUP_DIR || "backups";
 const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite", {
   readOnly: true,
+  timeout: 5000,
 });
 try {
   mkdirSync(folder, { recursive: true, mode: 0o700 });

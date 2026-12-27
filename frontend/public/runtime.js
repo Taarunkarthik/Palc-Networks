@@ -197,15 +197,16 @@ function saveQueue(items) {
   if (items.length) sessionStorage.setItem(pendingKey(), JSON.stringify(items));
   else sessionStorage.removeItem(pendingKey());
 }
+const assessmentEntry = (path, data) => ({
+  path,
+  data: {
+    ...data,
+    request: crypto.randomUUID(),
+    attempt: user.active.attempt,
+  },
+});
 async function assessmentRequest(path, data) {
-  const entry = {
-    path,
-    data: {
-      ...data,
-      request: crypto.randomUUID(),
-      attempt: user.active.attempt,
-    },
-  };
+  const entry = assessmentEntry(path, data);
   const list = queued();
   list.push(entry);
   saveQueue(list);
@@ -249,6 +250,7 @@ async function restorePending() {
   if (!currentAccount || identity || busy || retrying || !queued().length)
     return;
   retrying = true;
+  let left = false;
   try {
     while (currentAccount && queued().length) {
       const entry = queued()[0];
@@ -259,12 +261,14 @@ async function restorePending() {
       if (user.deadline <= Date.now()) return;
       const r = await drain(entry);
       if (r.logout || !currentAccount) return;
+      left ||= entry.path === "exit";
     }
     if (!currentAccount) return;
     if (quiz && user.active && document.fullscreenElement) grid();
     else {
       quiz = false;
       if (document.fullscreenElement) await document.exitFullscreen();
+      if (left && user.active) return showExitWarning();
       await init();
     }
     toast("Connection restored. Your progress is synced.");
@@ -371,6 +375,7 @@ function passwordButtons(root) {
 }
 
 function showAssessmentBlocked() {
+  sessionStorage.removeItem("palc-left");
   clearAccount();
   quiz = false;
   preview = null;

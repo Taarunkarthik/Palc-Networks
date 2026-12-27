@@ -20,7 +20,9 @@ export function registrations(db, ops, read, save) {
     (ticket TEXT PRIMARY KEY, id TEXT, email TEXT, password TEXT, original TEXT, at INTEGER, phone TEXT, UNIQUE(id,email));
     CREATE TABLE IF NOT EXISTS portal_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TRIGGER IF NOT EXISTS registration_removed AFTER DELETE ON learners BEGIN
-    DELETE FROM registration_requests WHERE id=OLD.id; END;`);
+    DELETE FROM registration_requests WHERE id=OLD.id; END;
+    CREATE TRIGGER IF NOT EXISTS move_registration AFTER UPDATE OF id ON learners WHEN OLD.id!=NEW.id BEGIN
+    UPDATE registration_requests SET id=NEW.id WHERE id=OLD.id; END;`);
   if (
     !db
       .prepare("SELECT name FROM pragma_table_info('registration_requests')")

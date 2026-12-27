@@ -37,18 +37,24 @@ async function saveStudy(toggle) {
     holder = field.closest(".journal"),
     buttons = holder.querySelectorAll("button"),
     info = holder.querySelector("small");
+  if (buttons[0].disabled) return;
+  const previousStar = !!user.study?.[id]?.star;
+  const showBookmark = (bookmarked) => {
+    buttons[0].ariaPressed = String(bookmarked);
+    buttons[0].lastChild.nodeValue = bookmarked
+      ? "Remove bookmark"
+      : "Bookmark segment";
+  };
+  if (toggle) showBookmark(star);
   buttons.forEach((b) => (b.disabled = true));
   info.textContent = "Saving…";
   try {
     await api("study", { id, star, note });
     if (!holder.isConnected) return;
     (user.study ??= {})[id] = { star, note };
-    buttons[0].ariaPressed = String(star);
-    buttons[0].lastChild.nodeValue = star
-      ? "Remove bookmark"
-      : "Bookmark segment";
     info.textContent = "Saved to your profile";
   } catch (e) {
+    if (toggle) showBookmark(previousStar);
     info.textContent = e.message;
   } finally {
     buttons.forEach((b) => (b.disabled = false));

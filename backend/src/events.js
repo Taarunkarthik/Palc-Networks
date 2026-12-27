@@ -2,41 +2,49 @@ import { randomUUID } from "node:crypto";
 
 // Scheduled training sessions. Administrators manage them; trainees see the
 // calendar and register while seats remain.
-export function events(db, read) {
+export function events(db) {
   db.exec(`CREATE TABLE IF NOT EXISTS events
     (id TEXT PRIMARY KEY, title TEXT, details TEXT, startsAt INTEGER, place TEXT, capacity INTEGER, at INTEGER);
     CREATE TABLE IF NOT EXISTS event_signups
-    (eventId TEXT, employeeId TEXT, at INTEGER, PRIMARY KEY(eventId, employeeId));`);
-  const list = () => db.prepare("SELECT * FROM events ORDER BY startsAt").all();
-  const signups = (eventId) =>
-    db
-      .prepare("SELECT employeeId, at FROM event_signups WHERE eventId=? ORDER BY at")
-      .all(eventId);
+    (eventId TEXT, employeeId TEXT, at INTEGER, PRIMARY KEY(eventId, employeeId));
+    CREATE INDEX IF NOT EXISTS events_start ON events(startsAt);
+    CREATE INDEX IF NOT EXISTS event_signups_event_time ON event_signups(eventId, at);
+    CREATE TRIGGER IF NOT EXISTS move_signups AFTER UPDATE OF id ON learners WHEN OLD.id!=NEW.id BEGIN
+    UPDATE event_signups SET employeeId=NEW.id WHERE employeeId=OLD.id; END;
+    CREATE TRIGGER IF NOT EXISTS signups_removed AFTER DELETE ON learners BEGIN
+    DELETE FROM event_signups WHERE employeeId=OLD.id; END;`);
   const taken = db.prepare("SELECT count(*) n FROM event_signups WHERE eventId=?");
-  const seatsLeft = (e) =>
-    e.capacity ? Math.max(0, e.capacity - taken.get(e.id).n) : null;
+  const available = (event, count) =>
+    event.capacity ? Math.max(0, event.capacity - count) : null;
+  const adminEvents = db.prepare("SELECT * FROM events ORDER BY startsAt");
+  const attendees = db.prepare(`
+    SELECT s.eventId, s.employeeId, s.at, json_extract(l.data, '$.name') AS name
+    FROM event_signups s JOIN events e ON e.id = s.eventId
+    LEFT JOIN learners l ON l.id = s.employeeId
+    ORDER BY s.eventId, s.at
+  `);
+  const traineeEvents = db.prepare(`
+    SELECT e.*, count(s.employeeId) AS enrolled,
+      max(CASE WHEN s.employeeId = ? THEN 1 ELSE 0 END) AS registered
+    FROM events e LEFT JOIN event_signups s ON s.eventId = e.id
+    GROUP BY e.id ORDER BY e.startsAt
+  `);
   function adminPayload() {
-    return list().map((e) => ({
-      ...e,
-      seatsLeft: seatsLeft(e),
-      attendees: signups(e.id).map((s) => ({
-        id: s.employeeId,
-        name: read(s.employeeId)?.name || s.employeeId,
-        at: s.at,
-      })),
-    }));
+    const byEvent = new Map();
+    for (const { eventId, employeeId, name, at } of attendees.all()) {
+      if (!byEvent.has(eventId)) byEvent.set(eventId, []);
+      byEvent.get(eventId).push({ id: employeeId, name: name || employeeId, at });
+    }
+    return adminEvents.all().map((event) => {
+      const attendees = byEvent.get(event.id) || [];
+      return { ...event, seatsLeft: available(event, attendees.length), attendees };
+    });
   }
   function traineePayload(id) {
-    const mine = new Set(
-      db
-        .prepare("SELECT eventId FROM event_signups WHERE employeeId=?")
-        .all(id)
-        .map((r) => r.eventId),
-    );
-    return list().map((e) => ({
-      ...e,
-      registered: mine.has(e.id),
-      seatsLeft: seatsLeft(e),
+    return traineeEvents.all(id).map(({ enrolled, registered, ...event }) => ({
+      ...event,
+      registered: Boolean(registered),
+      seatsLeft: available(event, enrolled),
     }));
   }
   function fields(b) {
@@ -80,7 +88,7 @@ export function events(db, read) {
       db.prepare("DELETE FROM event_signups WHERE eventId=? AND employeeId=?").run(eventId, id);
       return { registered: false };
     }
-    if (event.capacity && seatsLeft(event) <= 0) throw Error("This session is full.");
+    if (event.capacity && available(event, taken.get(eventId).n) <= 0) throw Error("This session is full.");
     db.prepare("INSERT INTO event_signups VALUES (?,?,?)").run(eventId, id, Date.now());
     return { registered: true };
   }

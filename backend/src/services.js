@@ -42,11 +42,11 @@ export function services({
     limits = new Map();
   const stamp = (id) =>
     db.prepare("SELECT digest FROM trainee_login WHERE id=?").get(id)?.digest;
-  function limit(key, max, ms) {
+  function limit(key, max, ms, count = true) {
     const now = Date.now();
     const last = (limits.get(key) || []).filter((t) => t > now - ms);
     if (last.length >= max) return true;
-    limits.set(key, [...last, now]);
+    if (count) limits.set(key, [...last, now]);
     return false;
   }
   const invites = invitations({
@@ -55,7 +55,7 @@ export function services({
     read,
     manager,
     log,
-    alert: (message, u) => tools.broadcast(message, u),
+    alert: tools.broadcast,
     onAccept(id) {
       challenges.delete("reset:" + id);
       for (const [token, owner] of sessions)
@@ -226,7 +226,8 @@ export function services({
         ["/performance.pdf", "/trainees.xlsx"].includes(path)
       ) {
         res.once("finish", () => {
-          if (res.statusCode < 300)
+          if (res.statusCode >= 300) return;
+          try {
             log(
               id,
               event,
@@ -241,6 +242,9 @@ export function services({
                 req.query.id ||
                 "",
             );
+          } catch (e) {
+            console.error("Activity not logged:", e.message);
+          }
         });
       }
     }
@@ -290,7 +294,7 @@ export function services({
             .trim()
             .toUpperCase()
         : id;
-      const name = (reset ? "reset:" : "email:") + target;
+      const name = (reset ? "reset:" : "email:") + target.slice(0, 64);
       if (limit("mail:" + req.ip, 40, 600000))
         return fail("Too many requests. Try again later.", 429);
       if (path === "/forgot" || path === "/verify-email") {
@@ -420,16 +424,20 @@ export function services({
     }
     return false;
   }
+  // One at a time, because a bulk extension can cover thousands of people.
+  let extensions = Promise.resolve();
   function sendExtension(u) {
-    if (contact(u.id))
-      mail(
-        contact(u.id),
-        "PalC training deadline extended",
-        "Your new deadline is " +
-          new Date(u.deadline).toUTCString() +
-          ". Open " +
-          site,
-      ).catch(() => log("System", "Extension email failed", u.id));
+    const email = contact(u.id);
+    if (!email) return;
+    const text =
+      "Your new deadline is " +
+      new Date(u.deadline).toUTCString() +
+      ". Open " +
+      site;
+    extensions = extensions
+      .then(() => mail(email, "PalC training deadline extended", text))
+      .catch(() => log("System", "Extension email failed", u.id))
+      .catch((e) => console.error("Extension email not logged:", e.message));
   }
   return { handle, log, limit, sendExtension, invites, contact };
 }

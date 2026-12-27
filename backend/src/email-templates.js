@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { escape } from "html-escaper";
 
 // The logo travels with the message as an inline image. The local mail folder
 // inlines it as a data URI so saved messages preview without a mail client.
@@ -90,7 +91,7 @@ export function registrationCodeEmail({ name, id, code }) {
   </table>
 </td></tr>
 <tr><td style="padding:0 32px 28px 32px;font-size:14px;line-height:1.7;color:${ink};">
-  <p style="margin:0 0 14px 0;">Dear ${name || id},</p>
+  <p style="margin:0 0 14px 0;">Dear ${escape(name || id)},</p>
   <p style="margin:0 0 14px 0;">To verify your email address, please use the following One Time Password (OTP):</p>
   <p style="margin:0 0 6px 0;font-size:30px;font-weight:700;letter-spacing:6px;color:${ink};">${code}</p>
   <p style="margin:0 0 18px 0;color:${muted};font-size:13px;">This OTP is valid for <strong style="color:${ink};">10 minutes</strong>. Do not share it with anyone.</p>
@@ -121,10 +122,10 @@ export function registrationReceivedEmail({ name, id }) {
     "If you did not request this, please contact your administrator.",
   ].join("\n");
   const body = `
-    <p style="margin:0 0 10px 0;">${hello(name, id)}</p>
+    <p style="margin:0 0 10px 0;">${escape(hello(name, id))}</p>
     <p style="margin:0 0 16px 0;">Your registration request for the <strong>PalC Networks training portal</strong> has been received.</p>
     <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 16px 0;">
-      <tr><td style="font-size:12px;color:${muted};padding-right:16px;">Employee ID</td><td style="font-size:13px;color:${ink};font-weight:600;">${id}</td></tr>
+      <tr><td style="font-size:12px;color:${muted};padding-right:16px;">Employee ID</td><td style="font-size:13px;color:${ink};font-weight:600;">${escape(id)}</td></tr>
     </table>
     <p style="margin:0 0 8px 0;">An administrator will verify your identity. Once it is <strong>approved</strong>, you can sign in with your employee ID and the password you chose.</p>
     <p style="margin:0;color:${muted};font-size:13px;">If you did not request this, please contact your administrator.</p>`;
@@ -149,10 +150,10 @@ export function registrationApprovedEmail({ name, id }) {
     "If you did not request this, please contact your administrator.",
   ].join("\n");
   const body = `
-    <p style="margin:0 0 10px 0;">${hello(name, id)}</p>
+    <p style="margin:0 0 10px 0;">${escape(hello(name, id))}</p>
     <p style="margin:0 0 16px 0;">Your registration for the <strong>PalC Networks training portal</strong> has been <strong style="color:${mint};">approved</strong>.</p>
     <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 16px 0;">
-      <tr><td style="font-size:12px;color:${muted};padding-right:16px;">Employee ID</td><td style="font-size:13px;color:${ink};font-weight:600;">${id}</td></tr>
+      <tr><td style="font-size:12px;color:${muted};padding-right:16px;">Employee ID</td><td style="font-size:13px;color:${ink};font-weight:600;">${escape(id)}</td></tr>
     </table>
     <p style="margin:0 0 8px 0;">Sign in with your employee ID and the password you chose. Your <strong>seven-day training deadline</strong> starts when you begin the course.</p>
     <p style="margin:0;color:${muted};font-size:13px;">If you did not request this, please contact your administrator.</p>`;

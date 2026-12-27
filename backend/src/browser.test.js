@@ -118,6 +118,22 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
   await go(1280);
   await click("Start learning");
   await p.fill("#journalText", "My notes");
+  const bookmark = p.locator(".journal button").first();
+  let releaseSave;
+  const saveGate = new Promise((resolve) => { releaseSave = resolve; });
+  await p.route("**/api/study", async (route) => {
+    await saveGate;
+    await route.fulfill({ status: 400, json: { error: "Bookmark could not be saved" } });
+  }, { times: 1 });
+  await click("Bookmark segment");
+  try {
+    assert.equal(await bookmark.getAttribute("aria-pressed"), "true");
+    assert.ok(await bookmark.isDisabled());
+  } finally {
+    releaseSave();
+  }
+  await p.getByText("Bookmark could not be saved").waitFor();
+  assert.equal(await bookmark.getAttribute("aria-pressed"), "false");
   await click("Bookmark segment");
   await p.getByText("Saved to your profile").waitFor();
   await click("Next slide");
@@ -210,6 +226,71 @@ test("First full-screen exit shows a popup and second explains the block", async
   await page.getByRole("heading", {name:"Account blocked",exact:true}).waitFor();
   await page.getByText(/a second time after receiving a warning/).waitFor();
   assert.equal(await page.getByRole("button", {name:"Back to sign in",exact:true}).count(),1);
+});
+test("Reloading during a test counts as a full-screen exit, and reloading elsewhere does not", async (t) => {
+  const { base, db } = await testPortal(t);
+  const browser = await chromium.launch({
+    channel: process.env.BROWSER_CHANNEL || "msedge",
+  });
+  t.after(() => browser.close());
+  const p = await browser.newPage();
+  p.setDefaultTimeout(5500);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  const post = async (path, data) =>
+    assert.ok((await p.request.post(base + "/api/" + path, { data })).ok(), path);
+  const click = (name) =>
+    p.getByRole("button", { name, exact: true }).first().click();
+  const saved = () =>
+    JSON.parse(
+      db.prepare("select data from learners where id='DEMO01'").get().data,
+    );
+  await post("login", { id: "DEMO01", password: "demo" });
+  await post("enroll", { name: "Reload test", role: "Sales", years: 2 });
+  await p.goto(base);
+  await click("Start learning");
+  await p.reload();
+  await click("Start learning");
+  await click("I have completed this lesson");
+  await p.reload();
+  await click("Start learning");
+  await click("I have completed this lesson");
+  await click("Start assignment");
+  await p.locator(".exam").waitFor();
+  assert.equal(saved().warningAt, undefined);
+  await p.reload();
+  await p.getByRole("dialog", { name: "Warning 1 of 1" }).waitFor();
+  assert.equal(saved().active.exits.length, 1);
+  // Reloading the warning itself is not a second exit.
+  await p.reload();
+  await click("Resume assignment");
+  await click("Resume assignment");
+  await p.locator(".exam").waitFor();
+  assert.equal(saved().blockedAt, undefined);
+  await p.reload();
+  await p.getByRole("heading", { name: "Account blocked", exact: true }).waitFor();
+  assert.ok(saved().blockedAt);
+  // Closing the tab counts too.
+  const q = await (await browser.newContext()).newPage();
+  q.setDefaultTimeout(5500);
+  for (const [path, data] of [
+    ["login", { id: "DEMO02", password: "demo" }],
+    ["enroll", { name: "Close test", role: "Sales", years: 2 }],
+    ["learning-complete", { confirm: true }],
+  ])
+    assert.ok((await q.request.post(base + "/api/" + path, { data })).ok());
+  await q.goto(base);
+  await q.evaluate(() => rules());
+  await q.getByRole("button", { name: "Start assignment", exact: true }).click();
+  await q.locator(".exam").waitFor();
+  await q.close();
+  const warned = db.prepare(
+    "select json_extract(data,'$.warningAt') at from learners where id='DEMO02'",
+  );
+  for (let i = 0; i < 60 && !warned.get().at; i++)
+    await new Promise((done) => setTimeout(done, 50));
+  assert.ok(warned.get().at);
+  assert.deepEqual(errors, []);
 });
 test("Uploading an employee list shows the results and starts each person's account", async (t) => {
   const { password, base, mail } = await testPortal(t);

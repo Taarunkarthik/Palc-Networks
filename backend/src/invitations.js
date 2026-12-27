@@ -19,12 +19,33 @@ export function invitations({ db, site, read, manager, log, alert, onAccept }) {
     const token = randomBytes(32).toString("base64url");
     db.prepare(
       "INSERT OR REPLACE INTO invitations(id,email,digest,until,sent) VALUES(?,?,?,?,?)",
-    ).run(id, address, hash(token), Date.now() + week, Date.now());
+    ).run(id, address, hash(token), Date.now() + week, 0);
     return { id, email: address, token };
   }
-  async function send({ id, email, token }) {
+  // Zero in "sent" means the message has not gone out yet. Only a hash of each link is
+  // stored, so a message interrupted by a restart needs a new link.
+  const lost = db
+    .prepare("UPDATE invitations SET failed=1 WHERE sent=0 AND failed=0")
+    .run().changes;
+  if (lost)
+    alert(
+      lost +
+        (lost === 1 ? " invitation was" : " invitations were") +
+        " not emailed because the portal restarted. Upload the employee list again, or resend from the trainee report.",
+    );
+  const current = (id, token) =>
+    db
+      .prepare("SELECT 1 FROM invitations WHERE id=? AND digest=?")
+      .get(id, hash(token));
+  const fail = (id, token) =>
+    db
+      .prepare("UPDATE invitations SET failed=1 WHERE id=? AND digest=?")
+      .run(id, hash(token));
+  // Returns null when sent, or the reason it was not.
+  async function deliver({ id, email, token }) {
     const u = read(id);
-    if (!u) return false;
+    // The person was removed or has a newer link.
+    if (!u || !current(id, token)) return { stale: true };
     try {
       await mail(
         email,
@@ -39,24 +60,65 @@ export function invitations({ db, site, read, manager, log, alert, onAccept }) {
           token +
           "\n\nYour training deadline starts when you begin the course, not today. Contact your training administrator if you did not expect this message.",
       );
-      log("System", "Invitation sent", id);
-      return true;
-    } catch {
-      db.prepare("UPDATE invitations SET failed=1 WHERE id=? AND digest=?").run(
+      db.prepare("UPDATE invitations SET sent=? WHERE id=? AND digest=?").run(
+        Date.now(),
         id,
         hash(token),
       );
+      log("System", "Invitation sent", id);
+      return null;
+    } catch (e) {
+      fail(id, token);
       log("System", "Invitation delivery failed", id);
-      alert("The invitation email for " + id + " could not be delivered.", u);
-      return false;
+      return { person: u, address: e.code === "EENVELOPE" };
     }
+  }
+  async function send(invitation) {
+    const problem = await deliver(invitation);
+    if (problem?.person)
+      alert(
+        "The invitation email for " + invitation.id + " could not be delivered.",
+        problem.person,
+      );
+    return !problem;
   }
   return {
     create,
     send,
     // Send one at a time so a large import does not flood the mail server.
     async sendAll(list) {
-      for (const invitation of list) await send(invitation);
+      const failed = [];
+      let row = 0;
+      try {
+        for (const invitation of list) {
+          // Five failures in a row that are not about the address mean the mail server
+          // is down. Mark the rest as failed instead of waiting for each one.
+          if (row >= 5) {
+            if (!current(invitation.id, invitation.token)) continue;
+            fail(invitation.id, invitation.token);
+            failed.push(invitation.id);
+            continue;
+          }
+          const problem = await deliver(invitation);
+          if (problem?.person) failed.push(invitation.id);
+          row = problem?.person && !problem.address ? row + 1 : 0;
+        }
+        if (failed.length)
+          alert(
+            failed.length +
+              (failed.length === 1
+                ? " invitation email"
+                : " invitation emails") +
+              " could not be delivered: " +
+              failed.slice(0, 5).join(", ") +
+              (failed.length > 5
+                ? " and " + (failed.length - 5) + " more"
+                : "") +
+              ". Upload the list again to resend.",
+          );
+      } catch (e) {
+        console.error("Invitations stopped:", e.message);
+      }
     },
     all: () =>
       new Map(

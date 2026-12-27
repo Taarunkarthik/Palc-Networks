@@ -221,7 +221,7 @@ function feedbackList() {
   managementDialog(
     "Training feedback",
     rows.length
-      ? `<p>${(rows.reduce((s, u) => s + u.feedback.rating, 0) / rows.length).toFixed(1)} / 5 average · ${rows.length} responses</p><div class="timeline">${rows.map((u) => `<section><strong>${esc(u.name)} · ${stars(u.feedback.rating)}</strong><small>${esc(u.role)} · ${date(u.feedback.at)}</small><p>${esc(u.feedback.comment)}</p></section>`).join("")}</div>`
+      ? `<p>${(rows.reduce((s, u) => s + u.feedback.rating, 0) / rows.length).toFixed(1)} / 5 average · ${rows.length} responses</p><div class="timeline">${rows.map((u) => `<section><strong>${esc(u.name)} · ${stars(u.feedback.rating)}</strong><small>${esc(u.role || "Role not set")} · ${date(u.feedback.at)}</small><p>${esc(u.feedback.comment)}</p></section>`).join("")}</div>`
       : "<p>Ratings will appear here after trainees submit feedback.</p>",
     true,
   );

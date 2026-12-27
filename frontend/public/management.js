@@ -39,7 +39,7 @@ function bulkDialog() {
   const modal = featureForm(
     "Manage " + ids.length + " trainees",
     `<details><summary>Review selected people, including hidden rows</summary><div class="timeline">${rows.map((u) => esc(u.name + " · " + u.id + " · " + status(u))).join("<br>")}</div></details>
- <label>Action<span><select name="action"><option value="extend">Extend deadlines</option><option value="unblock">Restore blocked accounts</option><option value="role">Change role</option><option value="manager">Assign a manager</option><option value="remove">Remove trainees permanently</option></select></span></label>
+ <label>Action<span><select name="action"><option value="extend">Extend deadlines</option><option value="unblock">Restore blocked accounts</option><option value="role">Change role</option><option value="manager">Assign a manager</option><option value="remove">Move trainees to Trash</option></select></span></label>
  <div id="bulkFields"></div>`,
     "Apply changes",
     async (data, d) => {

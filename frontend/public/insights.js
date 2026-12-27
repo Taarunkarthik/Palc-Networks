@@ -174,7 +174,7 @@ function autosaveForm(dialog, kind, id) {
   form.addEventListener(
     "click",
     (e) => {
-      if (e.target.closest(".addSlide,fieldset button")) queueMicrotask(save);
+      if (e.target.closest(".addSlide,fieldset button")) setTimeout(save);
     },
     true,
   );

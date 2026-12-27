@@ -295,7 +295,9 @@ function inviteStatus(u) {
   if (!i) return "No email on file";
   return i.failed
     ? "Invitation to " + i.email + " could not be delivered"
-    : i.until < Date.now()
+    : !i.sent
+      ? "Sending an invitation to " + i.email
+      : i.until < Date.now()
       ? "Invitation to " + i.email + " expired"
       : "Invited at " + i.email + " on " + date(i.sent);
 }
@@ -485,8 +487,14 @@ function importTrainees() {
     });
   };
 }
-async function importDirectory() {
-  showCreated(await api("trainees/directory", {}));
+function importDirectory() {
+  const dialog = managementDialog(
+    "Import the employee directory?",
+    `<div class="warning">Accounts are created and emails are sent as soon as you confirm.</div>
+ <div class="row">${btn("Cancel", "dismissManager()", "x", "light")}<button class="confirm">Create accounts and send emails</button></div>`,
+  );
+  dialog.querySelector(".confirm").onclick = () =>
+    manage(async () => showCreated(await api("trainees/directory", {})));
 }
 function showCreated(r) {
   learners = r.learners;

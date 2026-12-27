@@ -123,6 +123,13 @@ function people(grids) {
   };
 }
 
+// Text pasted into Excel can keep its formatting, including inside an email link.
+export function shownText(cell) {
+  const plain = (v) =>
+    Array.isArray(v?.richText) ? v.richText.map((r) => r.text).join("") : v;
+  const value = plain(cell.value?.hyperlink ? cell.value.text : cell.value);
+  return typeof value === "string" ? value.trim() : cell.text.trim();
+}
 function cellText(cell) {
   if (cell.type === ExcelJS.ValueType.Date || cell.type === ExcelJS.ValueType.Error)
     return "";
@@ -130,7 +137,7 @@ function cellText(cell) {
   // Keep the zeros that Excel shows for a number formatted like 00000.
   if (typeof cell.value === "number" && /^0+$/.test(cell.numFmt))
     return String(cell.value).padStart(cell.numFmt.length, "0");
-  return cell.text.trim();
+  return shownText(cell);
 }
 async function excel(data) {
   const book = new ExcelJS.Workbook();
@@ -245,6 +252,9 @@ export async function readList(encoded) {
       rmSync(folder, { recursive: true, force: true, maxRetries: 4 });
     }
   }
+  // Excel's "Unicode Text" format.
+  if (starts("\xff\xfe"))
+    return people(csv(Buffer.from(data.toString("utf16le"))));
   if (!data.length || data.includes(0)) throw unreadable;
   return people(csv(data));
 }

@@ -3,7 +3,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import nodemailer from "nodemailer";
 
 const smtp = process.env.SMTP_URL
-  ? nodemailer.createTransport(process.env.SMTP_URL, { requireTLS: true })
+  ? nodemailer.createTransport(process.env.SMTP_URL, {
+      requireTLS: true,
+      // Without limits, one unreachable server holds up every other message for minutes.
+      connectionTimeout: 20000,
+      greetingTimeout: 20000,
+      socketTimeout: 60000,
+    })
   : null;
 export const localMail = !smtp;
 export async function mail(to, subject, text, html, attachments) {

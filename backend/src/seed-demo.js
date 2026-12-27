@@ -3,7 +3,9 @@ import { DatabaseSync } from "node:sqlite";
 import { modules, roles } from "./course.js";
 if (process.env.NODE_ENV === "production")
   throw Error("Demo records are disabled in production.");
-const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite");
+const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite", {
+  timeout: 5000,
+});
 const marker = "palc-sample-cohort-v1";
 const rows = [
   ["Ananya Rao", 30, 4, "complete", 5],

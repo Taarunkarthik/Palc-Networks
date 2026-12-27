@@ -67,8 +67,15 @@ export function certificateRegistry(db) {
       if (!row)
         return {
           valid: false,
+          // A certificate of someone who was removed is not found, rather than revoked.
           revoked: !!db
-            .prepare("SELECT 1 FROM verification WHERE token=?")
+            .prepare(
+              `SELECT 1 FROM verification JOIN learners ON
+                cert=json_extract(data,'$.revoked.cert') OR EXISTS(
+                  SELECT 1 FROM json_each(data,'$.previousCertificates')
+                  WHERE json_extract(value,'$.cert')=cert)
+              WHERE token=?`,
+            )
             .get(token),
         };
       const { name, cert, completed, sample } = JSON.parse(row.data);
