@@ -658,25 +658,20 @@ async function showProfile(isAdmin) {
   );
 }
 function changePassword() {
-  const fields = [
-    ["current", "Current password"],
-    ["next", "New password"],
-    ["confirm", "Confirm new password"],
-  ];
   const dialog = managementDialog(
     "Change password",
-    `<p>Use 8 to 128 characters. Other sessions will be signed out.</p>
- <form>${fields.map(([field, label]) => `<label>${label}<span>${icon("lock-keyhole")}<input type="password" name="${field}" autocomplete="${field === "current" ? "current-password" : "new-password"}" ${field === "current" ? "" : 'minlength="8" maxlength="128"'} required></span></label>`).join("")}
+    `<p>Other sessions will be signed out.</p>
+ <form><label>Current password<span>${icon("lock-keyhole")}<input type="password" name="current" autocomplete="current-password" required></span></label>${newPasswordBox()}
  <button type="submit">Save password</button></form>`,
   );
   const form = dialog.querySelector("form");
+  newPasswordField(form, currentAccount);
   form.elements.current.focus();
   form.onsubmit = (e) => {
     e.preventDefault();
-    const { current, next, confirm } = Object.fromEntries(new FormData(form));
+    const { current, next } = Object.fromEntries(new FormData(form));
     manage(async () => {
-      if (next !== confirm) throw Error("New passwords don’t match.");
-      await api("password", { current, next });
+      await whileSaving(form, "Saving…", () => api("password", { current, next }));
       dialog.close();
       toast("Password changed. Other sessions have been signed out.");
     });

@@ -343,7 +343,6 @@ test("Uploading an employee list shows the results and starts each person's acco
   q.on("pageerror", (e) => errors.push(e.message));
   await q.goto(base + "/" + link);
   await q.fill("input[name=next]", "my own password");
-  await q.fill("input[name=confirm]", "my own password");
   await q.getByRole("button", { name: "Save and sign in" }).click();
   await q.getByRole("heading", { name: "Welcome, Priya Nair" }).waitFor();
   await q.selectOption("select[name=role]", "Sales");
@@ -354,4 +353,156 @@ test("Uploading an employee list shows the results and starts each person's acco
   await q.reload();
   await q.waitForFunction(() => user?.deadline && !document.querySelector(".welcome"));
   assert.deepEqual(errors, []);
+});
+test("The password box guides each state, suggests a password and works in all four places", async (t) => {
+  const { password, base, mail } = await testPortal(t);
+  const browser = await chromium.launch({
+    channel: process.env.BROWSER_CHANNEL || "msedge",
+  });
+  t.after(() => browser.close());
+  const context = await browser.newContext({ viewport: { width: 390, height: 850 } });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
+  const p = await context.newPage();
+  p.setDefaultTimeout(5500);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const box = p.getByRole("textbox", { name: "New password", exact: true }),
+    hint = p.locator("#passwordHint"),
+    says = (text) => hint.filter({ hasText: text }).waitFor();
+  const code = async (address) => {
+    for (let i = 0; i < 100; i++) {
+      const found = mail().findLast((m) => m.startsWith(address) && /code is \d{6}/.test(m));
+      if (found) return found.match(/code is (\d{6})/)[1];
+      await new Promise((done) => setTimeout(done, 50));
+    }
+    assert.fail("No code arrived.");
+  };
+  const admin = await browser.newContext();
+  const post = async (path, data) =>
+    assert.ok((await admin.request.post(base + "/api/" + path, { data })).ok(), path);
+  await post("login", { id: "ADMIN", password });
+  await post("trainees/add", {
+    rows: [
+      { id: "INV1", name: "Priya Nair", role: "Sales", years: 1, email: "inv1@example.com" },
+      { id: "REG1", name: "Dev Shah", role: "Sales", years: 1 },
+    ],
+  });
+  let link;
+  for (let i = 0; i < 100 && !link; i++) {
+    link = mail().join().match(/#invite\/\S+/)?.[0];
+    await new Promise((done) => setTimeout(done, 50));
+  }
+
+  // Invitation: empty, too short, common, too long, pasted and generated.
+  await p.goto(base + "/" + link);
+  const save = button("Save and sign in");
+  await says("Use at least 8 characters");
+  assert.ok(await save.isDisabled());
+  assert.equal(await box.getAttribute("autocomplete"), "new-password");
+  assert.equal(await p.locator("input[type=password]").count(), 1);
+  await box.pressSequentially("pa");
+  await says("6 more characters");
+  assert.ok(await save.isDisabled());
+  await box.pressSequentially("ssword");
+  await says("too common");
+  await p.getByRole("status").filter({ hasText: "too common" }).waitFor();
+  assert.ok(await save.isDisabled());
+  await box.press("Enter");
+  assert.equal(await box.inputValue(), "password");
+  await box.fill("INV1-2026");
+  await says("easy to guess");
+  await box.fill("a long phrase ".repeat(10));
+  await says("Remove 12");
+  assert.ok(await save.isDisabled());
+  await box.fill("tr4mline");
+  await says("Add a symbol or a few more letters");
+  assert.ok(await save.isEnabled());
+  await p.evaluate(() => navigator.clipboard.writeText("quiet river bicycle"));
+  await box.press("Control+a");
+  await box.press("Control+v");
+  await says("Good password.");
+  assert.equal(await box.inputValue(), "quiet river bicycle");
+  await button("Show password").click();
+  assert.equal(await box.getAttribute("type"), "text");
+  await button("Hide password").click();
+  assert.equal(await box.getAttribute("type"), "password");
+  assert.ok(await button("Copy").isHidden());
+  await button("Use a strong password").click();
+  await says("Strong password ready");
+  const first = await box.inputValue();
+  assert.match(first, /^([A-Z][a-z]+-){4}\d$/);
+  assert.equal(await box.getAttribute("type"), "text");
+  await button("Copy").click();
+  await button("Copied").waitFor();
+  assert.equal(await p.evaluate(() => navigator.clipboard.readText()), first);
+  await button("Use a strong password").click();
+  assert.notEqual(await box.inputValue(), first);
+  const chosen = await box.inputValue();
+  const width = await p.evaluate(() => document.documentElement.scrollWidth);
+  assert.ok(width <= 391, "Horizontal overflow " + width);
+  // The longest suggestion can be read in full on a phone, in both themes.
+  for (const theme of ["dark", "light"])
+    assert.ok(
+      await p.evaluate((name) => {
+        document.documentElement.dataset.theme = name;
+        const input = document.querySelector(".newPassword input"),
+          before = input.value;
+        input.value = "Agile-Agile-Agile-Agile-9";
+        const fits = input.scrollWidth <= input.clientWidth;
+        input.value = before;
+        return fits;
+      }, theme),
+      theme,
+    );
+  // A failed request puts the button back. The button shows that it is working.
+  let release;
+  const held = new Promise((done) => (release = done));
+  await p.route("**/api/accept-invitation", async (route) => {
+    await held;
+    await route.fulfill({ status: 400, json: { error: "Please try again" } });
+  }, { times: 1 });
+  await save.click();
+  assert.ok(await button("Saving…").isDisabled());
+  release();
+  await p.getByText("Please try again").waitFor();
+  assert.equal(await box.inputValue(), chosen);
+  await save.click();
+  await box.waitFor({ state: "detached" });
+  await p.getByRole("heading", { name: "Welcome, Priya Nair" }).waitFor();
+
+  // My profile.
+  await p.evaluate(() => changePassword());
+  await box.fill("quiet river bicycle");
+  assert.ok(await button("Save password").isDisabled());
+  await p.getByLabel("Current password").fill(chosen);
+  await button("Save password").click();
+  await p.getByText("Password changed.").waitFor();
+
+  // Reset.
+  await context.clearCookies();
+  await p.goto(base);
+  await button("Forgot password?").click();
+  await p.getByLabel("Employee or admin ID").fill("INV1");
+  await button("Send reset code").click();
+  await box.fill("amber kite window");
+  const reset = button("Reset password");
+  assert.ok(await reset.isDisabled());
+  await p.getByLabel("Six-digit code").fill(await code("inv1@"));
+  await reset.click();
+  await p.getByText("Password reset.").waitFor();
+
+  // Registration.
+  await button("First time? Register here").click();
+  await p.getByLabel("Employee ID").last().fill("REG1");
+  await p.getByLabel("Email address").fill("reg1@example.com");
+  await p.getByLabel("Phone number").fill("9876543210");
+  await button("Send code").click();
+  await p.getByLabel("Email code").fill(await code("reg1@"));
+  await box.fill("PalC@2026");
+  await says("easy to guess");
+  await button("Use a strong password").click();
+  await button("Request approval").click();
+  await p.getByText("Registration submitted.").waitFor();
+  assert.deepEqual(errors, ["Please try again"]);
 });
