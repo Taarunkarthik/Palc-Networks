@@ -28,6 +28,7 @@ export function codeAt(secret, step) {
   counter.writeBigUInt64BE(BigInt(step));
   // RFC 6238 default HMAC for existing authenticator enrollments. Changing
   // this requires coordinated re-enrollment. Passwords use a separate KDF.
+  // nosemgrep: javascript.node-stdlib.cryptography.crypto-weak-algorithm.crypto-weak-algorithm
   const mac = createHmac("sha1", Buffer.from(secret, "hex"))
     .update(counter)
     .digest();
@@ -37,7 +38,7 @@ export function codeAt(secret, step) {
 const stepNow = () => Math.floor(Date.now() / 30000);
 const hash = (code) => createHash("sha256").update(code).digest("hex");
 const same = (a, b) =>
-  a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  b.length === 6 && !/[^0-9]/.test(b) && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 // Accept one step either side to allow for clock differences.
 const match = (secret, code) =>
   [0, -1, 1]

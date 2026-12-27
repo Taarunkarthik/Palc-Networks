@@ -172,6 +172,8 @@ Administrators can turn on two-step sign-in in **My profile** with any authentic
 
 ### Security checks and maintenance
 
+The reviewed Semgrep exception applies only to the HMAC used for authenticator codes. The access tests check six-digit results against RFC 6238 time vectors and exercise replay rejection. The 20 tracked files matched by Semgrep’s local default vendor exclusion are the two PDF.js browser bundles, fonts, licenses and vendor README under `vendor/pdfjs/`. Review these assets separately when updating PDF.js.
+
 - The test workflow pins GitHub Actions to full commit hashes. Verify replacement commits against the upstream repositories when upgrading.
 - The course editor creates slide fields with DOM methods. The server validates slide content and role notes before updating a lesson. The browser uses `html-escaper` for text in HTML templates.
 - Company sign-in returns to fixed portal routes. The server checks the format of two-step tickets before including them in a redirect. Existing authenticator enrollments use RFC 6238 HMAC-SHA1. Changing the algorithm requires coordinating authenticator enrollment.
