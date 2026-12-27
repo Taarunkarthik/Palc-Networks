@@ -43,6 +43,7 @@ import { archive } from "./records.js";
 import { localMail, validEmail } from "./mail.js";
 import { openDatabase, readList } from "./employee-list.js";
 export function traineeManager({
+  signInWaits,
   adminPassword,
   demoLogins,
   db,
@@ -59,23 +60,28 @@ export function traineeManager({
   const credentials = db.prepare(
     "INSERT OR REPLACE INTO trainee_login VALUES (?,?)",
   );
+  const spareSalt = randomBytes(16).toString("hex");
+  function setPassword(id, digest) {
+    credentials.run(id, digest);
+    signInWaits.passwordChanged(id);
+  }
   const lookup = db.prepare("SELECT digest FROM trainee_login WHERE id=?");
   const digestFor = (id) => lookup.get(id)?.digest;
   async function verify(id, password, adminPassword) {
     if (typeof password !== "string" || !password) return false;
     const digest = digestFor(id);
-    if (!digest)
-      return id === "ADMIN"
-        ? hash(password) === hash(adminPassword)
-        : demoLogins && demo.includes(id) && password === "demo";
-    // Existing random, system-issued credentials retain their original format.
-    if (!digest.startsWith("scrypt:")) return digest === hash(password);
-    const [, salt, stored] = digest.split(":");
+    const chosen = digest?.startsWith("scrypt:");
+    // Do the same slow work whatever is stored, so the reply time does not show which IDs
+    // exist or who has not chosen a password yet.
+    const [, salt, stored] = chosen ? digest.split(":") : ["", spareSalt];
     const key = await derive(password, salt, 64);
-    return (
-      digestFor(id) === digest &&
-      timingSafeEqual(key, Buffer.from(stored, "hex"))
-    );
+    if (digestFor(id) !== digest) return false;
+    if (chosen) return timingSafeEqual(key, Buffer.from(stored, "hex"));
+    // Existing random, system-issued credentials retain their original format.
+    if (digest) return digest === hash(password);
+    return id === "ADMIN"
+      ? hash(password) === hash(adminPassword)
+      : demoLogins && demo.includes(id) && password === "demo";
   }
   async function changePassword(id, session, current, next, adminPassword) {
     if (typeof next !== "string" || next.trim().length < 8 || next.length > 128)
@@ -92,7 +98,7 @@ export function traineeManager({
       read(id)?.blockedAt
     )
       throw Error("Account changed. Sign in again.");
-    credentials.run(id, "scrypt:" + salt + ":" + key.toString("hex"));
+    setPassword(id, "scrypt:" + salt + ":" + key.toString("hex"));
   }
   const invalidate = (id) => {
     for (const [key, owner] of sessions) if (owner === id) sessions.delete(key);
@@ -262,7 +268,7 @@ export function traineeManager({
   }
   function issue(id) {
     const password = randomBytes(15).toString("base64url");
-    credentials.run(id, hash(password));
+    setPassword(id, hash(password));
     return { id, password };
   }
   function handle(req, res) {
@@ -374,7 +380,7 @@ export function traineeManager({
       const salt = randomBytes(16).toString("hex");
       const key = await derive(next, salt, 64);
       if (!valid()) throw Error("Account changed. Request a new code.");
-      credentials.run(id, "scrypt:" + salt + ":" + key.toString("hex"));
+      setPassword(id, "scrypt:" + salt + ":" + key.toString("hex"));
     },
     changePassword,
   };

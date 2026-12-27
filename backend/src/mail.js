@@ -3,7 +3,11 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import nodemailer from "nodemailer";
 
 const smtp = process.env.SMTP_URL
-  ? nodemailer.createTransport(process.env.SMTP_URL, {
+  ? nodemailer.createTransport({
+      // Keep everything in this one object. A second argument sets message defaults, so
+      // connection settings there are ignored.
+      url: process.env.SMTP_URL,
+      // Refuse to send if the mail server does not offer encryption.
       requireTLS: true,
       // Without limits, one unreachable server holds up every other message for minutes.
       connectionTimeout: 20000,

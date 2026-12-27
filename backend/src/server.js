@@ -1,5 +1,6 @@
 import { summaryStore, analytics } from "./summaries.js";
 import { twoStep } from "./two-step.js";
+import { signInLimits } from "./sign-in-limits.js";
 import { publicMessage } from "./errors.js";
 import { singleSignOn, ssoLabel } from "./sso.js";
 import { operations } from "./operations.js";
@@ -87,7 +88,9 @@ const secondStep = twoStep(db);
 const requireSecondStep =
   process.env.ADMIN_TWO_STEP === "required" ||
   (production && process.env.ADMIN_TWO_STEP !== "optional");
+const signInWaits = signInLimits(db, production);
 const manager = traineeManager({
+  signInWaits,
   adminPassword,
   demoLogins,
   db,
@@ -115,6 +118,7 @@ const tools = operations({
 import { initializeRecords, restoreLearner, permitted } from "./records.js";
 initializeRecords(db);
 const ops = services({
+  signInWaits,
   db,
   manager,
   sessions,
@@ -353,6 +357,7 @@ function openSession(id, req, res) {
     httpOnly: true,
     sameSite: "strict",
   });
+  signInWaits.trust(id, req, res);
 }
 // Password and single sign-on both end here, so neither can skip the second step.
 function signIn(id, req, res) {
@@ -481,6 +486,15 @@ app.use("/api", async (req, res, next) => {
     const name = String(b.id).trim().toUpperCase();
     if (production && ["DEMO01", "DEMO02"].includes(name))
       return fail("Demo access is disabled.");
+    const attempts = signInWaits.key(name, req),
+      minutes = signInWaits.minutesLeft(attempts);
+    if (minutes)
+      return fail(
+        "Too many attempts. Try again in " +
+          minutes +
+          (minutes === 1 ? " minute." : " minutes."),
+        429,
+      );
     // The second limit stops one address from trying a common password on every ID.
     // It counts failures only, so a whole office can sign in through one address.
     const wrong = "wrong:" + req.ip;
@@ -489,11 +503,13 @@ app.use("/api", async (req, res, next) => {
       ops.limit(wrong, 200, 600000, false)
     )
       return fail("Too many attempts. Wait a few minutes and try again.", 429);
+    signInWaits.count(attempts);
     const allowed = await manager.verify(name, b.password, adminPassword);
     if (!allowed || tools.account(name)?.disabled) {
       ops.limit(wrong, 200, 600000);
       return fail("Check your employee ID and password.");
     }
+    signInWaits.clear(attempts);
     const result = signIn(name, req, res);
     if (result.error === "blocked")
       return fail(
@@ -536,6 +552,7 @@ app.use("/api", async (req, res, next) => {
   if (path === "/password" && req.method === "POST") {
     try {
       await manager.changePassword(id, key, b.current, b.next, adminPassword);
+      signInWaits.trust(id, req, res);
       ops.log(id, "Changed password");
     } catch (e) {
       return fail(e.message);

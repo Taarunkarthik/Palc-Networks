@@ -318,7 +318,7 @@ test("Sign-ups and registration requests follow a changed employee ID and end wi
     email: "tom@example.com",
     phone: "9876543210",
   });
-  const sent = mail().find((m) => m.includes("registration code"));
+  const sent = await until(() => mail().find((m) => m.includes("registration code")));
   assert.ok(sent.includes("Tom &lt;b&gt;Rao&lt;/b&gt;"));
   const [, code] = sent.match(/code is (\d{6})/);
   await u("register-submit", { ticket, code, password: "my own password" });

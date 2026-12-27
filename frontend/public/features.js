@@ -354,7 +354,7 @@ function firstRegistration() {
       d.querySelector(".formError").textContent = "";
       if (!ticket) {
         ({ticket} = await request("register-code",data));
-        form.innerHTML = `<p>If your employee record is eligible, a code will arrive in your inbox. Enter it within 10 minutes.</p><label>Email code<input name="code" placeholder="6-digit code" inputmode="numeric" maxlength="6" required pattern="[0-9]{6}" autocomplete="one-time-code"></label><label>Create password<input name="password" placeholder="At least 8 characters" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label><button>Request approval</button>`;
+        form.innerHTML = `<p>If your employee record is eligible, a code will arrive in your inbox. Enter it within 10 minutes. If nothing arrives, check your spam folder, then contact your administrator.</p><label>Email code<input name="code" placeholder="6-digit code" inputmode="numeric" maxlength="6" required pattern="[0-9]{6}" autocomplete="one-time-code"></label><label>Create password<input name="password" placeholder="At least 8 characters" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label><button>Request approval</button>`;
         form.elements.code.focus();
       } else {
         await request("register-submit",{...data,ticket});

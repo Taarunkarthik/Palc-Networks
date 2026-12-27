@@ -53,6 +53,7 @@ All are in [`backend/src/`](../backend/src/).
 | `trainees.js`, `employee-list.js`, `read-database.js` | Accounts, passwords and employee lists | F1 |
 | `invitations.js`, `registration.js` | Emailed links and self-registration | F1, F2 |
 | `two-step.js`, `reset-two-step.js`, `sso.js` | Authenticator codes and company sign-in | F3 |
+| `sign-in-limits.js` | Waits after wrong passwords, and browsers that signed in before | F3 |
 | `course.js`, `topics.js`, `lessons.js` | Default course text | F4 |
 | `curriculum.js`, `file-checks.js` | Course versions, editor, files and coverage check | F4, F10 |
 | `personalize.js`, `role-settings.js` | Role wording, difficulty and question matching | F4, F5 |
@@ -68,7 +69,7 @@ All are in [`backend/src/`](../backend/src/).
 
 ## Data model
 
-The database has 20 tables. Each module creates its own tables at start-up with `CREATE TABLE IF NOT EXISTS`. Times are milliseconds since 1970 unless stated.
+The database has 22 tables. Each module creates its own tables at start-up with `CREATE TABLE IF NOT EXISTS`. Times are milliseconds since 1970 unless stated.
 
 SQLite foreign keys are not declared. Relationships use the employee ID, and **triggers** keep the main linked tables correct when a trainee is deleted or their ID changes.
 
@@ -82,9 +83,11 @@ erDiagram
   learners ||--o{ event_signups : "registers"
   learners ||--o| learner_revision : "change number"
   learners ||--o{ sent : "reminders sent"
+  learners ||--o{ trusted_browsers : "signed in from"
   events ||--o{ event_signups : "has"
   administrators ||--o| trainee_login : "password"
   administrators ||--o| two_step : "authenticator"
+  administrators ||--o{ trusted_browsers : "signed in from"
   administrators ||--o{ learners : "manages"
   course_versions ||--o{ learners : "enrolled on"
   course_versions }o--o{ course_files : "uses"
@@ -102,6 +105,8 @@ erDiagram
 | `invitations` | `id` TEXT PK, `email` TEXT, `digest` TEXT UNIQUE, `until` INTEGER, `sent` INTEGER, `failed` INTEGER | Only a hash of each link is stored. |
 | `registration_requests` | `ticket` TEXT PK, `id` TEXT, `email` TEXT, `password` TEXT, `original` TEXT, `at` INTEGER, `phone` TEXT | `password` is a hash. Unique on `id` + `email`. |
 | `two_step` | `id` TEXT PK, `secret` TEXT, `last` INTEGER, `recovery` TEXT | `last` stops a code being used twice. Recovery codes are hashed. |
+| `sign_in_failures` | `key` TEXT PK, `failures` INTEGER, `at` INTEGER | Recent wrong passwords. `key` is a hash of the typed ID, or of the browser and ID. Rows are removed after a day. |
+| `trusted_browsers` | `digest` + `id` TEXT PK, `until` INTEGER | Browsers that signed in to an account in the last 90 days. Only a hash of the cookie is stored. It signs nobody in. A new password removes them. |
 
 ### Course
 
@@ -167,7 +172,7 @@ A test has `attempt`, `module`, `segment`, `started`, `ended`, `result`, `exits`
 
 ### Held in memory only
 
-Sessions, test locks, one-time codes, request limits, unfinished two-step and company sign-ins, and practice puzzles. **A restart signs everyone out.** Saved answers and progress are kept.
+Sessions, test locks, one-time codes, most request limits, unfinished two-step and company sign-ins, and practice puzzles. **A restart signs everyone out.** Saved answers and progress are kept.
 
 ## Data flow: answering a question
 

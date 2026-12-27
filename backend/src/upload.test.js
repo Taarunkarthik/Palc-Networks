@@ -18,7 +18,8 @@ async function sheet(rows, setUp = () => {}) {
 }
 async function until(check) {
   for (let i = 0; i < 100; i++) {
-    if (check()) return;
+    const found = check();
+    if (found) return found;
     await new Promise((done) => setTimeout(done, 50));
   }
   assert.fail("Timed out waiting for a result.");
@@ -154,7 +155,7 @@ test("Employee with no listed email registers only after OTP and owner approval"
   await employee("register-code", { id:"reg1", email, phone:"12" }, 400);
   await employee("register-code", { id:"reg1", email, phone:"ab" }, 400);
   const { ticket } = await employee("register-code", { id:"reg1", email, phone });
-  const code = mail().find(m => m.includes("registration code")).match(/code is (\d{6})/)[1];
+  const code = (await until(() => mail().find(m => m.includes("registration code")))).match(/code is (\d{6})/)[1];
   const next = "my registration password";
   await employee("register-submit", { ticket, code:"incorrect", password:next }, 400);
   await employee("register-submit", { ticket, code, password:next });
@@ -184,13 +185,12 @@ test("Approval limit blocks approvals until the owner raises it", async (t) => {
   await admin("trainees/upload", { file: encode("Employee ID,Name\nLIM1,First Person\nLIM2,Second Person") });
   await admin("registration-admin", { action: "limit", limit: -1 }, 400);
   await admin("registration-admin", { action: "limit", limit: 1 });
-  const codeFor = (email) =>
-    mail()
-      .find((m) => m.startsWith(email) && m.includes("registration code"))
+  const codeFor = async (email) =>
+    (await until(() => mail().find((m) => m.startsWith(email) && m.includes("registration code"))))
       .match(/code is (\d{6})/)[1];
   for (const [id, email] of [["LIM1", "lim1@example.com"], ["LIM2", "lim2@example.com"]]) {
     const { ticket } = await employee("register-code", { id, email, phone: "98765 43210" });
-    await employee("register-submit", { ticket, code: codeFor(email), password: "limit-pass" });
+    await employee("register-submit", { ticket, code: await codeFor(email), password: "limit-pass" });
   }
   const { items, limit, used } = await admin("registration-admin");
   assert.deepEqual([limit, used, items.length], [1, 0, 2]);

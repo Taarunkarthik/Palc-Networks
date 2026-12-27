@@ -52,7 +52,7 @@ Features [F1](01-prd.md#f1-accounts-and-invitations), [F2](01-prd.md#f2-self-reg
 | `POST /reset` | `id`, `code`, `next` | `ok` |
 | `POST /invitation` | `token` | `id`, `name` |
 | `POST /accept-invitation` | `token`, `next` | `id` |
-| `POST /register-code` | `id`, `email`, `phone` | `ticket`, even when the ID cannot register |
+| `POST /register-code` | `id`, `email`, `phone` | `ticket`, at once and even when the ID cannot register. The reply does not say whether an email was sent or failed. |
 | `POST /register-submit` | `ticket`, `code`, `password` | `pending: true` |
 | `GET /verify?token=` | | `valid`, `name`, `cert`, `completed`, `sample`, or `valid: false`, `revoked` |
 | `GET /sso/start` | | Redirect to the company sign-in. Only when set up. |
@@ -217,6 +217,8 @@ Features [F2](01-prd.md#f2-self-registration-with-approval) and [F14](01-prd.md#
 
 | Action | Limit |
 | --- | --- |
+| Wrong passwords for one ID, from all addresses together | 5, then a wait of 5 minutes. The next wrong password means 10 minutes, and each one after that 15. Unknown IDs get the same replies. |
+| Wrong passwords in a browser that has signed in to that account in the last 90 days | The same, counted separately |
 | Sign-in for one ID from one address | 20 a minute |
 | Failed sign-ins from one address | 200 in 10 minutes |
 | Two-step code | 5 tries for each sign-in, 15 in 10 minutes for each administrator |
@@ -226,6 +228,8 @@ Features [F2](01-prd.md#f2-self-registration-with-approval) and [F14](01-prd.md#
 | Invitation links that do not work | 200 in 10 minutes for each address. Working links are not counted. |
 | Registration codes | 300 in 10 minutes for each address, 5 in 10 minutes for each ID, 1 a minute for each email |
 | Company sign-in | 30 a minute for each address |
+
+Wrong passwords for each ID are counted in the database, so a restart does not clear them. The count is forgotten after the right password, a new password, or a day without a mistake. The other limits are held in memory.
 
 | Request size | Limit |
 | --- | --- |
@@ -241,7 +245,7 @@ Only a signed-in administrator can send the larger sizes.
 
 Costs and provider limits are in [Architecture and data](02-architecture-and-data.md#external-services).
 
-**Email (SMTP).** Used for invitations, codes, reminders and approvals. It must support TLS. Without `SMTP_URL`, messages are saved as text files in `local-mail/`. Production will not start without it.
+**Email (SMTP).** Used for invitations, codes, reminders and approvals. It must support TLS. The portal refuses to send through a server that does not offer it. Without `SMTP_URL`, messages are saved as text files in `local-mail/`. Production will not start without it.
 
 **Company sign-in (OpenID Connect).** Uses the authorization code flow with PKCE. The redirect address is `PUBLIC_URL` + `/api/sso/callback`. It never creates accounts. It matches a verified email address, or an employee ID claim. Administrators still need their second step.
 

@@ -161,8 +161,10 @@ A thin bar moves at the top of the page. In dialogs, buttons are disabled and �
 | Situation | What happens |
 | --- | --- |
 | Wrong password | One message that does not say which part was wrong |
-| Too many attempts | A message to wait |
+| Too many wrong passwords | “Too many attempts. Try again in 5 minutes.” The time is the wait that is left. |
+| Too many other requests | A message to wait |
 | Expired or used invitation | Sign-in page with “Ask your administrator for a new one” |
+| Registration code not delivered | The page says to check spam, then contact the administrator. The activity log shows **Code delivery failed**. |
 | Unreadable employee file | The formats that work, or the columns that were found |
 | Some rows are wrong | Good rows are added. The others are listed with reasons. |
 | Two people edit the course | The second save is refused with “Refresh the editor” |

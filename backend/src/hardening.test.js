@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
+import { once } from "node:events";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import ExcelJS from "exceljs";
@@ -296,4 +298,42 @@ test("Classic SQL injection payloads sign nobody in, return no data and change n
   const title = "'; DROP TABLE events; --";
   const saved = await a("events", { ...event, action: "update", id: items[0].id, title });
   assert.deepEqual(saved.items.map((e) => e.title), [title]);
+});
+test("Email is never sent through a mail server without encryption", async (t) => {
+  // This server works, but does not offer TLS.
+  const received = [];
+  const smtp = createServer((socket) => {
+    let body = false;
+    socket.on("error", () => {});
+    socket.write("220 ready\r\n");
+    socket.on("data", (chunk) => {
+      const text = String(chunk);
+      received.push(text);
+      if (body) {
+        body = !text.endsWith("\r\n.\r\n");
+        if (!body) socket.write("250 saved\r\n");
+      } else if (/^STARTTLS/i.test(text)) socket.write("502 not available\r\n");
+      else if (/^QUIT/i.test(text)) socket.end("221 bye\r\n");
+      else {
+        body = /^DATA/i.test(text);
+        socket.write(body ? "354 go on\r\n" : "250 ok\r\n");
+      }
+    });
+  }).listen(0);
+  t.after(() => smtp.close());
+  await once(smtp, "listening");
+  const { client, db } = await testPortal(t, {
+    SMTP_URL: "smtp://127.0.0.1:" + smtp.address().port,
+    MAIL_FROM: "training@example.com",
+  });
+  db.prepare("INSERT INTO contacts VALUES (?,?)").run("DEMO01", "demo@example.com");
+  await client()("forgot", { id: "DEMO01" });
+  const outcome = () =>
+    db.prepare("SELECT 1 FROM audit WHERE event='Code delivery failed'").get() ||
+    /Your code is/.test(received.join(""));
+  for (let i = 0; i < 100 && !outcome(); i++)
+    await new Promise((done) => setTimeout(done, 50));
+  assert.ok(outcome());
+  // Neither the address nor the code reaches the server.
+  assert.doesNotMatch(received.join(""), /RCPT|DATA|demo@example\.com|code is/i);
 });

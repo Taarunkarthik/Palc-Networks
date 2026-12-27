@@ -104,14 +104,19 @@ export function registrations(db, ops, read, save) {
       if (ops.limit("reg-ip:"+req.ip,300,600000) || ops.limit("reg-mail:"+email,1,60000) || ops.limit("reg-id:"+id,5,600000)) return fail("Please wait before requesting another code.",429);
       const ticket = randomUUID(), initial = original(id);
       for (const [key,c] of challenges) if (c.until <= Date.now() || (c.id===id && c.email===email)) challenges.delete(key);
+      // Reply first, and the same way for everyone. Waiting for the email, or reporting that it
+      // failed, would show which IDs can register.
+      res.json({ticket});
       if (initial) {
         const code = String(randomInt(100000,1000000));
         challenges.set(ticket,{code,id,email,phone,initial,until:Date.now()+600000,tries:0});
         const { subject, text, html, attachments } = registrationCodeEmail({ name: read(id)?.name, id, code });
-        try { await mail(email,subject,text,html,attachments); }
-        catch { challenges.delete(ticket); return fail("Email could not be delivered. Contact your administrator."); }
+        mail(email,subject,text,html,attachments).catch(() => {
+          challenges.delete(ticket);
+          ops.log("System", "Code delivery failed", id);
+        });
       }
-      return res.json({ticket});
+      return;
     }
     const c=challenges.get(b.ticket);
     if (!c || c.until<=Date.now() || ++c.tries>5 || c.code!==String(b.code)) return fail("Invalid or expired code.");

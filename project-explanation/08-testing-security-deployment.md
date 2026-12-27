@@ -12,10 +12,10 @@ GitHub runs these on every push and pull request, along with a check for known d
 
 | Command | Covers |
 | --- | --- |
-| `npm test` (40 tests) | Accounts, permissions, tests and retakes, deadlines, email, uploads, certificates, exports, events, security limits, SQL injection and restore |
+| `npm test` (48 tests) | Accounts, sign-in limits, permissions, tests and retakes, deadlines, email, uploads, certificates, exports, events, security limits, SQL injection and restore |
 | `npm run test:browser` (4 tests) | Dashboard and editor, first and second full-screen exit, reloading during a test, employee upload |
 
-On 27 December 2026, the 38 backend tests passed on commit `01edc02` on Linux. `npm audit` found no known problems.
+On 27 December 2026, the 48 backend tests passed on Linux with the sign-in, registration and email changes on top of commit `e3f4779`. `npm audit` found no known problems.
 
 ### Manual tests
 
@@ -51,6 +51,8 @@ These results are a guide. Repeat a short test on the real server.
 **Accounts**
 
 - [x] Passwords chosen by people are stored as salted scrypt hashes. Temporary ones are random and stored as SHA-256 hashes.
+- [x] Five wrong passwords make an account wait 5 minutes, then up to 15, whichever address is used. A restart does not clear this. A browser that signed in before is counted separately, so others cannot lock its owner out.
+- [x] Sign-in gives the same message, and takes about the same time, for real and unknown IDs. So does asking for a registration code.
 - [x] Two-step sign-in is required for administrators in production.
 - [x] Sessions end after 30 minutes without activity, and after 12 hours in any case.
 - [x] Invitation links work once and expire after seven days. Codes expire after 10 minutes.
@@ -75,6 +77,7 @@ These results are a guide. Repeat a short test on the real server.
 - [x] [Request limits](06-api-and-integrations.md#request-limits) on sign-in, codes and invitations.
 - [x] HTTPS is required in production, with a one-year browser rule (HSTS).
 - [x] A content security policy blocks scripts from other sites.
+- [x] Email is sent only over an encrypted connection.
 - [x] Cookies are hidden from scripts and not sent from other sites.
 - [x] Error messages hide technical details.
 

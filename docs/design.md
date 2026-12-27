@@ -53,7 +53,7 @@ The default database is `training.sqlite`. Configure `DB_FILE` to use another pa
 
 ## Access and security
 
-The server checks account permissions on protected operations. Administrators can use two-step sign-in, which is required by default in production. Company sign-in accepts verified identities linked to existing accounts. Password setup invitations expire and can be used once. Assessment locks limit concurrent attempts. Full-screen monitoring depends on browser events and cannot lock the device or reliably detect tab closures.
+The server checks account permissions on protected operations. Administrators can use two-step sign-in, which is required by default in production. Company sign-in accepts verified identities linked to existing accounts. Repeated wrong passwords make an account wait up to 15 minutes, and the count is kept in SQLite. Password setup invitations expire and can be used once. Assessment locks limit concurrent attempts. Full-screen monitoring depends on browser events and cannot lock the device or reliably detect tab closures.
 
 ## Operations and failure handling
 

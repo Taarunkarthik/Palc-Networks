@@ -19,6 +19,7 @@ if (
     "Set PUBLIC_URL (HTTPS), DB_FILE, ADMIN_PASSWORD, SMTP_URL and MAIL_FROM before production startup.",
   );
 export function services({
+  signInWaits,
   db,
   read,
   save,
@@ -371,6 +372,8 @@ export function services({
             practice.delete(token);
             sessions.delete(token);
           }
+        // The code proves who this is, so nobody else's wrong passwords can delay them here.
+        signInWaits.trust(target, req, res);
         log(target, "Password recovered");
       } else {
         db.prepare("INSERT OR REPLACE INTO contacts VALUES(?,?)").run(

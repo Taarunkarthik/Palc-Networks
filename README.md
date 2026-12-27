@@ -74,7 +74,7 @@ For Excel templates, course publishing, question banks and account management, s
 Employees whose ID has already been added to the portal can request access before choosing their first portal password or starting training. The employee list may omit their email address.
 
 1. On the sign-in page, select **First time? Register here**, enter your employee ID, email address and phone number, and select **Send code**.
-2. Enter the six-digit email code within ten minutes, choose a password and select **Request approval**. Your email address receives a confirmation message and is kept with your account.
+2. Enter the six-digit email code within ten minutes (check spam if it doesn’t arrive), choose a password and select **Request approval**. Your email address receives a confirmation message and is kept with your account.
 3. The owner administrator signs in as **ADMIN** and opens **Registration requests** in the sidebar. The email code verifies access to the inbox. Before selecting **Approve**, confirm the employee's identity. Select **Reject** if the details cannot be verified.
 4. After approval, the employee receives an approval email and signs in with their employee ID and chosen password.
 

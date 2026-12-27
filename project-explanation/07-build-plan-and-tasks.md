@@ -47,8 +47,9 @@
 
 - [x] Answers survive a lost connection
 - [x] Larger text and reduced motion
-- [x] 40 backend tests and 4 browser tests, run by GitHub on every push
+- [x] 48 backend tests and 4 browser tests, run by GitHub on every push
 - [x] Security audit of 18 points, with all four findings fixed
+- [x] Longer waits after wrong passwords, and the same reply time for real and unknown IDs
 - [x] Load test with up to 1,000 trainees
 - [x] Main steps checked in Firefox on Linux
 - [x] A whole office can accept invitations or register through one network address
@@ -79,6 +80,7 @@
 - [x] Hide **Events** from report viewers and team managers, who cannot open it.
 - [ ] Raise the limit on password-reset and email-verification requests for a shared office address. It now allows about 20 people in 10 minutes.
 - [ ] Check the company sign-in limit of 30 a minute for each address against the office size.
+- [x] Send registration codes without making the page wait for the email, so the reply time does not show which IDs can register.
 
 ### Documents to correct
 
