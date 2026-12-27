@@ -219,3 +219,81 @@ test("A whole office can join through one address, and guessing is still limited
   for (let i = 0; i < 264; i++) await ask("MORE" + i, "more" + i + "@example.com");
   await ask("LAST", "last@example.com", 429);
 });
+// Words that only a database or JavaScript error would contain.
+const internals =
+  /sqlite|syntax|parameter|cannot read|no such|unrecognized|constraint|SELECT |FROM |\bat .+:\d+/i;
+test("Wrongly typed requests get a plain message, not a database or code error", async (t) => {
+  const { client, password } = await testPortal(t);
+  const a = client();
+  await a("login", { id: "ADMIN", password });
+  const { revision } = await a("course");
+  for (const value of [{ a: 1 }, [1], true])
+    for (const [path, body] of [
+      ["events", { action: "update", id: value }],
+      ["events", { action: "remove", id: value }],
+      ["trash", { token: value }],
+      ["bulk", { action: "manager", manager: value, ids: ["SAMPLE02"] }],
+      ["course", { action: "restore", token: value, revision }],
+      ["trainees/add", { rows: [null] }],
+    ]) {
+      const { error } = await a(path, body, 400);
+      assert.ok(error, path);
+      assert.doesNotMatch(error, internals, path);
+    }
+  // Messages written for people still arrive unchanged.
+  const { error } = await a("events", { action: "create", title: "" }, 400);
+  assert.equal(error, "Enter a title up to 120 characters.");
+});
+test("Classic SQL injection payloads sign nobody in, return no data and change nothing", async (t) => {
+  const { client, password, db } = await testPortal(t);
+  const a = client(),
+    trainee = client(),
+    visitor = client();
+  await a("login", { id: "ADMIN", password });
+  await trainee("login", { id: "DEMO01", password: "demo" });
+  const event = {
+    action: "create", title: "Kept", place: "Room 1", capacity: 5, startsAt: Date.now() + 86400000,
+  };
+  const { items } = await a("events", event);
+  const rows = () =>
+    ["learners", "trainee_login", "administrators", "events", "event_signups", "registration_requests"].map(
+      (table) => db.prepare("SELECT * FROM " + table).all(),
+    );
+  const before = rows();
+  // Each payload is refused with a plain sentence.
+  const refused = async (who, path, body, status = 400) => {
+    const { error, ...rest } = await who(path, body, status);
+    assert.ok(error, path);
+    assert.doesNotMatch(error, internals, path);
+    assert.deepEqual(rest, {}, path + " returned data");
+  };
+  for (const payload of [
+    "' OR 1=1 --",
+    "' OR '1'='1",
+    "ADMIN' --",
+    "' UNION SELECT id, data FROM learners --",
+    "'; DROP TABLE learners; --",
+  ]) {
+    await refused(visitor, "login", { id: payload, password: payload });
+    await refused(visitor, "login", { id: "ADMIN", password: payload });
+    await visitor("state", undefined, 401);
+    const text = encodeURIComponent(payload);
+    // The certificate check is the one lookup that anybody can use without signing in.
+    assert.deepEqual(
+      await visitor("verify?token=" + text),
+      await visitor("verify?token=unknown"),
+    );
+    await refused(a, "trainee?id=" + text, undefined, 404);
+    await refused(a, "events", { ...event, action: "update", id: payload });
+    // Removing an event that does not exist succeeds, and must not touch the real one.
+    await a("events", { action: "remove", id: payload });
+    await refused(a, "trash", { token: payload });
+    await refused(a, "registration-admin", { ticket: payload, action: "approve" });
+    await refused(trainee, "events/signup", { id: payload });
+  }
+  assert.deepEqual(rows(), before);
+  // The same characters are ordinary text when somebody types them into a field.
+  const title = "'; DROP TABLE events; --";
+  const saved = await a("events", { ...event, action: "update", id: items[0].id, title });
+  assert.deepEqual(saved.items.map((e) => e.title), [title]);
+});

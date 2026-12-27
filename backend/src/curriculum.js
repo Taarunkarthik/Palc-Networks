@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
+import { publicMessage } from "./errors.js";
 import { modules as initial } from "./course.js";
 import { checkWorkbook, matchesType } from "./file-checks.js";
 import { shownText } from "./employee-list.js";
@@ -716,7 +717,7 @@ export function curriculum(db, getRegistry) {
       }
       return res.json({ ...state(), outline: get(latest()).outline });
     } catch (e) {
-      return res.status(400).json({ error: e.message });
+      return res.status(400).json({ error: publicMessage(e) });
     }
   }
   function file(req, res, u) {

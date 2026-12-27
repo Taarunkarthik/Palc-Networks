@@ -63,7 +63,7 @@ There is **no build step** and no lint command. The portal opens at `http://127.
 - ES modules. A module usually exports one function that receives what it needs, such as `events(db)`, and creates its own tables.
 - Always use prepared statements with `?`. Never build SQL from user input.
 - Wrap changes to several rows in `BEGIN IMMEDIATE`, `COMMIT` and `ROLLBACK`.
-- Reply to errors with `fail("Plain sentence.", status)`. Never send a stack trace or file path.
+- Reply to errors with `fail("Plain sentence.", status)`. In a `catch`, use `publicMessage(e)` from `errors.js`, not `e.message`. Never send a stack trace or file path.
 - Store times as milliseconds. Certificates and exports use India time (`Asia/Kolkata`).
 - A new table linked to a trainee needs triggers for **deletion and a changed employee ID**. Copy the pattern in `events.js`.
 

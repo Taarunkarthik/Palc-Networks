@@ -12,7 +12,7 @@ GitHub runs these on every push and pull request, along with a check for known d
 
 | Command | Covers |
 | --- | --- |
-| `npm test` (38 tests) | Accounts, permissions, tests and retakes, deadlines, email, uploads, certificates, exports, events, security limits and restore |
+| `npm test` (40 tests) | Accounts, permissions, tests and retakes, deadlines, email, uploads, certificates, exports, events, security limits, SQL injection and restore |
 | `npm run test:browser` (4 tests) | Dashboard and editor, first and second full-screen exit, reloading during a test, employee upload |
 
 On 27 December 2026, the 38 backend tests passed on commit `01edc02` on Linux. `npm audit` found no known problems.
@@ -64,7 +64,8 @@ These results are a guide. Repeat a short test on the real server.
 
 **Input and files**
 
-- [x] SQL uses prepared statements. Text is escaped before it is shown.
+- [x] SQL uses prepared statements, and a test tries classic injection payloads. Text is escaped before it is shown.
+- [x] Database and code errors in events, Trash, bulk work, course editing and trainee changes are logged on the server and replaced with a plain message.
 - [x] Files are checked by content, not only by name.
 - [x] Excel files have an unpacked size limit. SQLite files are read in a separate process that is stopped after 10 seconds.
 - [x] Large requests are accepted only from administrators.

@@ -35,6 +35,7 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
   await p.goto(base);
   await p.waitForSelector(".bento");
   await go(1280);
+  assert.equal(await p.locator(".railLink[aria-label=Events]").count(), 1);
   await p.locator(".railLink[aria-label='Account access']").click();
   assert.equal(await p.locator("#records .record").count(), 3);
   await p.getByLabel("Show everyone").check();
@@ -87,6 +88,10 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
     data: { action: "create", id: "LEAD", name: "Team Lead", access: "manager" },
   });
   const { login } = await lead.json();
+  const view = await p.request.post(base + "/api/admins", {
+    data: { action: "create", id: "VIEW", name: "Report Viewer", access: "viewer" },
+  });
+  const viewer = await view.json();
   await post("bulk", { action: "manager", manager: "LEAD", ids: ["SAMPLE02"] });
   await post("logout", {});
   await post("login", { id: "LEAD", password: login.password });
@@ -96,6 +101,14 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
   await row.waitFor();
   assert.equal(await row.count(), 1);
   assert.ok((await row.boundingBox()).height < 120, "Trainee row is too tall");
+  // The server refuses events to restricted administrators, so the menu leaves them out.
+  const eventsLink = p.locator(".railLink[aria-label=Events]");
+  assert.equal(await eventsLink.count(), 0, "manager");
+  await post("logout", {});
+  await post("login", { id: "VIEW", password: viewer.login.password });
+  await p.goto(base);
+  await p.locator(".railLink[aria-label='Activity log']").waitFor();
+  assert.equal(await eventsLink.count(), 0, "viewer");
   await post("logout", {});
   await post("login", { id: "DEMO02", password: "demo" });
   await post("enroll", { name: "Test Learner", years: 2, role: "Sales" });

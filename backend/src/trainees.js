@@ -38,6 +38,7 @@ async function template() {
   });
   return book.xlsx.writeBuffer();
 }
+import { publicMessage } from "./errors.js";
 import { archive } from "./records.js";
 import { localMail, validEmail } from "./mail.js";
 import { openDatabase, readList } from "./employee-list.js";
@@ -344,7 +345,7 @@ export function traineeManager({
       db.exec("COMMIT");
     } catch (e) {
       db.exec("ROLLBACK");
-      return bad(e.message);
+      return bad(publicMessage(e));
     }
     if (u && path !== "/trainees/add") invalidate(u.id);
     if (invited.length) api.invites.sendAll(invited);

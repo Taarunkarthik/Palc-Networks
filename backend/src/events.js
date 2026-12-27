@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { publicMessage } from "./errors.js";
 
 // Scheduled training sessions. Administrators manage them; trainees see the
 // calendar and register while seats remain.
@@ -68,6 +69,8 @@ export function events(db) {
     return { title, details, startsAt, place, capacity };
   }
   function change(b) {
+    if (["update", "remove"].includes(b.action) && (typeof b.id !== "string" || !b.id))
+      throw Error("Choose an event.");
     if (b.action === "create") {
       const f = fields(b);
       db.prepare(
@@ -112,7 +115,7 @@ export function events(db) {
         const result = signup(id, b.id);
         return res.json({ ...result, items: traineePayload(id) });
       } catch (e) {
-        return fail(e.message);
+        return fail(publicMessage(e));
       }
     },
   };

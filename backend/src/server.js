@@ -1,5 +1,6 @@
 import { summaryStore, analytics } from "./summaries.js";
 import { twoStep } from "./two-step.js";
+import { publicMessage } from "./errors.js";
 import { singleSignOn, ssoLabel } from "./sso.js";
 import { operations } from "./operations.js";
 import { advance, availableBank, versionOf } from "./enrollment.js";
@@ -595,7 +596,7 @@ app.use("/api", async (req, res, next) => {
           learners: all(),
         });
       } catch (e) {
-        return fail(e.message);
+        return fail(publicMessage(e));
       }
     }
     if (
@@ -607,7 +608,7 @@ app.use("/api", async (req, res, next) => {
       try {
         return res.json(await tools.handle(id, key, path, b, ops));
       } catch (e) {
-        return fail(e.message);
+        return fail(publicMessage(e));
       }
     }
 

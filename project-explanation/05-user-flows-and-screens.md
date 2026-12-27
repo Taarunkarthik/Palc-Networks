@@ -137,7 +137,7 @@ The portal is one page that redraws itself. It uses three special addresses: `/#
 | Activity log | Yes | Yes | No | Yes | No |
 | Registration requests, Administrators | Yes | No | No | No | No |
 
-**Known gap:** viewers and managers still see **Events** in the sidebar, but the server refuses it, so they get an error message. The fix is a task in the [build plan](07-build-plan-and-tasks.md#milestone-5-ready-for-real-employees).
+The sidebar shows each administrator only the areas they can open.
 
 ## Edge cases
 

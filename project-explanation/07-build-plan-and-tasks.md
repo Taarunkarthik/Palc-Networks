@@ -47,7 +47,7 @@
 
 - [x] Answers survive a lost connection
 - [x] Larger text and reduced motion
-- [x] 38 backend tests and 4 browser tests, run by GitHub on every push
+- [x] 40 backend tests and 4 browser tests, run by GitHub on every push
 - [x] Security audit of 18 points, with all four findings fixed
 - [x] Load test with up to 1,000 trainees
 - [x] Main steps checked in Firefox on Linux
@@ -76,7 +76,7 @@
 
 ### Small fixes in the code
 
-- [ ] Hide **Events** from report viewers and team managers, or let them read it. They see the link now but get an error.
+- [x] Hide **Events** from report viewers and team managers, who cannot open it.
 - [ ] Raise the limit on password-reset and email-verification requests for a shared office address. It now allows about 20 people in 10 minutes.
 - [ ] Check the company sign-in limit of 30 a minute for each address against the office size.
 

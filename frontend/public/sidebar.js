@@ -10,7 +10,7 @@ function portalSidebar(section, isAdmin) {
   const item = (page, symbol, label = page, count, action) =>
     (account.access === "editor" && page !== "Course editor") ||
     (["viewer", "manager"].includes(account.access) &&
-      ["Roles", "Course editor"].includes(page)) ||
+      ["Roles", "Course editor", "Events"].includes(page)) ||
     (account.access === "manager" && label === "Activity log")
       ? ""
       : `<button class="railLink" aria-label="${label}" ${page === section ? 'aria-current="page"' : ""} onclick="closeDrawer();${action || "adminTab('" + page + "')"}">

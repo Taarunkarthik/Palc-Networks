@@ -62,6 +62,7 @@ All are in [`backend/src/`](../backend/src/).
 | `summaries.js` | Fast lists and analytics | F11, F12 |
 | `certificate.js`, `exports.js` | Certificates, PDF reports and Excel export | F9, F12 |
 | `events.js` | Events and registrations | F13 |
+| `errors.js` | Keeps database and code errors out of replies | F14 |
 | `snapshots.js`, `backup.js`, `restore.js` | Backups | F15 |
 | `seed-demo.js`, `test-portal.js` | Sample people, and a temporary portal for tests | Development |
 
