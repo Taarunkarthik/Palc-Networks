@@ -755,3 +755,81 @@ dialog.illuminatedNotice::backdrop {
 .sessionDetails h3 { margin: 0; }
 .sessionDetails .statLine { margin: 0; }
 .sessionDetails p { font-size: 13px; }
+
+/* The box for choosing a password. Hints stay calm: blue while typing, green when ready. */
+.newPassword { --state: #7593ff; position: relative; }
+.newPassword[data-state="ready"] { --state: var(--mint); }
+.newPassword[data-state="change"] { --state: #ffc471; }
+[data-theme="light"] .newPassword { --state: #3456df; }
+[data-theme="light"] .newPassword[data-state="ready"] { --state: var(--mint); }
+[data-theme="light"] .newPassword[data-state="change"] { --state: #8a4b08; }
+/* Every character has the same width, so nothing jumps and similar letters are clear. */
+.newPassword input {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  font-size: 15px;
+}
+.passwordMeter {
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--line);
+}
+.passwordMeter i {
+  display: block;
+  height: 100%;
+  background: var(--state);
+  transform: scaleX(var(--filled, 0));
+  transform-origin: left;
+  transition: transform 0.25s, background 0.25s;
+}
+.newPassword #passwordHint {
+  min-height: 3.2em;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.newPassword:is([data-state="ready"], [data-state="change"]) #passwordHint { color: var(--state); }
+/* The light sign-in form is grey, so the bar shows the colour and the text stays dark. */
+[data-theme="light"] .welcome .newPassword #passwordHint { color: var(--ink); }
+.newPassword .row { flex-wrap: wrap; gap: 4px 18px; margin-top: 4px; }
+.newPassword .row button { padding: 8px 0; gap: 8px; }
+.newPassword .row svg { width: 17px; height: 17px; }
+.newPassword b { font-weight: inherit; }
+.newPassword [hidden] { display: none; }
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.saving::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  border: 2px solid #ffffff55;
+  border-top-color: white;
+  border-radius: 50%;
+  animation: saving 0.8s linear infinite;
+}
+@keyframes saving { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .saving::before { display: none; } }
+@media (max-width: 600px) {
+  /* Leaves room to read a whole suggested password. */
+  .newPassword label span > svg { display: none; }
+  .newPassword input { font-size: 14px; }
+}
+/* Registration draws its own fields, so the box follows them. */
+#management.registrationDialog .newPassword label span {
+  margin-top: 6px;
+  padding: 0 12px;
+  border-color: #91a3c7;
+  border-radius: 9px;
+  background: #10192b;
+}
+#management.registrationDialog form .newPassword input { margin: 0; padding: 0; border: 0; background: none; }
+#management.registrationDialog .newPassword input:focus-visible { outline: none; }
+[data-theme="light"] #management.registrationDialog .newPassword label span { background: white; border-color: #687b98; }
