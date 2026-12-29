@@ -176,7 +176,7 @@ A session ends after 30 minutes without activity, and after 12 hours in any case
 
 ### Choosing a password
 
-Invitations, registration, resets and password changes require 8 to 128 characters. Choose a password different from your employee ID. Existing passwords continue to work.
+Invitations, registration, resets and **My profile** share one password box. A password needs 8 to 128 characters and no particular mix of letters, numbers or symbols, so a phrase of a few words works well. The portal refuses about 46,000 common passwords, simple changes to them such as `P@ssw0rd`, and short passwords built on the employee ID or the company name. **Use a strong password** suggests one such as `Velvet-Moth-Arcade-Tulip-9`. The [word lists](frontend/vendor/passwords/README.md) are part of the portal, and nothing is sent to another service. Passwords chosen earlier keep working.
 
 ### Security checks and maintenance
 

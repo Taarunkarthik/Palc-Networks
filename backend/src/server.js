@@ -1039,12 +1039,12 @@ function grade(a, b) {
 app.get("/html-escaper.js", (req, res) => res.sendFile("node_modules/html-escaper/min.js", { root: process.cwd() }));
 app.use("/pdfjs", express.static("frontend/vendor/pdfjs/build"));
 app.use("/pdf-fonts", express.static("frontend/vendor/pdfjs/standard_fonts"));
-app.use("/passwords", express.static("frontend/vendor/passwords"));
 app.use("/icons", express.static("node_modules/lucide/dist/umd"));
 app.use(
   "/fonts",
   express.static("node_modules/@fontsource-variable/manrope/files"),
 );
+app.use("/passwords", express.static("frontend/vendor/passwords"));
 app.use(express.static("frontend/public"));
 // Report malformed requests without exposing file paths or stack traces.
 app.use((error, req, res, next) => {
