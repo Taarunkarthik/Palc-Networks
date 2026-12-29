@@ -14,7 +14,8 @@ test("POSH slides, five question banks and trainee material access", async (t) =
   for (const lesson of module.lessons) {
     assert.equal(lesson.bank.length, 32);
     assert.equal(new Set(lesson.bank.map((question) => question.question)).size, 32);
-    assert.ok(lesson.topics.length >= 4);
+    assert.equal(lesson.topics.length, lesson.files[0].slides.length);
+    assert.ok(lesson.topics.every((topic) => topic.body.length > 80 && topic.detail.length > 80));
     assert.ok(lesson.bank.every((question) => question.options.length === 4 && question.correct >= 0 && question.correct < 4));
   }
   const modules = JSON.parse(portal.db.prepare("SELECT data FROM course_versions WHERE id=1").get().data);

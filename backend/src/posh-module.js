@@ -1,3 +1,4 @@
+import { slideNotes } from "./slide-notes.js";
 import { readFile } from "node:fs/promises";
 import { randomUUID, randomInt } from "node:crypto";
 
@@ -11,10 +12,7 @@ export async function poshModule(slides) {
       if (selected.some((slide) => !slide)) throw Error("The POSH presentation must contain all 20 slides.");
       return {
         id: randomUUID(), name: section.name, roleNotes: {},
-        topics: section.notes.map((detail, index) => ({
-          label: section.name + " Â· " + (index + 1), body: detail.split(". ")[0] + (detail.includes(". ") ? "." : ""),
-          detail: detail.includes(". ") ? detail.slice(detail.indexOf(". ") + 2) : "",
-        })),
+        topics: slideNotes("posh", selected),
         files: [{ id: randomUUID(), ext: "pptx", name: "PalC POSH Awareness Â· " + section.name, slides: selected }],
         bank: section.groups.flatMap(([answer, scenarios], group) =>
           scenarios.split(";").map((scenario, index) => {
