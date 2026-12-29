@@ -8,6 +8,7 @@ function remember(l, k, n) {
   if (!preview) localStorage.setItem(positionKey(l, k), String(n));
 }
 function attachMedia(l) {
+  document.querySelectorAll(".inlinePdf").forEach(showInlinePdf);
   for (const el of document.querySelectorAll(
     ".resource audio,.resource video",
   )) {
@@ -184,4 +185,32 @@ function roleNote(l) {
 async function completeLearning() {
   if (!preview) await api("learning-complete", { confirm: true });
   rules();
+}
+
+
+async function showInlinePdf(holder) {
+  try {
+    const pdfjs = await import("/pdfjs/pdf.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.mjs";
+    const documentTask = pdfjs.getDocument({ url: holder.dataset.url, standardFontDataUrl: "/pdf-fonts/" });
+    const pdf = await documentTask.promise;
+    holder.replaceChildren();
+    for (let number = 1; number <= pdf.numPages; number++) {
+      if (!holder.isConnected) break;
+      const page = await pdf.getPage(number);
+      const canvas = document.createElement("canvas");
+      const viewport = page.getViewport({ scale: 1.2 });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      canvas.style.width = "100%";
+      canvas.style.height = "auto";
+      canvas.setAttribute("aria-label", "Document page " + number);
+      holder.append(canvas);
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      page.cleanup();
+    }
+    await pdf.destroy();
+  } catch {
+    holder.textContent = "Unable to show this document. Refresh the lesson or contact the administrator.";
+  }
 }

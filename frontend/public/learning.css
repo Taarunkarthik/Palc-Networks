@@ -243,3 +243,8 @@ main:is([data-access="viewer"], [data-access="manager"]) .record.selectable {
   z-index: 22;
   animation: appear 0.4s 0.45s both;
 }
+
+.presentationViewer figure { margin: 16px 0; }
+.presentationViewer figure[hidden] { display: none; }
+.presentationViewer img { display: block; width: 100%; height: auto; object-fit: contain; background: white; border-radius: 8px; }
+.presentationViewer figcaption { text-align: center; color: var(--muted); margin: 10px 0; }

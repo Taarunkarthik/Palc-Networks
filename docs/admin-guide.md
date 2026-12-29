@@ -93,3 +93,18 @@ In Certificates, select Preview beside a completed trainee or use Preview certif
 ### Account menu
 
 Select the top-right avatar to view your profile, change your password or log out. Changing a password requires the current password and a new one of 8–128 characters that is not a common password or based on the employee ID or company name. Other sessions for that account are signed out. Changes are stored as salted scrypt hashes in SQLite and persist across restarts. For ADMIN the saved password takes precedence over the initial environment variable or password file. The file is never updated with the new password.
+
+
+### Presentation material and POSH training
+
+PowerPoint uploads are converted into slide images for viewing inside the lesson. Conversion currently requires Windows and Microsoft PowerPoint on the server. A presentation can contain up to 40 slides and must meet the existing upload limits. Its text replaces the selected segment's reading material and clears the old question bank. Add matching questions and publish the reviewed draft.
+
+The trainee material viewer provides slide navigation without a download button. The API refuses trainee requests for original PowerPoint, Word and text attachments and explicit material downloads. PDFs render inside the lesson. Displayed content can still be captured by a browser.
+
+The supplied 2027 PalC POSH presentation has a prepared five-segment curriculum with 32 questions per segment. IC contact details are explicitly pending. To import it into the first module of a local draft, run the following from the repository root. The command creates a database backup and preserves other modules and existing course versions.
+
+```powershell
+node --env-file=.env backend/src/import-posh.js "C:/path/PalC_POSH_Awareness_Training_2027.pptx"
+```
+
+Review it in **Course editor > Preview**, then publish. Existing enrolled trainees continue with their assigned version until an administrator uses the existing course migration controls.

@@ -341,9 +341,10 @@ function lesson(mi = user.module, si = user.segment) {
   const m = outline[mi],
     l = m.lessons[si];
   reading = l;
+  const hasPresentation = (l.files || []).some((file) => file.slides?.length);
   shell(`<div class="crumb">${preview ? btn("Back to editor", "endPreview()", "arrow-left", "bare") : btn("My training", "home()", "arrow-left", "bare")} / ${esc(m.title)}</div>
  <div class="lessonLayout"><section><small class="tag">${reviewing ? "Revision · " : ""}Segment ${si + 1} of ${m.lessons.length}</small><h1>${esc(l.name)}</h1>
- ${(l.files || []).map(resource).join("")}<div ${l.topics.length ? "" : "hidden"} class="card player" ${art(mi)}><div id="slide"></div><div id="controls"></div></div>
+ ${(l.files || []).map(resource).join("")}<div ${l.topics.length && !hasPresentation ? "" : "hidden"} class="card player" ${art(mi)}><div id="slide"></div><div id="controls"></div></div>
  <div class="card notes"><div class="title" ${l.topics.length ? "" : "hidden"}><h3>Lesson notes</h3>${btn("Listen", "listen()", "headphones", "light")}</div>
  ${l.topics.length ? `<small>About ${readingMinutes(l)} min read</small>` : ""}
  ${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>" + richText(t.detail)).join("")}
@@ -353,7 +354,7 @@ function lesson(mi = user.module, si = user.segment) {
  <aside class="card steps"><small class="tag">Module 0${mi + 1}</small><h3>${esc(m.title)}</h3>${reviewing ? "<p>Revision only. Your progress and assessment results stay unchanged.</p>" : preview ? previewSteps(m) : m.lessons.map((s, i) => `<div class="step ${i === user.segment ? "live" : ""}">${icon(i < user.segment ? "circle-check" : i === user.segment ? "circle-play" : "lock-keyhole")}<div>${esc(s.name)}<small>Assignment ${i + 1} · ${i < user.segment ? "Passed" : i === user.segment ? "Current" : "Locked"}</small></div></div>`).join("")}</aside></div>`);
   attachMedia(l);
   slide = Math.max(0, Math.min(position(l, "slide"), l.topics.length - 1));
-  if (l.topics.length) {
+  if (l.topics.length && !hasPresentation) {
     if (slide || reviewing) drawSlide();
     else playSlides();
   }

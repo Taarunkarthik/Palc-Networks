@@ -176,7 +176,7 @@ A session ends after 30 minutes without activity, and after 12 hours in any case
 
 ### Choosing a password
 
-Invitations, registration, resets and **My profile** share one password box. A password needs 8 to 128 characters and no particular mix of letters, numbers or symbols, so a phrase of a few words works well. The portal refuses about 46,000 common passwords, simple changes to them such as `P@ssw0rd`, and short passwords built on the employee ID or the company name. **Use a strong password** suggests one such as `Velvet-Moth-Arcade-Tulip-9`. The [word lists](frontend/vendor/passwords/README.md) are part of the portal, and nothing is sent to another service. Passwords chosen earlier keep working.
+Invitations, registration, resets and password changes require 8 to 128 characters. Choose a password different from your employee ID. Existing passwords continue to work.
 
 ### Security checks and maintenance
 
@@ -251,3 +251,25 @@ The browser tests cover the first-exit warning popup, returning to the assignmen
 Retakes prefer unused eligible questions, then unused combinations. When those are exhausted, previously used eligible questions fill the remaining tiles. Each puzzle still contains 16 distinct questions with shuffled options. Repetition therefore never blocks another retake, provided the segment contains at least 16 eligible distinct questions for the trainee's profile. Administrators must supply that minimum when authoring a course.
 
 GitHub runs the 50 backend tests and the five browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.
+
+
+### Presentation material and POSH training
+
+PowerPoint uploads are converted into slide images for viewing inside the lesson. Conversion currently requires Windows and Microsoft PowerPoint on the server. A presentation can contain up to 40 slides and must meet the existing upload limits. Its text replaces the selected segment's reading material and clears the old question bank. Add matching questions and publish the reviewed draft.
+
+The trainee material viewer provides slide navigation without a download button. The API refuses trainee requests for original PowerPoint, Word and text attachments and explicit material downloads. PDFs render inside the lesson. Displayed content can still be captured by a browser.
+
+The supplied 2027 PalC POSH presentation has a prepared five-segment curriculum with 32 questions per segment. IC contact details are explicitly pending. To import it into the first module of a local draft, run the following from the repository root. The command creates a database backup and preserves other modules and existing course versions.
+
+```powershell
+node --env-file=.env backend/src/import-posh.js "C:/path/PalC_POSH_Awareness_Training_2027.pptx"
+```
+
+Review it in **Course editor > Preview**, then publish. Existing enrolled trainees continue with their assigned version until an administrator uses the existing course migration controls.
+
+
+### Import training material
+
+In Course editor, choose Import training module to create a new five-segment draft from a PowerPoint, PDF or text file. Video and audio imports require a transcript. PDF text extraction requires Python with PyMuPDF installed. PowerPoint conversion requires Windows and Microsoft PowerPoint. Scanned PDFs need searchable text.
+
+The importer generates questions from the supplied text using local sentence extraction. Review the questions and answer keys before publishing. Material needs enough distinct facts to provide at least 16 questions per segment. The existing POSH draft contains 160 questions with topic-specific answer choices.

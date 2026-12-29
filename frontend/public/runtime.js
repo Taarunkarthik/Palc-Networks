@@ -90,7 +90,7 @@ async function request(path, data, silent = false) {
         : path === "course" ||
             path.startsWith("trainees/") ||
             path === "replenish"
-          ? 90000
+          ? 150000
           : 20000,
     );
     const response = await fetch("/api/" + path, {

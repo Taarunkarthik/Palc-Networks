@@ -1,3 +1,6 @@
+import { draftLessons } from "./draft-lessons.js";
+import { documentText } from "./document-text.js";
+import { renderPresentation } from "./presentations.js";
 import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
 import { publicMessage } from "./errors.js";
@@ -426,7 +429,7 @@ export function curriculum(db, getRegistry) {
       .all()) {
       const value = JSON.parse(data);
       for (const m of value.modules || value)
-        for (const l of m.lessons) for (const file of l.files) ids.add(file.id);
+        for (const l of m.lessons) for (const file of l.files) { ids.add(file.id); for (const slide of file.slides || []) ids.add(slide.id); }
     }
     for (const row of db
       .prepare(
@@ -435,7 +438,7 @@ export function curriculum(db, getRegistry) {
       .all()) {
       const { value } = JSON.parse(row.item);
       for (const l of row.kind === "Module" ? value.lessons : [value])
-        for (const f of l.files) ids.add(f.id);
+        for (const f of l.files) { ids.add(f.id); for (const slide of f.slides || []) ids.add(slide.id); }
     }
     for (const { id } of db.prepare("SELECT id FROM course_files").all())
       if (!ids.has(id))
@@ -464,7 +467,7 @@ export function curriculum(db, getRegistry) {
         return res.json({ alerts: coverage(modules, getRegistry()) });
       const m = modules.find((x) => x.id === b.module),
         l = m?.lessons.find((x) => x.id === b.lesson);
-      let upload, removed;
+      let upload, removed, renderedFiles = [];
       if (b.action === "compare") {
         const versionData = (v) => {
           if (v === "draft") return modules;
@@ -622,6 +625,42 @@ export function curriculum(db, getRegistry) {
           requireValue(l, "Segment not found.");
           m.lessons.splice(m.lessons.indexOf(l), 1);
           break;
+        case "importMaterial": {
+          const name = text(b.name, 180).replace(/[\\/\r\n]/g, "_");
+          const ext = name.split(".").pop().toLowerCase();
+          const bytes = Buffer.from(String(b.file || ""), "base64");
+          requireValue(Object.hasOwn(types, ext) && bytes.length && bytes.length <= 25 * 1024 * 1024 && matchesType(bytes, ext),
+            "Choose a supported, valid training file up to 25 MB.");
+          const file = { id: randomUUID(), name, ext, size: bytes.length };
+          let slides;
+          if (ext === "pptx") {
+            const rendered = await renderPresentation(bytes);
+            slides = rendered.slides;
+            renderedFiles = rendered.files;
+            file.slides = slides;
+          } else {
+            const pages = await documentText(
+              ["mp4", "mp3"].includes(ext) ? Buffer.from(String(b.transcript || ""), "utf8") : bytes,
+              ["mp4", "mp3"].includes(ext) ? "txt" : ext,
+            );
+            slides = pages.filter((page) => page.trim()).map((page, index) => ({
+              number: index + 1, text: page,
+            }));
+          }
+          const lessons = draftLessons(slides);
+          requireValue(lessons.every((lesson) => lesson.bank.length >= 16),
+            "The material needs more distinct readable facts to create 16 questions per segment.");
+          for (const lesson of lessons) {
+            if (file.slides) {
+              const start = lessons.indexOf(lesson) * slides.length / 5;
+              const end = (lessons.indexOf(lesson) + 1) * slides.length / 5;
+              lesson.files = [{ ...file, slides: slides.filter((_, i) => Math.floor(i * 5 / slides.length) === lessons.indexOf(lesson)) }];
+            } else lesson.files = [file];
+          }
+          modules.push({ id: randomUUID(), title: text(b.title || name.replace(/\.[^.]+$/, ""), 65), icon: "book-open", lessons });
+          upload = { id: file.id, bytes };
+          break;
+        }
         case "file": {
           const name = text(b.name, 180).replace(/[\\/\r\n]/g, "_"),
             ext = name.split(".").pop().toLowerCase();
@@ -636,7 +675,21 @@ export function curriculum(db, getRegistry) {
             "The contents of this file do not match its ." + ext + " name. Export it again and retry.",
           );
           const id = randomUUID();
-          l.files.push({ name, id, ext, size: bytes.length });
+          const file = { name, id, ext, size: bytes.length };
+          if (ext === "pptx") {
+            const rendered = await renderPresentation(bytes);
+            file.slides = rendered.slides;
+            renderedFiles = rendered.files;
+            l.topics = rendered.slides.map((slide) => ({
+              label: "Slide " + slide.number,
+              body: slide.text.slice(0, 4000) || "Review the presentation slide.",
+              detail: slide.text.slice(4000, 8000),
+            }));
+            l.roleNotes = {};
+            l.bank = [];
+            delete l.source;
+          }
+          l.files.push(file);
           upload = { id, bytes };
           break;
         }
@@ -683,9 +736,15 @@ export function curriculum(db, getRegistry) {
         default:
           throw Error("Unknown editor action.");
       }
+      requireValue(
+        b.revision === (draft()?.revision || String(latest())),
+        "Course changed during conversion. Refresh the editor and upload again.",
+      );
       db.exec("BEGIN IMMEDIATE");
       try {
         if (removed) archive(db, ...removed);
+        for (const image of renderedFiles)
+          db.prepare("INSERT INTO course_files VALUES (?,?)").run(image.id, image.bytes);
         if (b.action === "restore")
           db.prepare("DELETE FROM recycle WHERE token=?").run(b.token);
         if (upload)
@@ -727,8 +786,13 @@ export function curriculum(db, getRegistry) {
     for (const [i, m] of mods.entries())
       for (const [j, l] of m.lessons.entries()) {
         if (u && (i > u.module || (i === u.module && j > u.segment))) continue;
-        const f = l.files.find((f) => f.id === req.query.id);
+        const assets = l.files.flatMap((file) => [
+          file, ...(file.slides || []).map((slide) => ({ id: slide.id, ext: "png", name: "Slide " + slide.number })),
+        ]);
+        const f = assets.find((f) => f.id === req.query.id);
         if (f) {
+          if (u && (req.query.download || ["pptx", "docx", "txt"].includes(f.ext)))
+            return res.status(403).json({ error: "Read this material inside the lesson." });
           const size = db
             .prepare("SELECT length(data) size FROM course_files WHERE id=?")
             .get(f.id)?.size;

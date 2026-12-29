@@ -5,15 +5,35 @@ function resource(f) {
   const url = "/api/material?id=" + f.id;
   const preview =
     f.ext === "mp4"
-      ? '<video controls preload="metadata" src="' + url + '"></video>'
+      ? '<video controls controlsList="nodownload" preload="metadata" src="' + url + '"></video>'
       : f.ext === "mp3"
-        ? '<audio controls preload="metadata" src="' + url + '"></audio>'
+        ? '<audio controls controlsList="nodownload" preload="metadata" src="' + url + '"></audio>'
         : f.ext === "pdf"
-          ? '<iframe title="Training PDF" src="' + url + '"></iframe>'
+          ? '<div class="inlinePdf" data-url="' + url + '"><p role="status">Loading document…</p></div>'
           : ["jpg", "jpeg", "png"].includes(f.ext)
             ? '<img loading="lazy" decoding="async" alt="' + esc(f.name) + '" src="' + url + '">'
             : "";
-  return `<div class="card resource"><div class="title"><b>${esc(f.name)}</b><a href="${url}&download=1" download>${icon("download")} Download</a></div>${preview}</div>`;
+  if (f.slides?.length) {
+    return `<section class="card resource presentationViewer" aria-label="Presentation">
+      <h3>${esc(f.name)}</h3>
+      ${f.slides.map((slide, index) => `<figure ${index ? "hidden" : ""}>
+        <img src="/api/material?id=${encodeURIComponent(slide.id)}" width="${slide.width}" height="${slide.height}" loading="lazy" alt="Slide ${slide.number}: ${esc(slide.text)}">
+        <figcaption>Slide ${index + 1} of ${f.slides.length}</figcaption>
+      </figure>`).join("")}
+      <div class="row"><button class="light" type="button" onclick="turnPresentation(this,-1)" disabled>Previous slide</button><button class="light" type="button" onclick="turnPresentation(this,1)" ${f.slides.length < 2 ? "disabled" : ""}>Next slide</button></div>
+    </section>`;
+  }
+  return `<div class="card resource"><div class="title"><b>${esc(f.name)}</b></div>${preview || '<p>This file needs an in-portal preview. Ask the administrator to upload a PowerPoint, PDF, image or media file.</p>'}</div>`;
+}
+function turnPresentation(button, direction) {
+  const viewer = button.closest(".presentationViewer");
+  const slides = [...viewer.querySelectorAll("figure")];
+  const next = slides.findIndex((slide) => !slide.hidden) + direction;
+  if (next < 0 || next >= slides.length) return;
+  slides.forEach((slide, index) => { slide.hidden = index !== next; });
+  const buttons = viewer.querySelectorAll("button");
+  buttons[0].disabled = next === 0;
+  buttons[1].disabled = next === slides.length - 1;
 }
 async function loadEditor() {
   const data = await api("course");
@@ -52,7 +72,7 @@ function drawEditor() {
         ),
     );
   shell(
-    `<div class="title"><div><small class="tag">Published version ${version} · ${dirty ? "Draft saved" : "Up to date"}</small><h1>Course editor</h1></div><div class="row rosterTools">${btn("Compare versions", "compareVersions()", "git-compare", "light")}${btn("Course trash", "trashPanel(true)", "trash-2", "light")}${btn("Check coverage", "showCoverage()", "list-checks", "light")}${dirty ? btn("Discard draft", "confirmCourse('discard')", "undo-2", "light") + btn("Publish course", "confirmCourse('publish')", "send") : ""}</div></div>
+    `<div class="title"><div><small class="tag">Published version ${version} · ${dirty ? "Draft saved" : "Up to date"}</small><h1>Course editor</h1></div><div class="row rosterTools">${btn("Import training module", "importTraining()", "file-up", "light")}${btn("Compare versions", "compareVersions()", "git-compare", "light")}${btn("Course trash", "trashPanel(true)", "trash-2", "light")}${btn("Check coverage", "showCoverage()", "list-checks", "light")}${dirty ? btn("Discard draft", "confirmCourse('discard')", "undo-2", "light") + btn("Publish course", "confirmCourse('publish')", "send") : ""}</div></div>
  <p>Changes save as a draft. Publishing updates the course for trainees who haven’t started yet. Current trainees keep their version and scores.</p>
  ${!valid ? '<div class="warning">Each module needs a segment. Add slides or a file and a question bank to every segment before publishing.</div>' : ""}
  <div class="builder"><section class="card tree"><div class="title"><h3>Modules</h3>${mini("Add module", "plus", "moduleForm(false)")}</div>
@@ -67,7 +87,7 @@ function drawEditor() {
      ? `<section class="card"><small class="tag">Segment ${lessonIndex + 1}</small><div class="title"><h3>${esc(l.name)}</h3><div class="row">${btn("Preview segment", "openPreview(lessonIndex)", "eye", "light")}${btn("Edit segment", "lessonForm(true)", "pencil", "light")}${mini("Remove segment", "trash-2", "confirmCourse('removeLesson')")}</div></div>
  <h4>Training material</h4>
  <details><summary>${l.topics.length} slides and lesson notes</summary>${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>" + richText(t.detail)).join("") || "<p>Use Edit segment to add slides.</p>"}</details>
- ${l.files.map((f, k) => `<div class="title fileRow"><a href="/api/material?id=${f.id}" target="_blank" rel="noopener">${icon("file-text")}${esc(f.name)}</a>${mini("Remove file", "trash-2", "confirmCourse('removeFile'," + k + ")")}</div>`).join("")}
+ ${l.files.map((f, k) => `<div class="title fileRow"><button class="bare" onclick="openPreview(lessonIndex,false)">${icon("file-text")}${esc(f.name)}</button>${mini("Remove file", "trash-2", "confirmCourse('removeFile'," + k + ")")}</div>`).join("")}
  ${btn("Upload material", "uploadDialog(false)", "upload", "light")}
  <hr><h4>Assignment questions</h4>
  <p>${l.count} questions · ${l.count < 16 ? 16 - l.count + " more needed to publish" : l.custom ? "Custom bank" : "Sample bank"}</p>
@@ -269,7 +289,7 @@ function uploadDialog(bank) {
   const dialog = managementDialog(
     bank ? "Upload questions" : "Upload material",
     `<p>${esc(currentLesson().name)}</p>
- ${bank ? '<a href="/api/course/template" download>Download the Excel template</a><p>Enter four options and the correct letter A–D. Role, years and difficulty are optional. Use Easy, Medium or Hard, or leave difficulty blank for all levels. Confirming replaces this segment’s draft question bank.</p>' : "<p>PDF, MP4, MP3 and images appear in the lesson. Trainees can download PowerPoint, Word and text files.</p>"}
+ ${bank ? '<a href="/api/course/template" download>Download the Excel template</a><p>Enter four options and the correct letter A–D. Role, years and difficulty are optional. Use Easy, Medium or Hard, or leave difficulty blank for all levels. Confirming replaces this segment’s draft question bank.</p>' : "<p>PDF, MP4, MP3 and images appear in the lesson. PowerPoint uploads are converted into slides and replace this segment’s reading text. The previous question bank is cleared so the administrator can add questions matching the new content before publishing. Trainees view material inside the portal.</p>"}
  <form><label>${bank ? "Excel questions" : "Training file"} · up to ${bank ? 5 : 25} MB<span><input name="material" type="file" required accept="${ext}"></span></label><button>${bank ? "Preview questions" : "Upload file"}</button></form>`,
   );
   dialog.querySelector("form").onsubmit = (e) => {
@@ -572,4 +592,34 @@ function previewResult(a, result) {
  <p>${esc(preview.role)} · ${preview.years} years of experience</p>
  <div class="row rosterTools">${btn("Try again", "previewRules()", "rotate-ccw", "light")}${next < m.lessons.length ? btn("Next segment", "previewLesson(" + next + ")") : btn("Back to editor", "endPreview()")}${btn("Review lesson", "previewLesson(user.segment)", "book-open", "bare")}</div>
  ${attemptLog({ ...a, result, exits: preview.exits }, 0)}</article>`);
+}
+
+function importTraining() {
+  const dialog = managementDialog("Import training module",
+    `<p>Create five draft segments and questions from a PowerPoint, PDF or text file. For video or audio, include a transcript. Review the generated questions before publishing.</p>
+    <form><label>Module title<input name="title" maxlength="65" required></label>
+    <label>Training file<input type="file" name="material" accept=".pptx,.pdf,.txt,.mp4,.mp3" required></label>
+    <label>Video or audio transcript<textarea name="transcript" rows="5"></textarea></label>
+    <button>Create draft module</button></form>`);
+  dialog.querySelector("form").onsubmit = (event) => {
+    event.preventDefault();
+    const form = event.target;
+    const file = form.elements.material.files[0];
+    manage(async () => {
+      if (!file || file.size > 25 * 1024 * 1024) throw Error("Choose a file up to 25 MB.");
+      const encoded = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = () => reject(Error("Unable to read file."));
+        reader.readAsDataURL(file);
+      });
+      await commitCourse("importMaterial", {
+        name: file.name, file: encoded, title: form.elements.title.value,
+        transcript: form.elements.transcript.value,
+      });
+      moduleIndex = catalog.editor.length - 1;
+      lessonIndex = 0;
+      drawEditor();
+    });
+  };
 }

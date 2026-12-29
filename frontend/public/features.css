@@ -156,8 +156,34 @@ header .account {
   color: white;
   background: #10234db3;
 }
+[data-theme="light"] .welcome {
+  background: #f2f5fb;
+}
+[data-theme="light"] .welcome section {
+  background: radial-gradient(ellipse at 100% 5%, #e1e9ff, transparent 65%);
+}
 [data-theme="light"] :is(.welcome .form, .form) {
-  background: #ffffff85;
+  background: #ffffff;
+}
+[data-theme="light"] .welcome .form {
+  border: 1px solid #dce3ef;
+  box-shadow: 0 16px 48px #1723400d;
+}
+[data-theme="light"] .welcome form label span {
+  background: #f7f9fd;
+  border-color: #bdc9dc;
+  color: #52617c;
+}
+[data-theme="light"] .welcome input {
+  color: #172340;
+}
+[data-theme="light"] .welcome input::placeholder {
+  color: #62718a;
+  opacity: 1;
+}
+[data-theme="light"] .welcome form label span:focus-within {
+  border-color: #3456df;
+  box-shadow: 0 0 0 3px #3456df26;
 }
 [data-theme="light"]
   :is(

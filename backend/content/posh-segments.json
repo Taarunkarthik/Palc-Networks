@@ -1,0 +1,88 @@
+[
+  {
+    "name": "POSH foundations and recognising unwelcome conduct",
+    "slides": [1,2,3,4,5],
+    "notes": [
+      "The presentation introduces dignity, respect and a safe working environment as expectations for every employee. Harassment can affect wellbeing, confidence, trust and productivity. Prevention is shared by employees, managers and the organisation.",
+      "POSH stands for prevention of sexual harassment. The presentation describes prevention, prohibition and redressal as connected responsibilities. It identifies the POSH Act, 2013 and explains that its protection includes aggrieved women who may not be employees.",
+      "Unwelcome conduct may be physical, verbal or non-verbal. Examples include unwanted contact, requests for sexual favours, sexually coloured remarks, pornography and other unwelcome conduct of a sexual nature. Context and whether the conduct is unwelcome matter.",
+      "An incident does not have to happen repeatedly before it can raise a concern. A claim that something was a joke does not settle whether it was appropriate. Use the reporting process instead of attempting to determine the outcome yourself."
+    ],
+    "prompt": "Which principle from the training best applies?",
+    "groups": [
+      ["Dignity and prevention are shared workplace responsibilities", "a new joiner asks whether respectful conduct applies during probation;a senior leader says dignity matters only for junior staff;a teammate wants to improve trust in the workplace;a team discusses how harassment affects wellbeing;an employee asks who helps prevent harassment;a manager notices that inappropriate remarks damage confidence;a department plans an awareness session;an employee wonders whether professional conduct depends on designation"],
+      ["Recognise unwelcome conduct of a sexual nature", "someone touches a colleague in an unwanted sexual way;a colleague receives a request for sexual favours;someone makes sexually coloured remarks about a coworker;pornographic images are shown to an unwilling colleague;unwelcome sexual gestures are directed at a teammate;a colleague receives unwanted sexual invitations;sexual comments continue after discomfort is expressed;someone sends a coworker an unwelcome sexual image"],
+      ["Context and whether conduct is unwelcome matter", "a person excuses an unwelcome sexual remark as harmless fun;someone claims a sexual joke was acceptable because they intended no harm;a coworker says their discomfort was dismissed as oversensitivity;someone assumes a friendly conversation permits sexual comments;an employee says personal boundaries were ignored;a colleague asks why intention alone cannot settle a concern;a team member insists everyone must enjoy the same jokes;someone dismisses unwelcome comments about a colleague's body"],
+      ["A single incident can be sufficient depending on circumstances", "an employee asks whether one unwanted sexual advance can be raised;a colleague is told to wait for a second incident before seeking guidance;someone asks if one instance of showing pornography can be a concern;a teammate reports one serious unwelcome physical incident;a worker wonders if repetition is required for every complaint;a supervisor dismisses a concern solely because it happened once;a colleague asks whether one demand for sexual favours matters;an employee hesitates to seek help because there has been only one incident"]
+    ]
+  },
+  {
+    "name": "Workplace boundaries and digital conduct",
+    "slides": [6,7,8,9],
+    "notes": [
+      "The presentation treats work-related settings broadly. Offices, client sites, business trips, work events and employer-provided transport are examples. Work-related online meetings, chats and email also require professional conduct.",
+      "Professional greetings, respectful feedback, voluntary social interaction and appropriate appreciation can support a friendly workplace. Respect personal space and boundaries. Friendliness does not create permission for unwanted contact or advances.",
+      "Digital conduct connected to work requires the same care. Do not circulate sexually suggestive material, make sexual or degrading remarks in work channels, or ignore boundaries in direct messages.",
+      "Seniority and reporting authority must never be used to seek personal or sexual favours. Career opportunities, ratings and assignments must not be linked to those demands. Managers must model professional boundaries."
+    ],
+    "prompt": "What is the most appropriate response?",
+    "groups": [
+      ["Apply professional boundaries in this work-related setting", "an inappropriate sexual comment is made at a client office;unwelcome advances occur during an official business trip;a concern arises on employer-provided transport;someone claims an office celebration is exempt from conduct expectations;a project-site worker asks whether the training applies there;a colleague says offsite events are outside professional boundaries;an unwelcome incident occurs at a work-related dinner;a teammate dismisses conduct because it happened outside normal office hours"],
+      ["Keep digital communication professional and respect boundaries", "a colleague wants to post a sexually suggestive meme in an official group;a coworker sends unwelcome sexual links during a video meeting;someone makes sexual remarks in a work chat;a colleague continues unwelcome messages connected to work;a team discusses acceptable conduct in online meetings;someone wants to forward sexual images to the project channel;a worker receives an unwelcome sexual direct message from a colleague;an employee asks whether virtual interactions require professional behaviour"],
+      ["Keep career decisions independent of personal or sexual favours", "a manager offers a better rating in exchange for a personal relationship;a lead links an assignment to sexual favours;a supervisor threatens exclusion after an advance is rejected;someone offers a promotion in return for personal attention;a senior employee uses authority to demand a date;a manager threatens poor ratings after rejection;a lead conditions training opportunities on personal favours;a supervisor suggests employment benefits depend on a sexual relationship"],
+      ["Respect voluntary interaction and personal space", "a coworker declines a social invitation;a teammate requests more personal space;a colleague asks to keep a conversation work-related;someone asks how to give respectful performance feedback;a team plans a voluntary social activity;a coworker prefers a professional greeting without contact;an employee wants to appreciate a colleague's work appropriately;a teammate sets a boundary about personal questions"]
+    ]
+  },
+  {
+    "name": "Internal Committee and the complaint process",
+    "slides": [10,11,12],
+    "notes": [
+      "The Internal Committee receives complaints and explains the applicable process. It conducts a fair and impartial inquiry, maintains confidentiality, and provides findings and recommendations. HR supports administration and employer compliance.",
+      "A written complaint should include available dates, locations, relevant details, the respondent and witnesses where known, and supporting material. The presentation says the IC must provide reasonable assistance when the woman cannot make the complaint in writing.",
+      "The presentation describes a general filing period of three months from the incident or the last incident in a series, with a possible further three-month extension for reasons recorded in writing. Seek guidance promptly from the IC rather than guessing about eligibility.",
+      "Conciliation may be considered at the aggrieved woman's request before inquiry. Monetary settlement cannot be its basis. Both parties must have a fair opportunity to be heard. The IC handles the formal process and the employer acts on its findings in accordance with applicable rules."
+    ],
+    "prompt": "Which step best follows the presentation?",
+    "groups": [
+      ["Seek guidance through the officially communicated IC channel", "an employee wants to understand how to raise a POSH complaint;a colleague is unsure which formal body receives complaints;someone has a question about the applicable reporting process;a worker seeks help promptly after an incident;an employee is uncertain how filing time limits apply;a colleague wants to know how the inquiry works;someone needs help finding the authorised complaint process;a worker asks who can explain the next formal step"],
+      ["Provide available factual details and request writing assistance if needed", "a complainant is preparing dates and locations for a written account;a worker knows the names of witnesses;an employee has supporting messages relevant to an incident;a woman is unable to write her complaint;a colleague asks what details can help the IC understand the concern;someone needs reasonable assistance to prepare a written account;a complainant is organising the available supporting material;an employee knows the respondent and wants to identify them in the complaint"],
+      ["Keep the formal inquiry with the IC and give both parties a fair hearing", "a team wants to vote on whether a complaint is true;a manager proposes deciding a POSH case privately;a colleague wants to replace the inquiry with an informal group discussion;someone suggests the respondent should never be heard;a department asks HR alone to decide the statutory complaint;a supervisor promises a particular finding before an inquiry;an employee asks who provides formal findings and recommendations;someone wants to bypass the IC's independent role"],
+      ["Conciliation needs the aggrieved woman's request and cannot be based on money", "someone proposes automatic conciliation without asking the aggrieved woman;a supervisor offers money as the basis of conciliation;a colleague says conciliation must happen in every case;someone wants to pressure a woman into settlement;a complainant asks about requesting conciliation before inquiry;a manager suggests that a cash offer should settle the complaint;someone proposes conciliation even though the woman has not requested it;a team assumes a monetary agreement replaces the prescribed process"]
+    ]
+  },
+  {
+    "name": "Confidentiality, retaliation and fairness",
+    "slides": [13,14,15],
+    "notes": [
+      "Protect the identity and contact details of the complainant, respondent and witnesses. Complaint details, inquiry proceedings, recommendations and action taken belong within the authorised process.",
+      "Do not circulate screenshots or discuss cases in office groups, informal conversations or social media. Restrict access to people who need the information for the authorised process. The presentation refers to Section 16 and its specified statutory exception.",
+      "Retaliation includes threats, intimidation, pressure to withdraw or change an account, and unfair exclusion because someone raised a concern or participated in an inquiry. Raise possible retaliation with the IC. The presentation also describes possible interim measures during an inquiry.",
+      "A complaint that cannot be substantiated is not automatically malicious. Inability to prove an allegation alone does not justify action against the complainant. Good-faith reporting should be supported, with fairness and due process for all parties."
+    ],
+    "prompt": "What should guide the response?",
+    "groups": [
+      ["Keep complaint information within the authorised confidential process", "someone asks for a screenshot of a complaint in a group chat;a colleague wants to post a witness's name online;someone proposes discussing inquiry evidence over lunch;a worker is asked to circulate the respondent's contact details;a teammate wants to forward the IC's recommendations to friends;someone wants to share a complainant's identity in a project group;a colleague requests private complaint documents out of curiosity;a team wants to discuss action taken in an informal channel"],
+      ["Report possible retaliation to the IC", "a witness is threatened for participating in an inquiry;a complainant is pressured to withdraw their account;a colleague is intimidated into changing their statement;someone is unfairly excluded after raising a concern;a manager threatens a witness with adverse treatment;an employee is pressured to stop cooperating with the IC;a complainant is disadvantaged because they spoke up;a witness reports intimidation linked to their participation"],
+      ["An unproven allegation alone does not establish a malicious complaint", "an inquiry cannot substantiate a complaint and colleagues call it automatically false;someone demands punishment only because evidence was insufficient;a teammate equates inability to prove an allegation with malicious intent;a manager wants to discourage good-faith reporting after an inconclusive case;someone says every unsubstantiated case deserves disciplinary action;a colleague assumes a lack of proof establishes dishonesty;a worker asks whether unsuccessful proof alone justifies action;a team labels a complaint malicious without the required IC findings"],
+      ["Support fairness and the authorised process for all parties", "a colleague asks how to respond without prejudging either party;a team wants to support good-faith participation;a worker is asked to cooperate with the IC while respecting privacy;someone asks why confidentiality protects fairness;an employee wants to avoid influencing witness accounts;a teammate asks how to preserve dignity during the process;a colleague wants to prevent rumours while an inquiry proceeds;a worker asks how to participate honestly without promising an outcome"]
+    ]
+  },
+  {
+    "name": "Responsibilities, reporting channels and practical action",
+    "slides": [16,17,18,19,20],
+    "notes": [
+      "Every employee contributes to a respectful workplace by maintaining boundaries, avoiding inappropriate remarks and material, refusing to normalise harassment as a joke, and cooperating with the IC when called upon.",
+      "Managers should set expectations, take concerns seriously, refer POSH complaints promptly to the IC, preserve relevant records appropriately, protect confidentiality and avoid retaliation. Managers should not run their own investigation or promise a particular result.",
+      "IC contact details are pending confirmation. The presentation contains placeholders for the Presiding Officer, members, formal complaint channel and HR contact. Ask HR for the officially communicated IC reporting channel. No unverified contact address is supplied in this lesson.",
+      "The presentation's practical scenarios include repeated unwanted messages, career opportunities linked to a personal relationship, sexual material in work groups, unwelcome remarks by a client representative, and sharing complaint details. Identify the concern, preserve confidentiality and use the appropriate formal channel.",
+      "The workplace commitment is to respect colleagues, maintain professional boundaries, speak up through appropriate channels, avoid retaliation and maintain confidentiality."
+    ],
+    "prompt": "What is the best next action?",
+    "groups": [
+      ["Stop encouraging inappropriate conduct and reinforce professional boundaries", "a team treats sexual jokes as a normal part of work;a colleague asks you to forward offensive content;a coworker laughs at repeated unwanted advances;a teammate asks whether sexual gestures should be ignored;a group encourages unwelcome personal remarks;a colleague normalises unwanted contact as team bonding;someone asks you to join a sexual joke directed at a coworker;a team member says respecting personal space is unnecessary"],
+      ["As a manager, refer the concern to the IC and preserve confidentiality", "your direct report raises a POSH concern with you;you are asked as a manager to privately investigate a statutory complaint;your team expects you to promise a specific inquiry outcome;you receive relevant records relating to a POSH concern;a colleague asks you as a manager to settle the complaint informally;your employee reports unwelcome remarks by a client representative;you are asked to decide a complaint based only on office rumours;a direct report asks you to take a concern seriously and explain the formal channel"],
+      ["Ask HR for the officially communicated IC contacts while details are pending", "the lesson shows a placeholder instead of a complaint email;you cannot find the verified IC contact in the presentation;a colleague proposes guessing an IC email address;the Presiding Officer's name has not been supplied in the training;a teammate asks where to obtain the official reporting channel;you need the confirmed contact for an IC member;the training lists an external member placeholder;a colleague asks for the verified formal complaint submission process"],
+      ["Use the appropriate formal channel and cooperate confidentially", "repeated unwanted messages continue after a colleague asks them to stop;a manager links ratings to a personal relationship;a client representative repeatedly makes unwelcome remarks;a colleague seeks help about sexual images in an official group;you are called upon to provide information to the IC;you need to share relevant facts with an authorised inquiry;you witness conduct that raises a POSH concern;you want to support a colleague in seeking formal guidance"]
+    ]
+  }
+]
