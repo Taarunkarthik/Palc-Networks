@@ -833,3 +833,33 @@ dialog.illuminatedNotice::backdrop {
 #management.registrationDialog form .newPassword input { margin: 0; padding: 0; border: 0; background: none; }
 #management.registrationDialog .newPassword input:focus-visible { outline: none; }
 [data-theme="light"] #management.registrationDialog .newPassword label span { background: white; border-color: #687b98; }
+
+
+:root[data-theme="light"] :is(button.treeItem, button.step) {
+  color: #18243b;
+}
+:root[data-theme="light"] :is(.treeItem, .step) small,
+:root[data-theme="light"] .treeItem > span {
+  color: #405572;
+}
+:root[data-theme="light"] :is(.treeItem, .step).live {
+  background: #e4eaff;
+  color: #203c87;
+}
+#management .limitStepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+#management .limitStepper button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 18px;
+}
+#management .limitStepper input {
+  appearance: textfield;
+}
+#management .limitStepper input::-webkit-inner-spin-button {
+  appearance: none;
+}

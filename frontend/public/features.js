@@ -372,9 +372,21 @@ async function registrationRequests() {
     body.innerHTML = "";
     const summary = document.createElement("div");
     summary.className = "approvalInfo";
-    summary.innerHTML = "<p>Confirm the employee ID and phone with the employee before approving access.</p><div class=\"approvalLimit\"><span><strong>"+used+"</strong> of "+(limit ? limit : "unlimited")+" approvals used</span><label>Limit<input type=\"number\" min=\"0\" max=\"10000\" value=\""+limit+"\"></label><button type=\"button\" class=\"light\">Save</button></div>";
+    summary.innerHTML = `<p>Confirm the employee ID and phone with the employee before approving access.</p>
+      <div class="approvalLimit"><span><strong>${used}</strong> of ${limit || "unlimited"} approvals used</span>
+      <div class="limitStepper"><label for="registrationLimit">Limit</label>
+      <button type="button" class="light" data-step="down" aria-label="Decrease approval limit">−</button>
+      <input id="registrationLimit" type="number" min="0" max="10000" value="${limit}">
+      <button type="button" class="light" data-step="up" aria-label="Increase approval limit">+</button></div>
+      <button type="button" class="light saveLimit">Save</button></div>`;
     const limitInput = summary.querySelector("input");
-    summary.querySelector("button").onclick = async () => {
+    for (const button of summary.querySelectorAll("[data-step]")) {
+      button.onclick = () => {
+        if (button.dataset.step === "up") limitInput.stepUp();
+        else limitInput.stepDown();
+      };
+    }
+    summary.querySelector(".saveLimit").onclick = async () => {
       error.textContent = "";
       try {
         await request("registration-admin",{action:"limit",limit:Number(limitInput.value)});
