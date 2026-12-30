@@ -14,7 +14,8 @@
     "restore": "node backend/src/restore.js",
     "test:browser": "node --test backend/src/browser.test.js backend/src/presentation.test.js",
     "backup": "node backend/src/backup.js",
-    "reset-two-step": "node backend/src/reset-two-step.js"
+    "reset-two-step": "node backend/src/reset-two-step.js",
+    "content:install": "node backend/src/install-training-content.js"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

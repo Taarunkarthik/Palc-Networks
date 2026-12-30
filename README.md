@@ -273,3 +273,8 @@ Review it in **Course editor > Preview**, then publish. Existing enrolled traine
 In Course editor, choose Import training module to create a new five-segment draft from a PowerPoint, PDF or text file. Video and audio imports require a transcript. PDF text extraction requires Python with PyMuPDF installed. PowerPoint conversion requires Windows and Microsoft PowerPoint. Scanned PDFs need searchable text.
 
 The importer generates questions from the supplied text using local sentence extraction. Review the questions and answer keys before publishing. Material needs enough distinct facts to provide at least 16 questions per segment. The existing POSH draft contains 160 questions with topic-specific answer choices.
+
+
+### Load the prepared training modules in a fresh clone
+
+The repository includes POSH and Information Security lesson notes, question banks and 50 slide images. After starting the portal once to create its database, stop it and run `npm run content:install` from the repository root. Start the portal again and open **Admin → Course editor**. Both modules appear in the draft, with Information Security immediately after POSH. The command keeps existing trainees and other modules, creates a database backup and can be repeated safely. Review the draft before publishing.
