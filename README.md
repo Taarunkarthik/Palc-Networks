@@ -255,7 +255,7 @@ GitHub runs the 50 backend tests and the five browser tests on every push and pu
 
 ### Presentation material and POSH training
 
-PowerPoint uploads are converted into slide images for viewing inside the lesson. Conversion currently requires Windows and Microsoft PowerPoint on the server. A presentation can contain up to 40 slides and must meet the existing upload limits. Its text replaces the selected segment's reading material and clears the old question bank. Add matching questions and publish the reviewed draft.
+PowerPoint uploads are converted into slide images for viewing inside the lesson. On Ubuntu install the conversion tools with `sudo apt install libreoffice-impress python3-fitz`. On Windows install Microsoft PowerPoint. A presentation can contain up to 40 slides and must meet the existing upload limits. Its text replaces the selected segment's reading material and clears the old question bank. Add matching questions and publish the reviewed draft.
 
 The trainee material viewer provides slide navigation without a download button. The API refuses trainee requests for original PowerPoint, Word and text attachments and explicit material downloads. PDFs render inside the lesson. Displayed content can still be captured by a browser.
 
@@ -270,7 +270,7 @@ Review it in **Course editor > Preview**, then publish. Existing enrolled traine
 
 ### Import training material
 
-In Course editor, choose Import training module to create a new five-segment draft from a PowerPoint, PDF or text file. Video and audio imports require a transcript. PDF text extraction requires Python with PyMuPDF installed. PowerPoint conversion requires Windows and Microsoft PowerPoint. Scanned PDFs need searchable text.
+In Course editor, choose Import training module to create a new five-segment draft from a PowerPoint, PDF or text file. Video and audio imports require a transcript. PDF text extraction requires Python with PyMuPDF installed. On Ubuntu install the conversion tools with `sudo apt install libreoffice-impress python3-fitz`. On Windows install Microsoft PowerPoint. Scanned PDFs need searchable text.
 
 The importer generates questions from the supplied text using local sentence extraction. Review the questions and answer keys before publishing. Material needs enough distinct facts to provide at least 16 questions per segment. The existing POSH draft contains 160 questions with topic-specific answer choices.
 
