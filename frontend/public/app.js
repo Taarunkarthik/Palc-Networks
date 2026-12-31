@@ -340,6 +340,10 @@ function home(section = "Training") {
   );
   if (section === "Training") loadUpcoming().catch(() => {});
 }
+function readingHeading(label) {
+  return (label || "").replace(/^slide\s+\d+\b[\s\u00b7:\u2013\u2014-]*/i, "");
+}
+
 function lesson(mi = user.module, si = user.segment) {
   reviewing = !preview && (mi !== user.module || si !== user.segment);
   if (!reviewing && user.active) return rules();
@@ -352,7 +356,7 @@ function lesson(mi = user.module, si = user.segment) {
  ${(l.files || []).map(resource).join("")}<div ${l.topics.length && !hasPresentation ? "" : "hidden"} class="card player" ${art(mi)}><div id="slide"></div><div id="controls"></div></div>
  <div class="card notes"><div class="title" ${l.topics.length ? "" : "hidden"}><h3>Lesson notes</h3>${btn("Listen", "listen()", "headphones", "light")}</div>
  ${l.topics.length ? `<small>About ${readingMinutes(l)} min read</small>` : ""}
- ${l.topics.map((t) => "<h4>" + esc(t.label) + "</h4><p>" + esc(t.body) + "</p>" + richText(t.detail)).join("")}
+ ${l.topics.map((t) => { const heading = readingHeading(t.label); return (heading ? "<h4>" + esc(heading) + "</h4>" : "") + "<p>" + esc(t.body) + "</p>" + richText(t.detail); }).join("")}
  ${roleNote(l)}
  ${mi === 0 ? '<a href="https://palcnetworks.com/" target="_blank" rel="noopener">Explore PalC Networks ↗</a>' : ""}
  ${reviewing ? btn("Back to training", "home()") : btn("I have completed this lesson", "completeLearning()")}</div>${preview ? "" : studyControls(l)}</section>
@@ -419,7 +423,7 @@ function listen() {
   }
   const l = reading;
   const text = l.topics
-    .map((t) => t.label + ". " + t.body + " " + spokenText(t.detail))
+    .map((t) => readingHeading(t.label) + ". " + t.body + " " + spokenText(t.detail))
     .concat(l.roleNote ? "In your role. " + l.roleNote : [])
     .join(" ");
   const start = Math.min(position(l, "speech"), text.length - 1);
