@@ -5,7 +5,6 @@ let user,
   roles,
   slide = 0,
   timer,
-  speech,
   quiz = false,
   opened = null,
   picks = {},
@@ -50,8 +49,7 @@ function toast(s) {
 function stop() {
   clearInterval(timer);
   timer = null;
-  speech = null;
-  window.speechSynthesis?.cancel();
+  stopNarration();
 }
 function paint(html) {
   stop();
@@ -354,8 +352,9 @@ function lesson(mi = user.module, si = user.segment) {
   const hasPresentation = (l.files || []).some((file) => file.slides?.length);
   shell(`<div class="crumb">${preview ? btn("Back to editor", "endPreview()", "arrow-left", "bare") : btn("My training", "home()", "arrow-left", "bare")} / ${esc(m.title)}</div>
  <div class="lessonLayout"><section><small class="tag">${reviewing ? "Revision · " : ""}Segment ${si + 1} of ${m.lessons.length}</small><h1>${esc(l.name)}</h1>
+ ${l.topics.length ? narrationBar() : ""}
  ${(l.files || []).map(resource).join("")}<div ${l.topics.length && !hasPresentation ? "" : "hidden"} class="card player" ${art(mi)}><div id="slide"></div><div id="controls"></div></div>
- <div class="card notes"><div class="title" ${l.topics.length ? "" : "hidden"}><h3>Lesson notes</h3>${btn("Listen", "listen()", "headphones", "light")}</div>
+ <div class="card notes"><div class="title" ${l.topics.length ? "" : "hidden"}><h3>Lesson notes</h3></div>
  ${l.topics.length ? `<small>About ${readingMinutes(l)} min read</small>` : ""}
  ${l.topics.map((t) => { const heading = readingHeading(t.label); return (heading ? "<h4>" + esc(heading) + "</h4>" : "") + "<p>" + esc(t.body) + "</p>" + richText(t.detail); }).join("")}
  ${roleNote(l)}
@@ -400,8 +399,10 @@ function move(delta) {
   timer = null;
   slide = Math.min(reading.topics.length - 1, Math.max(0, slide + delta));
   drawSlide();
+  if (delta) narrateFrom(slide);
 }
 function playSlides() {
+  pauseNarration();
   if (timer) return move(0);
   if (slide === reading.topics.length - 1) slide = 0;
   timer = setInterval(() => {
@@ -410,36 +411,6 @@ function playSlides() {
     drawSlide();
   }, 5000);
   drawSlide();
-}
-function listen() {
-  if (!window.speechSynthesis)
-    return toast("Audio is unavailable in this browser.");
-  move(0);
-  const b = document.querySelector(".notes button");
-  if (speechSynthesis.speaking) {
-    speech = null;
-    speechSynthesis.cancel();
-    b.firstChild.nodeValue = "Listen";
-    return;
-  }
-  const l = reading;
-  const text = l.topics
-    .map((t) => readingHeading(t.label) + ". " + t.body + " " + spokenText(t.detail))
-    .concat(l.roleNote ? "In your role. " + l.roleNote : [])
-    .join(" ");
-  const start = Math.min(position(l, "speech"), text.length - 1);
-  const utterance = (speech = new SpeechSynthesisUtterance(text.slice(start)));
-  utterance.onboundary = (e) => {
-    if (b.isConnected) remember(l, "speech", start + e.charIndex);
-  };
-  utterance.onend = (e) => {
-    if (b.isConnected && speech === utterance) {
-      remember(l, "speech", 0);
-      b.firstChild.nodeValue = "Listen";
-    }
-  };
-  b.firstChild.nodeValue = "Stop";
-  speechSynthesis.speak(speech);
 }
 function rules() {
   if (preview) return previewRules();

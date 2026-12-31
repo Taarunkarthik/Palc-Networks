@@ -68,7 +68,7 @@ export function permitted(access, path) {
   )
     return true;
   return access === "editor"
-    ? ["/course", "/course/template", "/material", "/practice"].includes(path)
+    ? ["/course", "/course/template", "/material", "/narration", "/practice"].includes(path)
     : [
         "/performance.pdf",
         "/trainees.xlsx",

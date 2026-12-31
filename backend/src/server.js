@@ -117,6 +117,7 @@ const tools = operations({
   secondStep,
 });
 import { initializeRecords, restoreLearner, permitted } from "./records.js";
+import { sendNarration } from "./narration.js";
 initializeRecords(db);
 const ops = services({
   signInWaits,
@@ -709,6 +710,7 @@ app.use("/api", async (req, res, next) => {
       return certificates.download(trainee, res);
     }
     if (path === "/material") return course.file(req, res);
+    if (path === "/narration") return sendNarration(req, res);
     if (path === "/course" || path === "/course/template")
       return course.handle(req, res, (segment, module, index) => {
         if (
@@ -844,6 +846,7 @@ app.use("/api", async (req, res, next) => {
     return fail("Administrator access required.", 403);
   if (path === "/material")
     return u.deadline ? course.file(req, res, u) : res.sendStatus(403);
+  if (path === "/narration") return sendNarration(req, res);
   const { modules, outline } = course.forUser(u);
   if (["/unblock", "/training-days"].includes(path))
     return fail("Administrator access required.", 403);

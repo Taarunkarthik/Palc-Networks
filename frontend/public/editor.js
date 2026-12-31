@@ -30,6 +30,11 @@ function turnPresentation(button, direction) {
   const slides = [...viewer.querySelectorAll("figure")];
   const next = slides.findIndex((slide) => !slide.hidden) + direction;
   if (next < 0 || next >= slides.length) return;
+  showPresentationSlide(viewer, next);
+  narrateFrom([...document.querySelectorAll(".presentationViewer figure")].indexOf(slides[next]));
+}
+function showPresentationSlide(viewer, next) {
+  const slides = [...viewer.querySelectorAll("figure")];
   slides.forEach((slide, index) => { slide.hidden = index !== next; });
   const buttons = viewer.querySelectorAll("button");
   buttons[0].disabled = next === 0;

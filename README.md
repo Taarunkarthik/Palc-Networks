@@ -164,7 +164,7 @@ Only one tab or device may control a test. If you close that tab, allow up to 25
 
 - Use **Bookmark segment** or **Save notes** on a lesson. Bookmarks appear on the training home page. Notes stay out of admin reports.
 - Choose **Review** on a passed segment to revisit the material without opening another assessment. The countdown on Home shows the time remaining.
-- Slides and uploaded audio and video resume in the same browser. Read-aloud resumes from word boundaries when the browser voice provides them.
+- Slides and uploaded audio and video resume in the same browser. **Listen** reads a segment aloud, slide by slide, and turns the slides as it goes. It continues from the same place later.
 - Open **My profile → Accessibility** for larger text and reduced motion.
 
 ![Lesson notes ending with a note for the network operations role](docs/lesson.png)

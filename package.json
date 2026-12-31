@@ -12,7 +12,7 @@
     "seed:clear": "node backend/src/seed-demo.js --clear",
     "test": "node --test --test-concurrency=1 backend/src/portal.test.js backend/src/assessment.test.js backend/src/access.test.js backend/src/upload.test.js backend/src/review.test.js backend/src/hardening.test.js backend/src/sign-in.test.js backend/src/password.test.js backend/src/material-import.test.js",
     "restore": "node backend/src/restore.js",
-    "test:browser": "node --test backend/src/browser.test.js backend/src/presentation.test.js",
+    "test:browser": "node --test backend/src/browser.test.js backend/src/presentation.test.js backend/src/narration.test.js",
     "backup": "node backend/src/backup.js",
     "reset-two-step": "node backend/src/reset-two-step.js",
     "content:install": "node backend/src/install-training-content.js"

@@ -56,6 +56,7 @@ All are in [`backend/src/`](../backend/src/).
 | `passwords.js` | Refuses common and easily guessed new passwords. The rule itself is in `frontend/public/password-rules.js`, which the browser also uses. | F1, F2, F3 |
 | `sign-in-limits.js` | Waits after wrong passwords, and browsers that signed in before | F3 |
 | `course.js`, `topics.js`, `lessons.js` | Default course text | F4 |
+| `narration.js` | Sends the recordings of the prepared lessons. The text to read is prepared in `frontend/public/narration.js`. | F4 |
 | `curriculum.js`, `file-checks.js` | Course versions, editor, files and coverage check | F4, F10 |
 | `personalize.js`, `role-settings.js` | Role wording, difficulty and question matching | F4, F5 |
 | `enrollment.js`, `retakes.js`, `results.js` | Progress, course migration, retakes, locks and scores | F5, F7 |

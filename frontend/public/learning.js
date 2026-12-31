@@ -159,11 +159,6 @@ function richText(text) {
     })
     .join("");
 }
-const spokenText = (text) =>
-  (text || "")
-    .split("\n")
-    .filter((line) => !line.startsWith("$ "))
-    .join(" ");
 function readingMinutes(l) {
   const words = [...l.topics.map((t) => t.body + " " + (t.detail || "")), l.roleNote || ""]
     .join(" ")

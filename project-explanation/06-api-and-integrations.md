@@ -90,6 +90,7 @@ Features [F4](01-prd.md#f4-role-based-lessons) to [F9](01-prd.md#f9-feedback-and
 | `POST /feedback` | `rating`, `comment` | `feedback` |
 | `GET /certificate` | | PDF. `403` until the course is rated. |
 | `GET /material?id=` | `download=1` (optional) | Lesson file, only up to the current segment |
+| `GET /narration?key=` | | Recording of one slide or note. The key comes from its text. |
 
 **State** is the same reply as `GET /state`. After the deadline, course actions reply `409` with `expired: true` and `deadline`.
 
@@ -155,6 +156,7 @@ Feature [F10](01-prd.md#f10-course-editor). All are **Full + Editor**, except ro
 | `POST /course` | `action`, `revision`, `module`, `lesson` and the fields for that action | The updated editor, or the data asked for |
 | `GET /course/template` | | Excel question template |
 | `GET /material?id=` | | Lesson file |
+| `GET /narration?key=` | | Recording of one slide or note |
 | `POST /practice` | `token`, and `tile` with `answer`, or `stop` | `active`, `result`, `review` |
 | `POST /roles` (**Full** only) | `action`, `id`, `name`, `bands` | `learners`, `roles`, `settings` |
 
