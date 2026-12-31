@@ -118,7 +118,7 @@ Admins can preview and download certificates while feedback is pending. Every PD
 
 ![Result of an employee list upload: 8 accounts created, 7 people emailed and one temporary password](docs/upload.png)
 
-See the [recovery and migration guide](docs/admin-guide.md#helping-a-trainee-resume) for progress rules. The [operations guide](docs/operations.md) covers email delivery, backups and setting `PUBLIC_URL` so certificate QR codes work on other devices.
+See the [recovery and migration guide](docs/admin-guide.md#helping-a-trainee-resume) for progress rules. To put the portal on a server, follow the [installation guide](Installation.md). The [operations guide](docs/operations.md) covers email delivery, backups and setting `PUBLIC_URL` so certificate QR codes work on other devices.
 
 ## Course rules
 
@@ -251,7 +251,7 @@ The browser tests cover the first-exit warning popup, returning to the assignmen
 
 Retakes prefer unused eligible questions, then unused combinations. When those are exhausted, previously used eligible questions fill the remaining tiles. Each puzzle still contains 16 distinct questions with shuffled options. Repetition therefore never blocks another retake, provided the segment contains at least 16 eligible distinct questions for the trainee's profile. Administrators must supply that minimum when authoring a course.
 
-GitHub runs the 54 backend tests and the seven browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.
+GitHub runs the 55 backend tests and the seven browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.
 
 
 ### Presentation material and POSH training

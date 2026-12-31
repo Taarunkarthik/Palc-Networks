@@ -274,5 +274,5 @@ Names only. **Never put values in the repository.** Defaults are described in [`
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | For company sign-in | Provider details |
 | `OIDC_LABEL`, `OIDC_SCOPE`, `OIDC_ID_CLAIM`, `OIDC_TRUST_EMAIL` | No | Company sign-in options |
 | `LOCAL_MAIL_DIR` | No | Folder for test messages |
-| `PORTAL_DOMAIN` | For Caddy | Public host name |
+| `PORTAL_DOMAIN` | Only with the Caddy example | Public host name |
 | `BROWSER_CHANNEL` | Tests only | Browser for the browser tests |

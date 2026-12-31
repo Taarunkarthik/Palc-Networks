@@ -36,6 +36,15 @@ export async function dailySnapshot(db) {
     .sort();
   for (const f of previous.slice(0, -14)) unlinkSync(join(folder, f));
 }
+// Course commands keep a copy of the database before they change the draft. On a server the
+// code folder is read-only, so the copy belongs with the other backups.
+export async function safetyCopy(db, name) {
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  const destination = join(folder, name + "-" + Date.now() + ".sqlite");
+  await backup(db, destination);
+  chmodSync(destination, 0o600);
+  return destination;
+}
 export function scheduleBackups(db) {
   if (
     process.env.NODE_ENV === "test" ||

@@ -1,6 +1,7 @@
-import { DatabaseSync, backup } from "node:sqlite";
-import { readFile, mkdir } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
+import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
+import { safetyCopy } from "./snapshots.js";
 
 const databaseFile = process.env.DB_FILE || "training.sqlite";
 const db = new DatabaseSync(databaseFile, { timeout: 5000 });
@@ -40,8 +41,7 @@ try {
       for (const file of lesson.files)
         for (const slide of file.slides || [])
           assets.set(slide.id, await readFile(new URL("../content/starter-assets/" + slide.id, import.meta.url)));
-  await mkdir("backups", { recursive: true });
-  await backup(db, "backups/before-content-install-" + Date.now() + ".sqlite");
+  await safetyCopy(db, "before-content-install");
   db.exec("BEGIN IMMEDIATE");
   try {
     for (const module of missing) {

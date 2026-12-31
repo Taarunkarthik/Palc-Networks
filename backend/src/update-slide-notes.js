@@ -1,6 +1,6 @@
-import { DatabaseSync, backup } from "node:sqlite";
+import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { safetyCopy } from "./snapshots.js";
 import { slideNotes } from "./slide-notes.js";
 
 const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite", { timeout: 5000 });
@@ -23,8 +23,7 @@ try {
     if (numbers.length !== count || numbers.some((n, i) => n !== i + 1))
       throw Error("Unexpected slide order in " + title);
   }
-  await mkdir("backups", { recursive: true });
-  await backup(db, "backups/before-reading-" + Date.now() + ".sqlite");
+  await safetyCopy(db, "before-reading");
   draft.revision = randomUUID();
   const result = db.prepare("UPDATE course_versions SET data=? WHERE id=0 AND data=?").run(JSON.stringify(draft), row.data);
   if (!result.changes) throw Error("Draft changed. Retry the update.");

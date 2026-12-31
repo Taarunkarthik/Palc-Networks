@@ -43,15 +43,17 @@ Company sign-in does not create accounts. Add or import the person first. Admini
 
 ## Deployment checklist for IT
 
+The commands for a new server, with or without Docker, are in the [installation guide](../Installation.md).
+
 1. Review the demo lessons and replace them with company-approved materials. Verify the question pools, email retention, certificate disclosure and access policy. Test with a pilot group.
 2. Install Node.js 24 and the project under `/opt/palc` on a Linux host. Run `npm ci --omit=dev` and `npm test`. Use a dedicated `palc` service user. Verify the Node executable path in the supplied unit files.
 3. Store a private copy of [.env.example](../.env.example) at `/etc/palc/portal.env`. Set a fresh administrator password, a new persistent database path, the real HTTPS origin, the sender address and the authenticated SMTP URL. Use an SMTP service that supports TLS. The portal refuses to send without it, and the activity log then shows that the delivery failed. The sender address must be one the SMTP account may send as: a branded address like `noreply@palcnetworks.com` requires the company mail server or a transactional service with the domain verified. Keep demo databases separate. Production startup rejects sample cohorts and disables the two demo logins. Outside production they work only when the portal is started with `npm run demo`. Use one process because sessions, practice and one-time codes live in memory.
-4. The files under [deploy](../deploy) are configuration examples. Install the service and backup timer with systemd. Set `PORTAL_DOMAIN` for Caddy to the public DNS hostname. Configure DNS and HTTPS on that host. Keep the Node listener on loopback behind the local proxy. Use the same port for both services. Enable the portal and backup timer after confirming the environment and file permissions.
+4. The files under [deploy](../deploy) are configuration examples. Install the service and backup timer with systemd. For Apache, copy `apache-training.conf`, then set the public DNS hostname and the certificate files in it. Configure DNS and HTTPS on that host. Keep the Node listener on loopback behind the local proxy. Use the same port for both services. Enable the portal and backup timer after confirming the environment and file permissions.
 5. Verify sign-in, two-step setup, invitations, mail delivery, a complete training attempt, certificate lookup from a second device and a backup restore in staging. Arrange an independent security review before using real employee data.
 
 ## Backups and recovery
 
-Run `npm run backup` from the project root with the same database configuration as the portal. The script takes a SQLite snapshot, runs a consistency check and reads the trainee count. The example systemd timer schedules this daily at 02:00 server time. The default location is `backups/`. Set `BACKUP_DIR` to change it. Restrict access to snapshots, arrange encrypted off-host copies and choose a retention policy. The script does not delete old backups.
+Run `npm run backup` from the project root with the same database configuration as the portal. The script takes a SQLite snapshot, runs a consistency check and reads the trainee count. The example systemd timer schedules this daily at 02:00 server time. The default location is `backups/`. Set `BACKUP_DIR` to change it. The commands that load or change course modules save their safety copies in the same folder. Restrict access to snapshots, arrange encrypted off-host copies and choose a retention policy. The script does not delete old backups.
 
 The default local SQLite database also gets a verified daily snapshot on startup and an hourly check for a new UTC day. Automatic snapshots retain 14 daily files. Manual snapshots are separate. Set AUTO_BACKUP=off to disable automatic snapshots. A custom DB_FILE requires a dedicated BACKUP_DIR to enable them.
 

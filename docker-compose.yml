@@ -1,0 +1,42 @@
+# Runs the training portal with Docker. Use either this or the palc service, never both,
+# because two copies must not use the same database. The steps are in Installation.md.
+name: palc
+
+services:
+  portal:
+    build: .
+    image: palc-training:${PALC_TAG:-latest}
+    # The portal accepts connections only from its own machine, and trusts only a proxy
+    # there. Sharing the server's network lets Apache reach it at 127.0.0.1:3180, exactly
+    # as without Docker, and nothing is opened to the outside.
+    network_mode: host
+    env_file: /etc/palc/portal.env
+    volumes:
+      - type: bind
+        source: /var/lib/palc
+        target: /var/lib/palc
+        bind:
+          # Stop with an error instead of creating a folder the portal cannot write to.
+          create_host_path: false
+    # Only the data folder and temporary files can be written.
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Clears up after LibreOffice, and stops the portal promptly.
+    init: true
+    restart: unless-stopped
+    healthcheck:
+      # The portal refuses requests without this header, which Apache normally adds.
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch("http://127.0.0.1:" + (process.env.PORT || 3180) + "/api/config",
+          { headers: { "X-Forwarded-Proto": "https" } })
+          .then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

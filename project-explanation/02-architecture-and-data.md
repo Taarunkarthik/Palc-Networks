@@ -8,7 +8,7 @@ This page describes the current code. The older [design document](../docs/design
 
 ```mermaid
 flowchart LR
-  B[Browser<br>HTML, CSS, JavaScript] -->|HTTPS| C[Caddy<br>reverse proxy]
+  B[Browser<br>HTML, CSS, JavaScript] -->|HTTPS| C[Apache<br>reverse proxy]
   C -->|HTTP on the same machine| N[Node.js + Express<br>one process]
   N --> D[(SQLite file)]
   D --> S[Daily snapshots]
@@ -29,7 +29,7 @@ The server sends the web pages and answers `/api` requests from the same address
 | **Express 5** | Small and well known. The API is a short list of routes. |
 | **SQLite** through `node:sqlite` | One file, with no database server to run. Backup and restore are simple. [Load tests](08-testing-security-deployment.md#load-test-results) passed with 1,000 trainees. |
 | **Plain HTML, CSS and JavaScript** | No build step. The server delivers the files as they are. |
-| **Caddy** | Obtains and renews HTTPS certificates automatically. |
+| **Apache** | PalC already uses it on its server. It handles HTTPS and passes requests to the portal. IT supplies and renews the certificate. |
 | **systemd** | Restarts the portal after a failure and runs the backup timer. |
 
 | Library | Used for |
@@ -192,7 +192,7 @@ None is needed for a local demo. Production needs a mail server and HTTPS.
 | --- | --- | --- |
 | **Linux server** | **[ASSUMPTION A5]** One server managed by PalC's IT. | IT sets the size and cost. The load test used 2 processor cores. |
 | **SMTP email** | Required in production. **Provider not chosen yet.** | Depends on the provider. See below. |
-| **Let's Encrypt**, through Caddy | Required for a public address. | Free. [50 certificates per domain and 5 identical ones every 7 days](https://letsencrypt.org/docs/rate-limits/). The portal needs one. |
+| **HTTPS certificate** | Required. IT supplies one for the portal's address. | Depends on where IT gets it. |
 | **Company sign-in** (Entra ID, Google Workspace or Okta) | Optional. Built, but tested only with a stand-in provider. | Depends on PalC's existing plan. |
 | **PalC employee directory** | Optional. IT supplies a SQLite file. | None. |
 

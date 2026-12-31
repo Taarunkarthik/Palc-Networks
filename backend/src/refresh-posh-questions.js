@@ -1,6 +1,6 @@
-import { DatabaseSync, backup } from "node:sqlite";
+import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { safetyCopy } from "./snapshots.js";
 import { poshModule } from "./posh-module.js";
 
 const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite", { timeout: 5000 });
@@ -12,8 +12,7 @@ try {
   if (!current || current.lessons.length !== 5) throw Error("POSH draft not found.");
   const slides = current.lessons.flatMap((lesson) => lesson.files[0].slides);
   const revised = await poshModule(slides);
-  await mkdir("backups", { recursive: true });
-  await backup(db, "backups/before-posh-questions-" + Date.now() + ".sqlite");
+  await safetyCopy(db, "before-posh-questions");
   for (const [index, lesson] of current.lessons.entries())
     lesson.bank = revised.lessons[index].bank;
   draft.revision = randomUUID();

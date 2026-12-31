@@ -47,7 +47,7 @@
 
 - [x] Answers survive a lost connection
 - [x] Larger text and reduced motion
-- [x] 54 backend tests and 7 browser tests, run by GitHub on every push
+- [x] 55 backend tests and 7 browser tests, run by GitHub on every push
 - [x] One password box with hints and suggested passwords, and common passwords refused
 - [x] Security audit of 18 points, with all four findings fixed
 - [x] Longer waits after wrong passwords, and the same reply time for real and unknown IDs

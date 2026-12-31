@@ -24,7 +24,8 @@ If a document and the code disagree, the code is right. Tell the person and corr
 backend/src/          Express server, all logic, command-line tools and *.test.js files
 frontend/public/      Pages, styles, scripts and images, served as they are
 frontend/vendor/      PDF.js and the password word lists. Do not edit them by hand.
-deploy/               Example Caddy and systemd files
+deploy/               Example Apache, Caddy and systemd files
+Dockerfile            The portal as a Docker image, run by docker-compose.yml. Optional.
 docs/                 README images, administrator, operations and older design guides
 project-explanation/  These eight documents
 .github/workflows/    Tests that run on every push and pull request

@@ -102,16 +102,16 @@ These results are a guide. Repeat a short test on the real server.
 
 ## Deployment steps
 
-**[ASSUMPTION A5]** One Linux server managed by PalC's IT. Example files are in [`deploy/`](../deploy/).
+**[ASSUMPTION A5]** One Linux server managed by PalC's IT. Example files are in [`deploy/`](../deploy/). The commands for each step are in the [installation guide](../Installation.md). These steps are for an installation without Docker. The guide also covers Docker.
 
 1. Point the public host name at the server.
-2. Install Node.js 24, Git and Caddy.
+2. Install Node.js 24, Git, Apache, LibreOffice Impress and PyMuPDF.
 3. Create a service user called `palc`.
 4. Put the code in `/opt/palc`, then run `npm ci --omit=dev` and `npm test`.
 5. Copy [`.env.example`](../.env.example) to `/etc/palc/portal.env` and fill in the [settings](06-api-and-integrations.md#settings).
 6. Install `palc.service`, `palc-backup.service` and `palc-backup.timer` with systemd. Check the path to Node in each service file.
-7. Set `PORTAL_DOMAIN` for Caddy and use the supplied `Caddyfile`.
-8. Start the portal, Caddy and the backup timer.
+7. Copy `apache-training.conf` to `/etc/apache2/sites-available/training.conf`. Set the address and the certificate files in it, then enable the site.
+8. Start the portal and the backup timer, then restart Apache.
 9. Open the public address, sign in as `ADMIN`, set up two-step sign-in and change the password.
 10. Test an invitation, a full test, a certificate QR code from a phone, and a backup.
 

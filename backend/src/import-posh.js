@@ -1,7 +1,8 @@
-import { DatabaseSync, backup } from "node:sqlite";
-import { readFile, mkdir } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
+import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { poshModule } from "./posh-module.js";
+import { safetyCopy } from "./snapshots.js";
 import { renderPresentation } from "./presentations.js";
 
 const source = process.argv[2];
@@ -10,9 +11,7 @@ const rendered = await renderPresentation(await readFile(source));
 const module = await poshModule(rendered.slides);
 const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite", { timeout: 5000 });
 try {
-  await mkdir("backups", { recursive: true });
-  const destination = "backups/before-posh-" + Date.now() + ".sqlite";
-  await backup(db, destination);
+  const destination = await safetyCopy(db, "before-posh");
   db.exec("BEGIN IMMEDIATE");
   try {
     const latest = db.prepare("SELECT MAX(id) id FROM course_versions").get().id;

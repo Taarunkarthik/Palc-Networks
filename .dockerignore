@@ -1,0 +1,11 @@
+# Leave everything out, then add what the portal needs. A private file in the folder,
+# such as a database or the settings, can then never end up in the image.
+*
+!package.json
+!package-lock.json
+!backend
+!frontend
+**/*.test.js
+**/*.sqlite*
+**/.env*
+**/admin-password.txt
