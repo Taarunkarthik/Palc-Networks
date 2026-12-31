@@ -10,7 +10,7 @@ Feature numbers (F1 to F15) are defined in the [product requirements](01-prd.md#
 
 1. An administrator uploads the employee list (S24). Accounts are created and links are emailed.
 2. The employee opens the link and chooses a password (S4). The portal signs them in.
-3. They fill in anything missing from the list, such as role or experience, and choose **Begin training** (S9). The seven days start.
+3. They fill in anything missing from the list, such as role or experience, and choose **Begin training** (S9). The training days start, 7 by default.
 
 **For each of the 30 segments**
 
@@ -29,7 +29,7 @@ Feature numbers (F1 to F15) are defined in the [product requirements](01-prd.md#
 ```mermaid
 flowchart TD
   A[Emailed link] --> B[Choose password]
-  B --> C[Begin training<br>7 days start]
+  B --> C[Begin training<br>Training days start]
   C --> D[Lesson]
   D --> E[Rules]
   E --> F[Full-screen puzzle]
@@ -125,6 +125,7 @@ The portal is one page that redraws itself. It uses three special addresses: `/#
 | S33 | Registration requests | Approve or reject, and the approval limit. Owner only. | F2 |
 | S34 | Administrators | Add, change access, reset password or two-step, disable. Owner only. | F14 |
 | S35 | Feedback and Trash | All ratings, and removed trainees that can be restored | F9, F11 |
+| S37 | Training days | Number of days for people who have not started. Full administrators only. | F8 |
 
 ### What each administrator can open
 

@@ -149,7 +149,7 @@ A bank question has `id`, `question`, `options` (four), `correct` (0 to 3), `rol
 | `audit` | `seq` INTEGER PK, `at` INTEGER, `actor`, `event`, `target` TEXT | The activity log. |
 | `recycle` | `token` TEXT PK, `kind`, `label` TEXT, `at` INTEGER, `item` TEXT | Trash for trainees, modules, segments and questions. |
 | `learner_revision` | `seq` INTEGER PK, `id` TEXT UNIQUE | Changes when a record changes, so lists refresh only that person. |
-| `portal_settings` | `key` TEXT PK, `value` TEXT | `approval_limit` and `approvals_used`. |
+| `portal_settings` | `key` TEXT PK, `value` TEXT | `approval_limit`, `approvals_used` and `training_days`. |
 
 ### The learner record
 
@@ -159,7 +159,7 @@ The JSON in `learners.data` holds everything about one person's training.
 | --- | --- |
 | Profile | `id`, `name`, `role`, `years`, `manager`, `phone`, `addedAt`, `updatedAt`, `sample` |
 | Position | `module`, `segment`, `round`, `version`, `credits`, `learningComplete` |
-| Dates | `deadline`, `completed`, `extensions` |
+| Dates | `startedAt`, `deadline`, `completed`, `extensions` |
 | Tests | `active` (open test), `history` (finished tests), `archived`, `lastRequest` |
 | Access | `warningAt`, `blockedAt`, `restorations` |
 | Certificate | `cert`, `revoked`, `previousCertificates`, `downloadedAt`, `feedback` |

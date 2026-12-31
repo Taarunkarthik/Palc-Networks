@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { testPortal } from "./test-portal.js";
+import { enrolledAt } from "./training-days.js";
 import { codeAt } from "./two-step.js";
 import { topicScores } from "./results.js";
 import { modules } from "./course.js";
@@ -381,4 +382,52 @@ test("The admin list stays small and follows changes from any writer", async (t)
   const next = (await a("state")).learners;
   assert.equal(next.length, 311);
   assert.equal(next.find((u) => u.id === "BULK7").name, "Changed");
+});
+test("Full administrators set the training days for people who have not started", async (t) => {
+  const { client, password, db } = await testPortal(t);
+  const day = 86400000;
+  const a = client(),
+    first = client(),
+    second = client();
+  await a("login", { id: "ADMIN", password });
+  assert.equal((await a("training-days")).days, 7);
+  await first("login", { id: "DEMO01", password: "demo" });
+  assert.equal((await first("state")).trainingDays, 7);
+  const profile = { name: "Early Starter", role: "Sales", years: 1 };
+  const early = (await first("enroll", profile)).user;
+  assert.ok(Math.abs(early.deadline - Date.now() - 7 * day) < 60000);
+  for (const days of [0, 366, 2.5, "10", null, undefined])
+    await a("training-days", { days }, 400);
+  await first("training-days", { days: 30 }, 403);
+  await first("training-days", undefined, 403);
+  assert.equal((await a("training-days")).days, 7);
+  assert.equal((await a("training-days", { days: 10 })).days, 10);
+  assert.equal((await first("state")).user.deadline, early.deadline);
+  await second("login", { id: "DEMO02", password: "demo" });
+  assert.equal((await second("state")).trainingDays, 10);
+  const late = (await second("enroll", { ...profile, name: "Later Starter" })).user;
+  assert.ok(Math.abs(late.deadline - Date.now() - 10 * day) < 60000);
+  // The enrolment date must not be worked out from a seven-day deadline any more.
+  const listed = (await a("state")).learners.find((u) => u.id === "DEMO02");
+  assert.ok(Math.abs(listed.startedAt - Date.now()) < 60000);
+  const log = db.prepare("SELECT * FROM audit WHERE event='Changed training days'").all();
+  assert.deepEqual(log.map((x) => [x.actor, x.target]), [["ADMIN", "7 → 10 days"]]);
+  // Other access levels cannot read or change it.
+  for (const access of ["editor", "viewer", "manager"]) {
+    const id = "DAYS-" + access.toUpperCase();
+    const { login } = await a("admins", { action: "create", id, name: access, access });
+    const other = client();
+    await other("login", { id, password: login.password });
+    await other("training-days", { days: 20 }, 403);
+  }
+  assert.equal((await a("training-days")).days, 10);
+});
+test("Enrolment dates are right for records with and without a stored start", () => {
+  const day = 86400000;
+  assert.equal(enrolledAt({ deadline: 9 * day }), 2 * day);
+  assert.equal(
+    enrolledAt({ deadline: 20 * day, extensions: [{ from: 9 * day }] }),
+    2 * day,
+  );
+  assert.equal(enrolledAt({ startedAt: 5, deadline: 30 * day }), 5);
 });

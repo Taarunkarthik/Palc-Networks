@@ -17,7 +17,7 @@ Anything the code does not settle is marked **[ASSUMPTION A1]**, **[ASSUMPTION A
 
 New employees at PalC Networks need the same introduction to the company, its products, security rules and daily tools. Without one system, it is hard to know who finished, who is stuck and what people did not understand.
 
-The portal gives each new employee a seven-day course suited to their role and experience, tests what they learned, and gives administrators one place to follow progress.
+The portal gives each new employee a course, seven days long by default, suited to their role and experience, tests what they learned, and gives administrators one place to follow progress.
 
 ## Target users
 
@@ -79,7 +79,7 @@ After each test the trainee sees the score, the topics to revise and the correct
 
 ### F8 Deadlines and reminders
 
-The seven days start when the trainee chooses **Begin training**. Reminders go out in three windows: 24 to 72 hours left, the last 24 hours, and the first 24 hours overdue. Administrators can add 1 to 365 days. Progress is kept when a deadline passes.
+The deadline starts when the trainee chooses **Begin training**. New trainees get seven days unless a full administrator sets another number from 1 to 365 under **Training days**. A change never moves the deadline of someone who has started. Reminders go out in three windows: 24 to 72 hours left, the last 24 hours, and the first 24 hours overdue. Administrators can add 1 to 365 days. Progress is kept when a deadline passes.
 
 [Screens](05-user-flows-and-screens.md#trainee-screens): S19 · [Endpoints](06-api-and-integrations.md#trainee-support)
 

@@ -11,7 +11,8 @@ let user,
   busy = false,
   exitPending = false,
   twoStepOn = false,
-  twoStepRequired = false;
+  twoStepRequired = false,
+  trainingDays = 7;
 const esc = (value) => html.escape(String(value));
 const icon = (n) => '<i data-lucide="' + n + '"></i>';
 const brand =
@@ -80,6 +81,7 @@ async function api(path, data) {
   if (body.outline) outline = body.outline;
   if (body.settings) roleConfigs = body.settings;
   if (body.roles) roles = body.roles;
+  if (body.trainingDays) trainingDays = body.trainingDays;
   return body;
 }
 window.onunhandledrejection = (e) => toast(e.reason.message);
@@ -99,7 +101,7 @@ async function init() {
     else if (user.deadline) home();
     else if (!Object.values(profileGaps()).includes(true))
       welcome(
-        `<h1>Welcome, ${esc(user.name)}</h1><p>${esc(user.role)} · ${user.years} years of experience</p><p>Your seven days start when you begin training.</p>${btn("Begin training", "beginEnrolled()")}${btn("Sign out", "logout()", "log-out", "bare")}`,
+        `<h1>Welcome, ${esc(user.name)}</h1><p>${esc(user.role)} · ${user.years} years of experience</p><p>${daysNotice()}</p>${btn("Begin training", "beginEnrolled()")}${btn("Sign out", "logout()", "log-out", "bare")}`,
       );
     else enroll();
   } catch (e) {
@@ -164,6 +166,9 @@ async function logout() {
   await api("logout", {});
   login();
 }
+const dayCount = (n) => n + (n === 1 ? " day" : " days");
+const daysNotice = () =>
+  "You have " + dayCount(trainingDays) + " to finish, starting when you begin training.";
 // An uploaded employee list may not include everything the course needs.
 const profileGaps = () => ({
   name: !user.name || user.name === user.id,
@@ -172,7 +177,7 @@ const profileGaps = () => ({
 });
 function enroll() {
   const gaps = profileGaps();
-  welcome(`<h1>${gaps.name ? "Set up your profile" : "Welcome, " + esc(user.name)}</h1><p>${gaps.name ? "" : "Complete your profile to begin. "}Your seven days start when you begin.</p>
+  welcome(`<h1>${gaps.name ? "Set up your profile" : "Welcome, " + esc(user.name)}</h1><p>${gaps.name ? "" : "Complete your profile to begin. "}${daysNotice()}</p>
   <form onsubmit="startCourse(event)">${gaps.name ? '<label>Full name for certificate<span><input name="name" required maxlength="50"></span></label>' : ""}
   ${gaps.role ? `<label>Your role<span><select name="role">${roles.map((r) => "<option>" + esc(r) + "</option>").join("")}</select></span></label>` : ""}
   ${gaps.years ? '<label>Years of experience<span><input name="years" type="number" min="0" max="80" required placeholder="0 for a fresher"></span></label>' : ""}

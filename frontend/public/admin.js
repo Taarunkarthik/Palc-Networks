@@ -114,7 +114,8 @@ function events() {
       });
     if (u.deadline)
       add(
-        (u.extensions?.[0]?.from || u.deadline) - 604800000,
+        // Records without a start date always had seven days.
+        u.startedAt ?? (u.extensions?.[0]?.from || u.deadline) - 604800000,
         "user-plus",
         "Enrolled",
       );
@@ -333,7 +334,7 @@ function renderAdmin() {
   if (selectedId) return openReport();
   shell(
     `<div class="title"><div><small class="tag">Training management</small><h1>${tab === "Overview" ? "Overview" : tab === "Access" ? "Account access" : tab}</h1></div><a class="button" href="/api/trainees.xlsx" download>${icon("sheet")} Export all trainees (.xlsx)</a><span class="pill">${icon("calendar-days")}${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span></div>
- ${!readOnly() && (tab === "Overview" || tab === "Trainees") ? `<div class="row rosterTools">${btn("Analytics", "adminTab(&quot;Analytics&quot;)", "chart-column", "light")}${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${btn("Add trainee", "traineeForm()", "user-plus")}${hasDirectory ? btn("Employee directory", "importDirectory()", "building", "light") : ""}${btn("Upload employee list", "importTrainees()", "file-up", "light")}${btn("Activity log", "showActivity()", "history", "light")}${identity.id === "ADMIN" ? btn("Registration requests", "registrationRequests()", "user-check") : ""}${identity.id === "ADMIN" ? btn("Administrators", "administrators()", "shield-check", "light") : ""}${btn("Feedback", "feedbackList()", "messages-square", "light")}${identity.access === "full" ? btn("Trash", "trashPanel(false)", "trash-2", "light") : ""}</div>` : ""} ${tab === "Overview" ? overview() : ""}
+ ${!readOnly() && (tab === "Overview" || tab === "Trainees") ? `<div class="row rosterTools">${btn("Analytics", "adminTab(&quot;Analytics&quot;)", "chart-column", "light")}${btn("Course editor", "adminTab(&quot;Course editor&quot;)", "book-open", "light")}${btn("Roles & difficulty", "adminTab(&quot;Roles&quot;)", "sliders-horizontal", "light")}${identity.access === "full" ? btn("Training days", "trainingDaysForm()", "calendar-clock", "light") : ""}${btn("Add trainee", "traineeForm()", "user-plus")}${hasDirectory ? btn("Employee directory", "importDirectory()", "building", "light") : ""}${btn("Upload employee list", "importTrainees()", "file-up", "light")}${btn("Activity log", "showActivity()", "history", "light")}${identity.id === "ADMIN" ? btn("Registration requests", "registrationRequests()", "user-check") : ""}${identity.id === "ADMIN" ? btn("Administrators", "administrators()", "shield-check", "light") : ""}${btn("Feedback", "feedbackList()", "messages-square", "light")}${identity.access === "full" ? btn("Trash", "trashPanel(false)", "trash-2", "light") : ""}</div>` : ""} ${tab === "Overview" ? overview() : ""}
  
  <section class="card roster"><div class="title"><h3>${tab === "Certificates" ? "Issued certificates" : "Trainee directory"}</h3><label class="search">${icon("search")}<input aria-label="Search trainees" placeholder="Search trainees" value="${esc(query)}" oninput="query=this.value;shown=100;document.querySelector('#records').innerHTML=records();lucide.createIcons()"></label></div>
  ${reportOptions()}${selectionBar()}<div id="records">${records()}</div></section>`,
@@ -575,6 +576,21 @@ function rolesPage() {
  <div class="roleList">${cards}</div>`,
     "Roles",
     true,
+  );
+}
+async function trainingDaysForm() {
+  const { days } = await api("training-days");
+  featureForm(
+    "Training days",
+    `<p>How long trainees get to finish the course, counted from the moment they begin.</p>
+ <label>Number of days<span><input name="days" type="number" required min="1" max="365" value="${days}"></span></label>
+ <p>This applies to everyone who has not started yet. People already in training keep their deadline. To give them more time, select them in Trainees and choose Manage selected, then Extend deadlines.</p>`,
+    "Save",
+    async (data, dialog) => {
+      const saved = await api("training-days", { days: Number(data.days) });
+      dialog.close();
+      toast("New trainees now get " + dayCount(saved.days) + ".");
+    },
   );
 }
 async function changeRole(action, id, data = {}) {

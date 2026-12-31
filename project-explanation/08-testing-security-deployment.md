@@ -12,8 +12,8 @@ GitHub runs these on every push and pull request, along with a check for known d
 
 | Command | Covers |
 | --- | --- |
-| `npm test` (50 tests) | Accounts, sign-in limits, permissions, tests and retakes, deadlines, email, uploads, certificates, exports, events, security limits, SQL injection and restore |
-| `npm run test:browser` (5 tests) | Dashboard and editor, first and second full-screen exit, reloading during a test, employee upload, choosing a password |
+| `npm test` (54 tests) | Accounts, sign-in limits, permissions, tests and retakes, deadlines, email, uploads, certificates, exports, events, security limits, SQL injection and restore |
+| `npm run test:browser` (7 tests) | Dashboard and editor, first and second full-screen exit, reloading during a test, employee upload, choosing a password, presentation uploads, training days |
 
 On 27 December 2026, the 50 backend tests passed on Linux, and the 5 browser tests passed in Chrome on Linux, with the password changes on top of commit `47e24a7`. `npm audit` found no known problems.
 

@@ -2,7 +2,7 @@
 
 # PalC Networks · Training Portal
 
-**A seven-day onboarding course with role-specific lessons and tests, progress reports and PDF certificates.**
+**An onboarding course with role-specific lessons and tests, progress reports and PDF certificates.**
 
 [Download the PowerPoint presentation (22 slides)](docs/media/PalC-Training-Portal.pptx?raw=true) · [Download the narrated walkthrough (MP4, 2 min 49 sec)](docs/media/PalC-Portal-Walkthrough.mp4?raw=true)
 
@@ -109,6 +109,7 @@ Admins can preview and download certificates while feedback is pending. Every PD
 | Let a team lead follow their own trainees | Add an administrator with **Team manager** access, then choose that person as **Manager** on each trainee. See [team managers](docs/admin-guide.md#team-managers). |
 | Add everyone from an employee file | Choose **Upload employee list** and pick an Excel, CSV or SQLite file. The portal finds the employee IDs and emails, creates the accounts straight away and emails each person a link to choose a password. See [managing trainees](docs/admin-guide.md#managing-trainees). |
 | Invite one person by email | Enter an email address in **Add trainee**. |
+| Change how long new trainees get | Open **Training days** and enter 1 to 365 days (7 by default). People who have already started keep their deadline. |
 | Extend several deadlines | Filter **Trainees**, choose **Select filtered → Manage selected**, then review the names. You can also assign roles, restore access or remove records here. |
 | Help a trainee resume | Open their report. Extend an expired deadline or use **Add questions** to replenish a depleted bank between attempts. |
 | Update an active course | Check question coverage for first attempts and retakes before publishing. Use **Migrate course** on an unfinished enrollment to review which passes carry over. Finish any active puzzle first. |
@@ -121,7 +122,7 @@ See the [recovery and migration guide](docs/admin-guide.md#helping-a-trainee-res
 
 ## Course rules
 
-The seven-day deadline starts when a trainee begins training. The default course has **6 modules**, each with **5 segments**. Each segment includes a short slideshow, notes with optional read-aloud audio and a **4 × 4 puzzle**.
+Trainees have seven days by default, starting when they begin training. A full administrator can change this for new trainees under **Training days**. The default course has **6 modules**, each with **5 segments**. Each segment includes a short slideshow, notes with optional read-aloud audio and a **4 × 4 puzzle**.
 
 1. **Choose any tile.** Each tile reveals one question with four choices. Role and experience determine which scenarios appear.
 2. **Pass the segment.** Eight consecutive correct answers finish the puzzle early. Otherwise, continue through all 16 tiles and answer at least 12 correctly (75%).
@@ -250,7 +251,7 @@ The browser tests cover the first-exit warning popup, returning to the assignmen
 
 Retakes prefer unused eligible questions, then unused combinations. When those are exhausted, previously used eligible questions fill the remaining tiles. Each puzzle still contains 16 distinct questions with shuffled options. Repetition therefore never blocks another retake, provided the segment contains at least 16 eligible distinct questions for the trainee's profile. Administrators must supply that minimum when authoring a course.
 
-GitHub runs the 50 backend tests and the five browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.
+GitHub runs the 54 backend tests and the seven browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.
 
 
 ### Presentation material and POSH training

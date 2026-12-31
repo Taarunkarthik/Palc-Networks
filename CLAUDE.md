@@ -4,7 +4,7 @@ Rules for any AI tool or developer working on this repository. This is a copy of
 
 ## Project summary
 
-The PalC Networks Training Portal is a seven-day onboarding course with role-based lessons, full-screen puzzle tests, reports and PDF certificates. It is one Node.js 24 process with Express 5, a SQLite file and a plain JavaScript frontend. It is working software, so **change it carefully and do not rewrite it**.
+The PalC Networks Training Portal is an onboarding course, seven days by default, with role-based lessons, full-screen puzzle tests, reports and PDF certificates. It is one Node.js 24 process with Express 5, a SQLite file and a plain JavaScript frontend. It is working software, so **change it carefully and do not rewrite it**.
 
 Read the document that matches the task:
 
@@ -77,7 +77,7 @@ There is **no build step** and no lint command. The portal opens at `http://127.
 ## Hard rules
 
 1. **Ask before adding, removing or upgrading a dependency.**
-2. **Ask before changing a course rule:** the pass mark (12 of 16, or 8 in a row), the seven-day deadline, repeating only the failed segment, or one warning then a block.
+2. **Ask before changing a course rule:** the pass mark (12 of 16, or 8 in a row), the default of seven days, repeating only the failed segment, or one warning then a block.
 3. **Never commit secrets or real employee data.** The repository is public. Write setting names only, never values.
 4. **Never run tests or experiments on a real database.** Tests create their own temporary one.
 5. **Check permissions on the server.** Hiding a button is not protection. A new endpoint needs a decision for each access level in `permitted()` in `records.js`.

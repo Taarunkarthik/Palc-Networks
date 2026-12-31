@@ -145,7 +145,7 @@ export function registrationApprovedEmail({ name, id }) {
     "Your registration for the PalC Networks training portal has been approved.",
     "Employee ID: " + id,
     "",
-    "Sign in with your employee ID and the password you chose. Your seven-day training deadline starts when you begin the course.",
+    "Sign in with your employee ID and the password you chose. Your training deadline starts when you begin the course.",
     "",
     "If you did not request this, please contact your administrator.",
   ].join("\n");
@@ -155,7 +155,7 @@ export function registrationApprovedEmail({ name, id }) {
     <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 16px 0;">
       <tr><td style="font-size:12px;color:${muted};padding-right:16px;">Employee ID</td><td style="font-size:13px;color:${ink};font-weight:600;">${escape(id)}</td></tr>
     </table>
-    <p style="margin:0 0 8px 0;">Sign in with your employee ID and the password you chose. Your <strong>seven-day training deadline</strong> starts when you begin the course.</p>
+    <p style="margin:0 0 8px 0;">Sign in with your employee ID and the password you chose. Your <strong>training deadline</strong> starts when you begin the course.</p>
     <p style="margin:0;color:${muted};font-size:13px;">If you did not request this, please contact your administrator.</p>`;
   return {
     subject,

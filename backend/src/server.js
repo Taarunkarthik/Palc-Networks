@@ -13,6 +13,7 @@ import { randomUUID, randomInt } from "node:crypto";
 import { certificateRegistry } from "./certificate.js";
 import { modules as original } from "./course.js";
 import { roleSettings } from "./role-settings.js";
+import { trainingDays } from "./training-days.js";
 import { curriculum } from "./curriculum.js";
 import { exportWorkbook, performancePDF } from "./exports.js";
 import { traineeManager } from "./trainees.js";
@@ -67,13 +68,13 @@ const sessions = new Map();
 const lease = assessmentLocks(sessions);
 // One temporary practice attempt per admin session. Never write it to learners.
 const practice = new Map();
-const week = 7 * 24 * 3600000;
 const demo = ["DEMO01", "DEMO02", "ADMIN"];
 // The two demo logins have a public password, so they work only when asked for with
 // "npm run demo", and never in production.
 const demoLogins = !production && process.argv.includes("--demo");
 const certificates = certificateRegistry(db);
 const registry = roleSettings(db);
+const schedule = trainingDays(db);
 if (
   production &&
   db
@@ -641,6 +642,18 @@ app.use("/api", async (req, res, next) => {
         settings: registry.list(),
       });
     }
+    if (path === "/training-days") {
+      if (req.method === "POST") {
+        const before = schedule.get();
+        try {
+          schedule.set(b.days);
+        } catch (e) {
+          return fail(publicMessage(e));
+        }
+        res.locals.target = before + " → " + b.days + " days";
+      }
+      return res.json({ days: schedule.get() });
+    }
     if (path === "/events")
       return eventsApi.handle(req, res, id, true, fail);
     if (path === "/practice" && req.method === "POST") {
@@ -798,12 +811,14 @@ app.use("/api", async (req, res, next) => {
   if (path === "/material")
     return u.deadline ? course.file(req, res, u) : res.sendStatus(403);
   const { modules, outline } = course.forUser(u);
-  if (path === "/unblock") return fail("Administrator access required.", 403);
+  if (["/unblock", "/training-days"].includes(path))
+    return fail("Administrator access required.", 403);
   const state = () =>
     res.json({
       user: view(u),
       outline: personalOutline(outline, u),
       roles: registry.names(),
+      trainingDays: schedule.get(),
       unread: tools.unread(id),
       idleMs: tools.idleMs,
     });
@@ -867,7 +882,7 @@ app.use("/api", async (req, res, next) => {
     if (needs.name) u.name = b.name.trim();
     if (needs.role) u.role = b.role;
     if (needs.years) u.years = b.years;
-    u.deadline = Date.now() + week;
+    schedule.begin(u);
     save(u);
     return state();
   }

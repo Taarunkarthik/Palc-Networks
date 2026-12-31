@@ -203,7 +203,9 @@ export function services({
             ? "course/" + b.action
             : path === "/roles"
               ? "roles/" + b.action
-              : path.slice(1);
+              : path === "/training-days"
+                ? "Changed training days"
+                : path.slice(1);
       if (
         (post &&
           ![

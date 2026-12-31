@@ -506,3 +506,50 @@ test("The password box guides each state, suggests a password and works in all f
   await p.getByText("Registration submitted.").waitFor();
   assert.deepEqual(errors, ["Please try again"]);
 });
+test("Training days change what a new trainee sees and hide from other access levels", async (t) => {
+  const { password, base } = await testPortal(t);
+  const browser = await chromium.launch({
+    channel: process.env.BROWSER_CHANNEL || "msedge",
+  });
+  t.after(() => browser.close());
+  const context = async (id, secret) => {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const r = await c.request.post(base + "/api/login", { data: { id, password: secret } });
+    assert.ok(r.ok());
+    const page = await c.newPage();
+    page.setDefaultTimeout(5500);
+    await page.goto(base);
+    return page;
+  };
+  const p = await context("ADMIN", password);
+  const link = p.locator(".railLink[aria-label='Training days']");
+  await link.click();
+  const days = p.locator("#management input[name=days]");
+  assert.equal(await days.inputValue(), "7");
+  // The browser refuses a number out of range, so the dialog stays open.
+  await days.fill("0");
+  await p.locator("#management form button").click();
+  assert.equal(await days.evaluate((x) => x.validity.valid), false);
+  await days.fill("14");
+  await p.setViewportSize({ width: 390, height: 800 });
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 391));
+  if (process.env.SHOTS) {
+    await p.screenshot({ path: process.env.SHOTS + "/phone.png" });
+    await p.setViewportSize({ width: 1280, height: 800 });
+    await p.waitForTimeout(400);
+    await p.screenshot({ path: process.env.SHOTS + "/dark.png" });
+    await p.evaluate(() => (document.documentElement.dataset.theme = "light"));
+    await p.screenshot({ path: process.env.SHOTS + "/light.png" });
+  }
+  await p.locator("#management form button").click();
+  await p.getByText("New trainees now get 14 days.").waitFor();
+  const u = await context("DEMO01", "demo");
+  await u.getByText("You have 14 days to finish").waitFor();
+  if (process.env.SHOTS) await u.screenshot({ path: process.env.SHOTS + "/trainee.png" });
+  const made = await p.request.post(base + "/api/admins", {
+    data: { action: "create", id: "VIEW1", name: "Viewer", access: "viewer" },
+  });
+  const v = await context("VIEW1", (await made.json()).login.password);
+  await v.locator(".railLink[aria-label='Activity log']").waitFor();
+  assert.equal(await v.getByRole("button", { name: "Training days" }).count(), 0);
+});

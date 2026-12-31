@@ -1,3 +1,4 @@
+import { enrolledAt } from "./training-days.js";
 import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -239,7 +240,7 @@ async function writeWorkbook(ids, load, filename) {
       logs.length,
       exits(logs),
       u.deadline
-        ? local((u.extensions?.[0]?.from || u.deadline) - 604800000)
+        ? local(enrolledAt(u))
         : null,
       local(u.deadline),
       local(u.completed),

@@ -64,7 +64,7 @@ All are **Signed in**, except two-step sign-in.
 
 | Method and path | Request | Response |
 | --- | --- | --- |
-| `GET /state` | | Trainee: `user`, `outline`, `roles`, `unread`, `idleMs`. Administrator: `admin`, `identity`, `learners`, `outline`, `roles`, `settings`, `managers` and two-step status. |
+| `GET /state` | | Trainee: `user`, `outline`, `roles`, `trainingDays`, `unread`, `idleMs`. Administrator: `admin`, `identity`, `learners`, `outline`, `roles`, `settings`, `managers` and two-step status. |
 | `POST /logout` | `{}` | `logout: true` |
 | `POST /password` | `current`, `next` | `ok`. Other sessions end. |
 | `GET /account` | | `email`, `phone`, `local` |
@@ -80,7 +80,7 @@ Features [F4](01-prd.md#f4-role-based-lessons) to [F9](01-prd.md#f9-feedback-and
 
 | Method and path | Request | Response |
 | --- | --- | --- |
-| `POST /enroll` | `name`, `role`, `years`, only if missing | State. The seven days start. |
+| `POST /enroll` | `name`, `role`, `years`, only if missing | State. The deadline is set from the training days. |
 | `POST /learning-complete` | `confirm: true` | State |
 | `POST /start` | `{}` | State with the open test. `409` if the lesson is not confirmed. |
 | `POST /answer` | `tile` (0 to 15), `answer` (0 to 3), `attempt`, `request` | `user`, `result`, and `review` when the test ends |
@@ -123,6 +123,7 @@ Features [F6](01-prd.md#f6-full-screen-rule), [F8](01-prd.md#f8-deadlines-and-re
 | Method and path | Request | Notes |
 | --- | --- | --- |
 | `POST /unblock` | `id` | Clears the block and the warning |
+| `GET /training-days`, `POST /training-days` | `days` (1 to 365) to change it | Returns `days`, not `learners`. Applies to people who have not started. |
 | `POST /extend` | `id`, `days` | From the deadline or now, whichever is later |
 | `POST /bulk` | `ids`, `action`, and `days`, `role`, `manager` or `confirm` | `extend`, `unblock`, `role`, `manager` or `remove`. All succeed or none do. |
 | `POST /migrate` | `id`, then `id`, `plan`, `confirm` | The first call returns `plan` only |

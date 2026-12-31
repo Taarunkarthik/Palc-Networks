@@ -69,6 +69,7 @@ function portalSidebar(section, isAdmin) {
     <div class="railGroup"><small>Workspace</small>
     ${item("Course editor", "book-open")}
     ${item("Roles", "sliders-horizontal", "Roles & difficulty")}
+    ${identity.access === "full" ? item(null, "calendar-clock", "Training days", 0, "trainingDaysForm()") : ""}
     ${item("Events", "calendar-days")}
     ${item(null, "history", "Activity log", 0, "showActivity()")}
     ${item(null, "messages-square", "Feedback", 0, "feedbackList()")}
