@@ -315,7 +315,7 @@ async function writeWorkbook(ids, load, filename) {
         n,
         outcome(a),
         a.correct,
-        a.count,
+        a.count - (a.unanswered || 0),
         score(a),
         a.best,
         a.exits.length,
@@ -602,6 +602,7 @@ export function performancePDF(u, res) {
     heading(false);
     text(
       outcome(a) +
+        (a.timedOut ? " (time ran out)" : "") +
         "    /    " +
         marks(a) +
         "    /    Best streak " +

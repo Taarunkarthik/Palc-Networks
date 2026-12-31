@@ -78,7 +78,7 @@ There is **no build step** and no lint command. The portal opens at `http://127.
 ## Hard rules
 
 1. **Ask before adding, removing or upgrading a dependency.**
-2. **Ask before changing a course rule:** the pass mark (12 of 16, or 8 in a row), the default of seven days, repeating only the failed segment, or one warning then a block.
+2. **Ask before changing a course rule:** the pass mark (12 of 16, or 8 in a row), the 20-minute test limit, the default of seven days, repeating only the failed segment, or one warning then a block.
 3. **Never commit secrets or real employee data.** The repository is public. Write setting names only, never values.
 4. **Never run tests or experiments on a real database.** Tests create their own temporary one.
 5. **Check permissions on the server.** Hiding a button is not protection. A new endpoint needs a decision for each access level in `permitted()` in `records.js`.

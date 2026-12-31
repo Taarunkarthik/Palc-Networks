@@ -172,6 +172,10 @@ Drawn by `testPage()` in `app.js`: one question card, and 16 numbered boxes on t
 | Question box | Opened, not answered | Red `#c93552` with white text. Opens the question again, and turns green once answered. |
 | Question box | Answered | Green (`--mint`) with a tick. It cannot be opened again. |
 | Option | Chosen | Blue border and letter. It can still be changed. |
+| Clock | More than 5 minutes left | Neutral label with the time |
+| Clock | 5 minutes left | Amber, with a short message |
+| Clock | 1 minute left | Red fill, with a short message |
+| Clock | Zero | The test ends and the result opens |
 | Submit answer | No choice yet | Disabled |
 | Whole screen | Saving | A second click is ignored |
 | Whole screen | Connection lost | Dimmed. The answer is kept in the tab and sent again after reconnecting. |

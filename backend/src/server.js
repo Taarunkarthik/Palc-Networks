@@ -28,7 +28,7 @@ function localAdminPassword() {
 }
 const adminPassword = localAdminPassword();
 
-import { attemptReview, segmentResults } from "./results.js";
+import { attemptReview, segmentResults, timeUp, TEST_MS } from "./results.js";
 import { composeRetake, assessmentLocks } from "./retakes.js";
 const app = express();
 const db = new DatabaseSync(process.env.DB_FILE || "training.sqlite", { timeout: 5000 });
@@ -199,6 +199,8 @@ function view(u) {
         t.answer != null ? null : { question: t.question, options: t.options },
       ),
       exits: active.exits.length,
+      // Time left, not a clock time, so a wrong clock on the trainee's device does not matter.
+      left: active.ends && Math.max(0, active.ends - Date.now()),
     },
   };
 }
@@ -322,6 +324,7 @@ function newAttempt(
     segment: u.segment,
     attempt: randomUUID(),
     started: Date.now(),
+    ends: Date.now() + TEST_MS,
     exits: [],
     tiles: shuffle(tiles),
     streak: 0,
@@ -344,6 +347,27 @@ function finish(u, result) {
   }
   if (result === "passed") advance(u, modules);
 }
+// The server keeps the time, so a reload, a warning or a closed tab does not stop it.
+function closeExpired(u) {
+  const a = u.active;
+  if (!a?.ends || Date.now() < a.ends) return false;
+  finish(u, timeUp(a));
+  u.history.at(-1).ended = a.ends;
+  save(u);
+  return true;
+}
+// Close tests that were left open, so reports are right even if the trainee never returns.
+const expired = db.prepare(
+  "SELECT id FROM learners WHERE json_extract(data,'$.active.ends') <= ?",
+);
+setInterval(() => {
+  for (const { id } of expired.all(Date.now()))
+    try {
+      closeExpired(read(id));
+    } catch (e) {
+      console.error("Expired test not closed:", e.message);
+    }
+}, 30000).unref();
 const tickets = new Map();
 function openSession(id, req, res) {
   const old = sessionKey(req);
@@ -664,7 +688,10 @@ app.use("/api", async (req, res, next) => {
         practice.delete(key);
         return res.json({ ok: true });
       }
-      const result = grade(attempt.active, b);
+      const result =
+        Date.now() >= attempt.active.ends
+          ? timeUp(attempt.active)
+          : grade(attempt.active, b);
       if (result === false)
         return fail("Select an unanswered question and one option.");
       if (result) practice.delete(key);
@@ -806,6 +833,13 @@ app.use("/api", async (req, res, next) => {
     active: null,
   };
   if (u.blockedAt) return logout();
+  if (closeExpired(u)) {
+    lease(id, key, tabId, "release");
+    if (path === "/answer") {
+      const review = view(u).lastAttempt;
+      return res.json({ user: view(u), result: review.result, review });
+    }
+  }
   if (path.startsWith("/course"))
     return fail("Administrator access required.", 403);
   if (path === "/material")
@@ -936,9 +970,16 @@ app.use("/api", async (req, res, next) => {
     return state();
   }
   if (path === "/start") {
+    // Resuming a test that has ended shows its result. It must not start a new one.
+    if (b.attempt && b.attempt !== (u.active?.attempt || String(u.active?.started))) {
+      lease(id, key, tabId, "release");
+      return state();
+    }
     if (!u.active && u.learningComplete !== learningKey)
       return fail("Complete the lesson and confirm it before starting the assessment.", 409);
     if (!u.active) u.active = newAttempt(u);
+    // Tests opened before the time limit existed get the full time from here.
+    if (u.active) u.active.ends ??= Date.now() + TEST_MS;
     if (!u.active && !u.shortage)
       tools.broadcast(
         u.id +

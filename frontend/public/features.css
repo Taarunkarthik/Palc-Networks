@@ -11,6 +11,13 @@
 [data-theme="light"] .spotlight .glass {
   color: white;
 }
+[data-theme="light"] .testClock.low:not(.last) {
+  color: #924600;
+}
+[data-theme="light"] .testClock.last {
+  color: white;
+  background: #c93552;
+}
 [data-theme="light"] .questionBoxes .done {
   color: white;
 }

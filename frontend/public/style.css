@@ -815,9 +815,55 @@ article {
   margin: 18px 0;
 }
 .exam {
-  max-width: 1240px;
+  max-width: 1560px;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 26px 4vw 44px;
+  padding: 26px 4vw;
+  display: flex;
+  flex-direction: column;
+}
+/* Both cards fill the screen and end at the same height. */
+.exam .lessonLayout {
+  grid-template-columns: minmax(0, 1.9fr) minmax(265px, 1fr);
+  align-items: stretch;
+  min-height: min(100dvh - 160px, 820px);
+  margin-block: auto;
+}
+.exam .question,
+.questionNav {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(26px, 2.4vw, 44px);
+}
+.question [role="radiogroup"] {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: minmax(64px, 1fr);
+  gap: 14px;
+}
+.exam .option {
+  margin: 0;
+  font-size: clamp(16px, 1.05vw, 20px);
+  padding: 14px clamp(14px, 1.3vw, 24px);
+}
+.boxKey {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.testClock b {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.testClock.low {
+  color: #ffc471;
+  border-color: currentColor;
+}
+.testClock.last,
+.testClock.last:not(:hover) {
+  background: #c93552;
+  border-color: transparent;
+  color: white;
 }
 .examBar {
   display: flex;
@@ -834,7 +880,7 @@ article {
 }
 .question h3 {
   line-height: 1.45;
-  font-size: 23px;
+  font-size: clamp(22px, 1.6vw, 30px);
 }
 .submitAnswer {
   display: flex;
@@ -848,12 +894,12 @@ article {
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   margin: 18px 0;
+  aspect-ratio: 5 / 6;
 }
 .questionBoxes button {
   position: relative;
-  aspect-ratio: 1;
   padding: 0;
-  font-size: 16px;
+  font-size: clamp(16px, 1.05vw, 20px);
 }
 .questionBoxes .done {
   background: var(--mint);
@@ -873,8 +919,6 @@ article {
   stroke-width: 3;
 }
 .boxKey {
-  display: flex;
-  flex-wrap: wrap;
   gap: 8px 14px;
   font-size: 13px;
   color: var(--muted);
@@ -1103,11 +1147,21 @@ article {
   .search {
     width: 100%;
   }
+  .exam .lessonLayout {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    margin-block: 0;
+  }
+  .question [role="radiogroup"] {
+    grid-auto-rows: minmax(64px, auto);
+  }
   .questionBoxes {
     grid-template-columns: repeat(8, 1fr);
     gap: 6px;
+    aspect-ratio: auto;
   }
   .questionBoxes button {
+    aspect-ratio: 1;
     border-radius: 9px;
     font-size: 14px;
   }

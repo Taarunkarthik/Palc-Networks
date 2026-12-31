@@ -61,7 +61,7 @@ The default course has 6 modules with 5 segments each, 30 segments in all. A seg
 
 ### F5 Multiple-choice assessments
 
-Each segment ends with 16 multiple-choice questions, four choices each, answered in any order. Numbered boxes beside the question open any unanswered one and turn green once an answer is submitted, or red if the question was opened and left without an answer. A submitted answer cannot be reopened. A trainee passes with **8 correct answers in a row**, or **12 correct out of 16 (75%)**. Role and experience decide which questions appear.
+Each segment ends with 16 multiple-choice questions, four choices each, answered in any order. Numbered boxes beside the question open any unanswered one and turn green once an answer is submitted, or red if the question was opened and left without an answer. Each test has a 20-minute limit kept by the server, and unanswered questions then count as wrong. A submitted answer cannot be reopened. A trainee passes with **8 correct answers in a row**, or **12 correct out of 16 (75%)**. Role and experience decide which questions appear.
 
 [Screens](05-user-flows-and-screens.md#trainee-screens): S13, S14 · [Endpoints](06-api-and-integrations.md#trainee-endpoints)
 

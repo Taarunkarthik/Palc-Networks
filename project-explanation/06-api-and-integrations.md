@@ -82,7 +82,7 @@ Features [F4](01-prd.md#f4-role-based-lessons) to [F9](01-prd.md#f9-feedback-and
 | --- | --- | --- |
 | `POST /enroll` | `name`, `role`, `years`, only if missing | State. The deadline is set from the training days. |
 | `POST /learning-complete` | `confirm: true` | State |
-| `POST /start` | `{}` | State with the open test. `409` if the lesson is not confirmed. |
+| `POST /start` | `{}`, or `attempt` to resume one | State with the open test and `left`, the milliseconds remaining. If the test to resume has ended, the state has no open test. `409` if the lesson is not confirmed. |
 | `POST /answer` | `tile` (0 to 15), `answer` (0 to 3), `attempt`, `request` | `user`, `result`, and `review` when the test ends |
 | `POST /exit` | `attempt`, `request` | State after a warning, or `logout: true` after a block |
 | `POST /study` | `id`, `note`, `star` | `ok` |

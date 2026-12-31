@@ -214,7 +214,7 @@ function attemptLog(a, index) {
     .sort((x, y) => x.order - y.order);
   return `<div class="attemptLog">
    <div class="title"><b>Attempt ${index + 1} · ${outcome(a)}</b><strong>${marks(a)}</strong></div>
-   <small>${date(a.started)}${a.ended ? " · Took " + Math.max(1, Math.round((a.ended - a.started) / 60000)) + " min" : ""} · Best streak ${a.best} · ${a.exits.length} full-screen exits${a.exits.length ? " (" + a.exits.map(date).join(", ") + ")" : ""}</small>
+   <small>${date(a.started)}${a.ended ? " · Took " + Math.max(1, Math.round((a.ended - a.started) / 60000)) + " min" : ""}${a.timedOut ? " · Time ran out, " + a.unanswered + " not answered" : ""} · Best streak ${a.best} · ${a.exits.length} full-screen exits${a.exits.length ? " (" + a.exits.map(date).join(", ") + ")" : ""}</small>
    ${answers.length ? `<details><summary>Review ${answers.length} answers</summary>${answers.map((t) => `<p>${t.order}. ${esc(t.question)}<br><span class="${t.answer === t.correct ? "right" : "red"}">Selected — ${esc(t.options[t.answer])}</span>${t.answer !== t.correct ? "<br>Correct — " + esc(t.options[t.correct]) : ""}</p>`).join("")}</details>` : "<small>No answers submitted</small>"}
    </div>`;
 }

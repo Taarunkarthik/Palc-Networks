@@ -97,7 +97,7 @@ The portal is one page that redraws itself. It uses three special addresses: `/#
 | S11 | Modules | The learning path only | F4 |
 | S12 | Lesson | Files, slides, notes, read-aloud, role note, bookmark and private notes | F4 |
 | S13 | Assignment rules | How to pass and the full-screen rule | F5, F6 |
-| S14 | Test | One question with four answers, and 16 numbered boxes to move between questions | F5 |
+| S14 | Test | One question with four answers, 16 numbered boxes to move between questions, and a 20-minute clock | F5 |
 | S15 | Warning 1 of 1 | What happened, and a button to return | F6 |
 | S16 | Test result | Score, topics to revise, missed questions with correct answers | F7 |
 | S17 | Certificate | What is left to do, or the download button | F9 |

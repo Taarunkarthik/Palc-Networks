@@ -487,7 +487,7 @@ function previewRules() {
   const l = current();
   const choices = [...new Set([...roles, ...learners.map((u) => u.role).filter(Boolean)])];
   previewShell(`<article class="card result"><small class="tag">Practice assignment · ${l.count} questions in bank</small>
- <h2>${esc(l.name)}</h2><p>Choose a trainee profile to try the 16-question test. Difficulty follows the selected role’s experience ranges. Practice scores and full-screen exits won’t affect any accounts.</p>
+ <h2>${esc(l.name)}</h2><p>Choose a trainee profile to try the 16-question test. Difficulty follows the selected role’s experience ranges. You have 20 minutes, as in the real test. Practice scores and full-screen exits won’t affect any accounts.</p>
  <form id="profileTest"><label>Role<span><input name="role" required maxlength="60" list="testRoles" value="${esc(preview.role)}"></span></label>
  <datalist id="testRoles">${choices.map((r) => '<option value="' + esc(r) + '"></option>').join("")}</datalist>
  <label>Years of experience<span><input name="years" type="number" min="0" max="80" step="any" required value="${preview.years}"></span></label>

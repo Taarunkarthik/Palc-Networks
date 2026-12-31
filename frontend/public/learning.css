@@ -37,6 +37,19 @@ main[data-access="editor"] #portalRail .railGroup:not(:has(button)) {
   font-size: 1.14rem;
   line-height: 1.65;
 }
+/* The question stays the largest text on the test screen. */
+.largeType .exam .question h3 {
+  font-size: clamp(25px, 1.8vw, 34px);
+}
+.largeType .exam .option {
+  font-size: clamp(18px, 1.2vw, 23px);
+}
+.largeType .exam .tag {
+  font-size: 13px;
+}
+.largeType .submitAnswer small {
+  font-size: 15px;
+}
 .lessMotion * {
   animation: none !important;
   transition: none !important;

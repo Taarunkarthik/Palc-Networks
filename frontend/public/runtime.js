@@ -274,6 +274,8 @@ async function restorePending() {
     toast("Connection restored. Your progress is synced.");
   } catch (e) {
     if (!e.network && currentAccount && !expiredScreen) {
+      quiz = false;
+      if (document.fullscreenElement) await document.exitFullscreen();
       await init();
       toast(e.message);
     }

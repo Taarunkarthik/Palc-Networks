@@ -167,7 +167,7 @@ The JSON in `learners.data` holds everything about one person's training.
 | Questions | `supplements`, `shortage`, `bankWarning` |
 | Course moves | `migrations` |
 
-A test has `attempt`, `module`, `segment`, `started`, `ended`, `result`, `exits`, `tiles`, `streak`, `best`, `correct` and `count`. The result is `passed`, `retry` or `interrupted`.
+A test has `attempt`, `module`, `segment`, `started`, `ends` (when the 20 minutes are over), `ended`, `result`, `exits`, `tiles`, `streak`, `best`, `correct` and `count`. The result is `passed`, `retry` or `interrupted`.
 
 **Why JSON?** A test always reads and writes one person's whole record, so one row is simple and saves in one step. The cost is that searching across people needs [summaries](#performance-rules).
 

@@ -589,3 +589,57 @@ test("Training days change what a new trainee sees and hide from other access le
   await v.locator(".railLink[aria-label='Activity log']").waitFor();
   assert.equal(await v.getByRole("button", { name: "Training days" }).count(), 0);
 });
+test("The test clock shows the time left and opens the result at zero", async (t) => {
+  const { base, db } = await testPortal(t);
+  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || "msedge" });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 1920, height: 1070 } });
+  p.setDefaultTimeout(5500);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  const click = (name) => p.getByRole("button", { name, exact: true }).first().click();
+  for (const [path, data] of [
+    ["login", { id: "DEMO01", password: "demo" }],
+    ["enroll", { name: "Clock test", role: "Sales", years: 2 }],
+    ["learning-complete", { confirm: true }],
+  ])
+    assert.ok((await p.request.post(base + "/api/" + path, { data })).ok());
+  const endsIn = (ms) =>
+    db.prepare("UPDATE learners SET data=json_set(data,'$.active.ends',?) WHERE id='DEMO01'").run(Date.now() + ms);
+  await p.goto(base);
+  await p.waitForSelector(".hero");
+  await p.evaluate(() => rules());
+  await click("Start assignment");
+  const clock = p.getByRole("timer");
+  await clock.filter({ hasText: /^(20:00|19:5\d)$/ }).waitFor();
+  // Both cards end at the same height and the page does not scroll.
+  const [question, boxes] = await Promise.all(
+    [".question", ".questionNav"].map((s) => p.locator(s).boundingBox()),
+  );
+  assert.ok(Math.abs(question.height - boxes.height) < 1);
+  assert.ok(question.height > 700);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
+
+  // The time runs out during the warning. Returning shows the result, not a new test.
+  await p.evaluate(() => document.exitFullscreen());
+  await p.getByRole("dialog", { name: "Warning 1 of 1" }).waitFor();
+  endsIn(-1);
+  await click("I understand, return to assignment");
+  await p.getByText(/ran out with 16 questions not answered/).waitFor();
+
+  // The time runs out on the test screen. Leaving full screen then is not a second exit.
+  await click("Retake test");
+  await click("Start assignment");
+  await clock.waitFor();
+  await p.locator(".option").first().click();
+  endsIn(3000);
+  await click("Submit answer");
+  await p.locator(".testClock.last").waitFor();
+  await p.getByText(/ran out with 15 questions not answered/).waitFor();
+  await p.waitForTimeout(300);
+  const saved = JSON.parse(db.prepare("select data from learners where id='DEMO01'").get().data);
+  assert.equal(saved.blockedAt, undefined);
+  assert.equal(saved.active, null);
+  assert.equal(saved.history.length, 2);
+  assert.deepEqual(errors, []);
+});

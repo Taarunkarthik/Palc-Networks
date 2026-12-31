@@ -86,7 +86,7 @@ sequenceDiagram
   P-->>T: Enable certificate download
 ```
 
-Trainees answer 16 multiple-choice questions in any order. A submitted answer cannot be reopened. Eight consecutive correct answers pass early, or 12 correct out of 16 pass at the end. Retakes prefer fresh questions and reuse eligible prompts after exhaustion. A first full-screen exit warns the trainee. A second blocks access until an administrator restores it.
+Trainees answer 16 multiple-choice questions in any order. A submitted answer cannot be reopened. The server ends each test after 20 minutes and counts unanswered questions as wrong. Eight consecutive correct answers pass early, or 12 correct out of 16 pass at the end. Retakes prefer fresh questions and reuse eligible prompts after exhaustion. A first full-screen exit warns the trainee. A second blocks access until an administrator restores it.
 
 ### Administration
 

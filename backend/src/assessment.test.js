@@ -160,3 +160,73 @@ test("Administrator scopes, trash, draft comparison and verified database restor
   const fresh = { ...pool[0], id: "new", question: "New question" };
   assert.equal(composeRetake([...pool, fresh], history, shuffle)[0].question, fresh.question);
 });
+
+test("A test ends after 20 minutes and unanswered questions count as wrong", async (t) => {
+  const { db, client, password } = await testPortal(t);
+  const a = client(),
+    u = client();
+  await a("login", { id: "ADMIN", password });
+  await u("login", { id: "DEMO01", password: "demo" });
+  await u("enroll", { name: "Timed", role: "Sales", years: 3 });
+  await u("learning-complete", { confirm: true });
+  const record = () =>
+    JSON.parse(db.prepare("SELECT data FROM learners WHERE id='DEMO01'").get().data);
+  const expire = () =>
+    db.prepare("UPDATE learners SET data=json_set(data,'$.active.ends',?) WHERE id='DEMO01'").run(Date.now() - 1);
+  // Answer from the last question back, always breaking the streak before 8 in a row.
+  const play = async (bits) => {
+    const { tiles, attempt } = record().active;
+    for (const [i, bit] of [...bits].entries())
+      await u("answer", { tile: 15 - i, attempt, answer: (tiles[15 - i].correct + (bit === "1" ? 0 : 1)) % 4 });
+    return attempt;
+  };
+  const { active } = (await u("start", {})).user;
+  assert.ok(active.left > 19 * 60000 && active.left <= 20 * 60000);
+  const { ends } = record().active;
+  // A warning and a second start do not give more time.
+  await u("exit", { attempt: active.attempt });
+  await u("start", { attempt: active.attempt });
+  assert.equal(record().active.ends, ends);
+
+  // Too few correct answers. A late answer is refused and does not add to the score.
+  const first = await play("110");
+  const { correct } = record().active.tiles[0];
+  expire();
+  const late = await u("answer", { tile: 0, attempt: first, answer: correct });
+  assert.equal(late.result, "retry");
+  assert.equal(late.review.correct, 2);
+  assert.equal(late.review.count, 16);
+  assert.equal(late.review.unanswered, 13);
+  assert.ok(late.review.timedOut && late.review.topics.length);
+  assert.equal(late.review.wrong.length, 1);
+  assert.equal(record().segment, 0);
+  // Resuming the ended test must not quietly start another one.
+  assert.equal((await u("start", { attempt: first })).user.active, null);
+
+  // Leaving after the time is over is not a second exit.
+  await u("start", {});
+  const second = record().active.attempt;
+  assert.notEqual(second, first);
+  expire();
+  await u("exit", { attempt: second }, 400);
+  assert.equal(record().blockedAt, undefined);
+  assert.equal(record().segment, 0);
+
+  // Twelve correct answers already submitted still pass.
+  await u("start", {});
+  await play("11110111101111");
+  expire();
+  const passed = (await u("state")).user;
+  assert.equal(passed.lastAttempt.result, "passed");
+  assert.equal(passed.lastAttempt.unanswered, 2);
+  assert.equal(record().segment, 1);
+
+  // A test opened before the limit existed gets the full time when it is resumed.
+  await u("learning-complete", { confirm: true });
+  await u("start", {});
+  db.exec("UPDATE learners SET data=json_remove(data,'$.active.ends') WHERE id='DEMO01'");
+  const old = (await u("state")).user.active;
+  assert.equal(old.left, undefined);
+  assert.ok((await u("start", { attempt: old.attempt })).user.active.left > 19 * 60000);
+  assert.equal((await a("performance.pdf?id=DEMO01")).subarray(0, 4).toString(), "%PDF");
+});

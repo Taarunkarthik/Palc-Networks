@@ -267,7 +267,7 @@ const weakTopics = (r) => r.topics.filter((t) => t.missed);
 // The score, the topics to revise and each missed question, shown after every test.
 function resultDetails(r) {
   const weak = weakTopics(r);
-  return `<div class="scoreCard"><strong>${scoreLine(r)}</strong><small>${r.result === "passed" ? (r.best >= 8 && r.count < 16 ? "Passed with 8 correct answers in a row" : "Pass mark: 12 of 16 (75%)") : "Pass mark: 12 of 16 (75%) or 8 correct answers in a row"}</small></div>
+  return `<div class="scoreCard"><strong>${scoreLine(r)}</strong><small>${r.result === "passed" ? (r.best >= 8 && r.count < 16 ? "Passed with 8 correct answers in a row" : "Pass mark: 12 of 16 (75%)") : "Pass mark: 12 of 16 (75%) or 8 correct answers in a row"}</small></div>${r.timedOut ? `<div class="warning">${icon("clock")}The 20 minutes ran out${r.unanswered ? ` with ${r.unanswered} ${r.unanswered === 1 ? "question" : "questions"} not answered. Unanswered questions count as wrong` : ""}.</div>` : ""}
   ${weak.length ? `<section class="weakTopics"><h3>Topics to revise</h3>${weak.map((t) => `<div class="statLine"><div><span>${esc(t.topic)}</span><strong>${t.missed} of ${t.asked} missed</strong></div><progress max="${t.asked}" value="${t.missed}"></progress></div>`).join("")}</section>` : "<p>No missed topics. Well done.</p>"}
   ${r.wrong.length ? `<details class="missedList"><summary>Review ${r.wrong.length} missed ${r.wrong.length === 1 ? "question" : "questions"}</summary>${r.wrong.map((w) => `<div><p>${esc(w.question)}</p><p class="red">Your answer: ${esc(w.selected)}</p><p class="right">Correct answer: ${esc(w.correct)}</p></div>`).join("")}</details>` : ""}`;
 }
@@ -444,8 +444,8 @@ function listen() {
 function rules() {
   if (preview) return previewRules();
   shell(`<article class="card result">${icon("list-checks")}<small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h2>${esc(current().name)}</h2>
- <p>Answer 16 multiple-choice questions in any order. Use the numbered boxes to move between them. Each submitted answer is final. Pass early with 8 correct answers in a row. If your streak breaks, keep going. You can still pass with 12 correct answers out of 16 (75%). You’ll see your score and the topics to revise afterwards. If you fail, you’ll repeat this segment only.</p>
- <div class="warning">${icon("shield-alert")}${user.warningAt ? "You’ve used your warning. Leaving full screen again will block your account." : "Your first full-screen exit gives you one warning for the entire course. A second exit blocks your account."} Reloading or closing this page during the test counts as leaving. Only an administrator can restore access.</div>
+ <p>Answer 16 multiple-choice questions in any order. Use the numbered boxes to move between them. Each submitted answer is final. You have 20 minutes. When the time runs out, the test ends and unanswered questions count as wrong. Pass early with 8 correct answers in a row. If your streak breaks, keep going. You can still pass with 12 correct answers out of 16 (75%). You’ll see your score and the topics to revise afterwards. If you fail, you’ll repeat this segment only.</p>
+ <div class="warning">${icon("shield-alert")}${user.warningAt ? "You’ve used your warning. Leaving full screen again will block your account." : "Your first full-screen exit gives you one warning for the entire course. A second exit blocks your account."} Reloading or closing this page during the test counts as leaving, and the clock keeps running. Only an administrator can restore access.</div>
  ${btn(user.active ? "Resume assignment" : "Start assignment", "begin()", "maximize")}${btn("Back to lesson", "lesson()", "arrow-left", "bare")}</article>`);
 }
 
@@ -459,7 +459,12 @@ async function begin() {
         await restorePending();
         return;
       }
-      await api("start", {});
+      await api("start", user.active ? { attempt: user.active.attempt } : {});
+      if (!user.active) {
+        // The time ran out before the trainee came back.
+        await document.exitFullscreen();
+        return resultPage(user.lastAttempt);
+      }
     }
     quiz = true;
     opened = null;
@@ -501,12 +506,57 @@ function testPage(i = opened) {
             ? ["skipped", "opened but not answered"]
             : ["light", "not opened"],
     );
-  paint(`<div class="exam"><div class="examBar"><span class="homeLogo">${brand}</span><div><small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h1>${esc(current().name)}</h1></div><span class="spacer"></span><span class="pill">${icon("list-checks")}${16 - open.length} of 16 answered</span>${preview ? practiceStop() : ""}</div>
+  paint(`<div class="exam"><div class="examBar"><span class="homeLogo">${brand}</span><div><small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h1>${esc(current().name)}</h1></div><span class="spacer"></span><span class="pill testClock" role="timer">${icon("clock")}<b></b></span><span class="pill">${icon("list-checks")}${16 - open.length} of 16 answered</span>${preview ? practiceStop() : ""}</div>
   <div class="lessonLayout"><section class="card question"><small class="tag">Question ${i + 1} of 16</small><h3 id="questionText">${esc(t.question)}</h3>
   <div role="radiogroup" aria-labelledby="questionText">${t.options.map((s, k) => `<label class="option"><input type="radio" name="choice" value="${k}" ${picks[i] === k ? "checked" : ""} onchange="pick(${k})"><b>${String.fromCharCode(65 + k)}</b><span>${esc(s)}</span></label>`).join("")}</div>
   <div class="submitAnswer"><button type="button" ${picks[i] == null ? "disabled" : ""} onclick="answer(picks[opened])">Submit answer${icon("arrow-right")}</button><small>You can’t change or reopen a question after you submit it.</small></div></section>
   <aside class="card questionNav"><h3>Questions</h3><div class="questionBoxes">${tiles.map((q, n) => `<button type="button" class="${states[n][0]}" ${q ? `onclick="openQuestion(${n})"` : "disabled"} ${n === i ? 'aria-current="true"' : ""} aria-label="Question ${n + 1}, ${states[n][1]}">${n + 1}${q ? "" : icon("check")}</button>`).join("")}</div>
   <div class="boxKey"><span><i class="done"></i>Answered</span><span><i class="now"></i>Current</span><span><i class="skipped"></i>Not answered</span><span><i></i>Not opened</span></div></aside></div></div>`);
+  testClock();
+}
+function testClock() {
+  const clock = document.querySelector(".testClock"),
+    active = user?.active;
+  if (!clock || !quiz || active?.left == null) return;
+  active.endsAt ??= Date.now() + active.left;
+  const left = Math.max(0, Math.ceil((active.endsAt - Date.now()) / 1000));
+  clock.querySelector("b").textContent =
+    Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+  clock.classList.toggle("low", left <= 300);
+  clock.classList.toggle("last", left <= 60);
+  if (left === 300) toast("5 minutes left.");
+  if (left === 60) toast("1 minute left. Only submitted answers count.");
+  if (!left) endTest();
+}
+setInterval(testClock, 1000);
+// The server closes the test. This only fetches the result, and tries again after a lost connection.
+async function endTest() {
+  if (
+    busy ||
+    retrying ||
+    document.body.classList.contains("disconnected") ||
+    (!preview && queued().length)
+  )
+    return;
+  busy = true;
+  try {
+    const { review, result } = preview
+      ? await api("practice", { token: preview.token })
+      : await api("state");
+    if (!preview && user.active) return;
+    quiz = false;
+    if (document.fullscreenElement) await document.exitFullscreen();
+    if (preview) previewResult(review, result);
+    else resultPage(user.lastAttempt);
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    busy = false;
+    if (exitPending) {
+      exitPending = false;
+      onExit();
+    }
+  }
 }
 function openQuestion(i) {
   if (
@@ -589,7 +639,7 @@ function showExitWarning() {
       btn("Return to full screen", "begin()", "maximize") +
       "</article>",
   );
-  const warningPopup = managementDialog("Warning 1 of 1", `<div class="warning" role="alert">You exited full-screen mode during the assignment. If you exit one more time, your account will be blocked.</div><p>This warning applies to the entire training course. Only an administrator can restore a blocked account.</p>${btn("I understand, return to assignment", "dismissManager();begin()", "maximize")}`);
+  const warningPopup = managementDialog("Warning 1 of 1", `<div class="warning" role="alert">You exited full-screen mode during the assignment. If you exit one more time, your account will be blocked.</div><p>The 20-minute clock is still running.</p><p>This warning applies to the entire training course. Only an administrator can restore a blocked account.</p>${btn("I understand, return to assignment", "dismissManager();begin()", "maximize")}`);
   warningPopup.classList.add("illuminatedNotice", "exitWarning");
 }
 document.addEventListener("fullscreenchange", onExit);
