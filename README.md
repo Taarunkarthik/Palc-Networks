@@ -4,7 +4,7 @@
 
 **An onboarding course with role-specific lessons and tests, progress reports and PDF certificates.**
 
-[Download the PowerPoint presentation (22 slides)](docs/media/PalC-Training-Portal.pptx?raw=true) · [Download the narrated walkthrough (MP4, 2 min 49 sec)](docs/media/PalC-Portal-Walkthrough.mp4?raw=true)
+[Download the PowerPoint presentation (27 slides)](docs/media/PalC-Training-Portal.pptx?raw=true) · [Download the narrated walkthrough (MP4, 3 min 36 sec)](docs/media/PalC-Portal-Walkthrough.mp4?raw=true)
 
 [Run the demo](#run-the-demo) · [Explore the dashboard](#explore-the-dashboard) · [Trainee walkthrough](#trainee-walkthrough) · [Admin workflows](#admin-workflows) · [Course rules](#course-rules) · [Administrator guide](docs/admin-guide.md)
 

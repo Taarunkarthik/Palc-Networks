@@ -15,7 +15,7 @@ The portal is one Node.js program with a SQLite database file. It needs no datab
 
 You need:
 
-- Ubuntu 24.04. Other versions have not been tried.
+- Ubuntu 22.04 or 24.04. Other versions have not been tried.
 - An address used only by the portal, such as `training.example.com`, pointing at the server. The portal does not work under a path such as `example.com/training`.
 - An HTTPS certificate and its private key for that address.
 - A mail account that supports TLS: server, port, username, password and an address it may send from.
@@ -25,13 +25,17 @@ You need:
 
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
-sudo apt install -y nodejs git apache2 libreoffice-impress python3-fitz fonts-crosextra-carlito
+sudo apt install -y nodejs git apache2 libreoffice-impress python3-fitz fonts-dejavu-core fonts-crosextra-carlito
 node --version
 ```
 
-The version must start with `v24`. LibreOffice and `python3-fitz` turn PowerPoint and PDF files into lessons. The font package stands in for Calibri, which many presentations use.
+The version must start with `v24`. LibreOffice and `python3-fitz` turn PowerPoint and PDF files into lessons. The font packages stand in for fonts that are missing on Linux. Without the DejaVu fonts, the text read from some slides has spaces inside its words.
 
-If another application on the server already uses Node.js, check first that it also works with version 24, because this replaces the installed version.
+On a server that already runs other applications:
+
+- Leave `apache2` out of the command if Apache is installed, because the command would update and restart it.
+- If `node --version` already shows a version before you start, check first that the application using it also works with version 24, because this replaces it.
+- If a screen asks which services should be restarted, choose **Cancel**. The portal does not need it.
 
 ## 2. Get the portal
 
@@ -78,15 +82,17 @@ The status should say `active (running)`. The first start creates the database i
 ## 5. Connect Apache
 
 ```bash
-sudo cp deploy/apache-training.conf /etc/apache2/sites-available/training.conf
-sudo nano /etc/apache2/sites-available/training.conf
+sudo cp deploy/apache-training.conf /etc/apache2/sites-available/zz-training.conf
+sudo nano /etc/apache2/sites-available/zz-training.conf
 ```
+
+Keep the `zz-` at the start of the name. Apache reads its files in alphabetical order and gives the first one every request that matches no site, such as one to the server's IP address. Loaded last, the portal cannot take visitors from another application.
 
 Replace `training.example.com` in all three places, and the two certificate paths. Then:
 
 ```bash
 sudo a2enmod ssl proxy proxy_http headers
-sudo a2ensite training
+sudo a2ensite zz-training
 sudo apache2ctl configtest
 ```
 
@@ -126,7 +132,7 @@ Backups stay on the same disk until IT copies them to another machine. The porta
 
 The image holds the code, Node.js, LibreOffice and the fonts. The database, the backups and the settings stay on the server, so the image can be replaced without losing data. Apache still handles HTTPS, with the same file as without Docker.
 
-**1. Install Docker, Apache and Git.** Leave out the three Docker packages if the server already has Docker with Compose.
+**1. Install Docker, Apache and Git.** Leave out the three Docker packages if the server already has Docker with Compose, and `apache2` if it already has Apache.
 
 ```bash
 sudo apt update
