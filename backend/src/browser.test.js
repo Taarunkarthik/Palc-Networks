@@ -206,7 +206,9 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
   }
   await p.getByText("0 of 16 correct · 0%").waitFor();
   await p.getByRole("heading", { name: "Topics to revise" }).waitFor();
-  await p.getByText("Review 16 missed questions").waitFor();
+  await p.getByText("16 wrong answers", { exact: true }).waitFor();
+  // The answers are for administrators only.
+  assert.equal(await p.getByText(/Correct answer:|missed question/).count(), 0);
   await click("Retake test");
   await click("Start assignment");
   await p.waitForSelector(".exam");

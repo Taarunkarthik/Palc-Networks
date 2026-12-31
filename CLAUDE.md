@@ -82,7 +82,7 @@ There is **no build step** and no lint command. The portal opens at `http://127.
 3. **Never commit secrets or real employee data.** The repository is public. Write setting names only, never values.
 4. **Never run tests or experiments on a real database.** Tests create their own temporary one.
 5. **Check permissions on the server.** Hiding a button is not protection. A new endpoint needs a decision for each access level in `permitted()` in `records.js`.
-6. **Never send correct answers to the browser during a test.**
+6. **Never send correct answers to a trainee,** during or after a test. Trainees see the score and topics to revise. Only administrators can review the answers.
 7. **Never change a published course version.** Changes go through the draft.
 8. **Keep old databases working.** Add tables or columns safely at start-up. Do not rename or drop them without a tested migration and a backup.
 9. **Do not weaken a security control** to make something work. This covers request limits, file checks, security headers and two-step sign-in.

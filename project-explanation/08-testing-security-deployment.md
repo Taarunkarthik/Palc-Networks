@@ -63,7 +63,7 @@ These results are a guide. Repeat a short test on the real server.
 
 - [x] The server checks every request against the person's access level.
 - [x] Managers can open only their own trainees.
-- [x] Correct answers stay on the server until a test ends.
+- [x] Trainees never receive correct answers, during or after a test. Only administrators can review them.
 
 **Input and files**
 

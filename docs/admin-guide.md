@@ -113,4 +113,6 @@ Review it in **Course editor > Preview**, then publish. Existing enrolled traine
 
 ## Test time limit
 
+After a test, a trainee sees the score, the number of wrong answers and the topics to revise. They never see the questions again or the correct answers. To review those, open the trainee report and expand a segment under **Module progress**.
+
 Every assignment has a 20-minute limit, including practice tests. The clock starts with the first full-screen start and does not stop for a reload, a full-screen warning or a closed tab. When it reaches zero, the portal ends the test. Unanswered questions count as wrong, so the trainee passes only with 12 correct answers already submitted. The trainee report shows “Time ran out” and the number of unanswered questions. A failed test can be retaken in the usual way.

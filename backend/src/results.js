@@ -37,8 +37,8 @@ export function topicScores(tiles, timedOut = false) {
     (a, b) => b.missed / b.asked - a.missed / a.asked,
   );
 }
-// What a trainee may see after an attempt ends. Unopened tiles stay private
-// because a later retake can still use them.
+// What a trainee may see after an attempt ends: the score and the topics to revise.
+// Questions and answers stay on the server. Only administrators can review them.
 export function attemptReview(a, structure) {
   if (!a?.ended || !["passed", "retry"].includes(a.result)) return null;
   const module = structure[a.module],
@@ -56,14 +56,6 @@ export function attemptReview(a, structure) {
     unanswered: a.unanswered || 0,
     ended: a.ended,
     topics: topicScores(a.tiles, a.timedOut),
-    wrong: a.tiles
-      .filter((t) => t.answer != null && t.answer !== t.correct)
-      .sort((x, y) => x.order - y.order)
-      .map((t) => ({
-        question: t.question,
-        selected: t.options[t.answer],
-        correct: t.options[t.correct],
-      })),
   };
 }
 export function segmentResults(history, structure) {

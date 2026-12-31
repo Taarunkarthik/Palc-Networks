@@ -99,7 +99,7 @@ The portal is one page that redraws itself. It uses three special addresses: `/#
 | S13 | Assignment rules | How to pass and the full-screen rule | F5, F6 |
 | S14 | Test | One question with four answers, 16 numbered boxes to move between questions, and a 20-minute clock | F5 |
 | S15 | Warning 1 of 1 | What happened, and a button to return | F6 |
-| S16 | Test result | Score, topics to revise, missed questions with correct answers | F7 |
+| S16 | Test result | Score, number of wrong answers, topics to revise. No questions or answers. | F7 |
 | S17 | Certificate | What is left to do, or the download button | F9 |
 | S18 | Feedback | 1 to 5 stars and an optional comment | F9 |
 | S19 | Deadline passed | Progress is saved. Ask for an extension. | F8 |

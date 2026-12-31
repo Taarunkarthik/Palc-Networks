@@ -1902,19 +1902,8 @@ article {
   display: block;
   font-size: 26px;
 }
-.missedList > div {
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-  overflow-wrap: anywhere;
-}
-.missedList p {
-  margin: 4px 0;
-  text-align: left;
-  white-space: pre-line;
-}
-.missedList summary {
-  padding: 14px 0;
-  cursor: pointer;
+.scoreCard small {
+  display: block;
 }
 .lastResult {
   margin-block: 18px;

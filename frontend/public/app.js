@@ -264,12 +264,12 @@ const scoreLine = (r) =>
   r.correct + " of " + r.count + " correct · " +
   Math.round((100 * r.correct) / r.count) + "%";
 const weakTopics = (r) => r.topics.filter((t) => t.missed);
-// The score, the topics to revise and each missed question, shown after every test.
+// The score and the topics to revise, shown after every test. The server keeps the answers.
 function resultDetails(r) {
   const weak = weakTopics(r);
-  return `<div class="scoreCard"><strong>${scoreLine(r)}</strong><small>${r.result === "passed" ? (r.best >= 8 && r.count < 16 ? "Passed with 8 correct answers in a row" : "Pass mark: 12 of 16 (75%)") : "Pass mark: 12 of 16 (75%) or 8 correct answers in a row"}</small></div>${r.timedOut ? `<div class="warning">${icon("clock")}The 20 minutes ran out${r.unanswered ? ` with ${r.unanswered} ${r.unanswered === 1 ? "question" : "questions"} not answered. Unanswered questions count as wrong` : ""}.</div>` : ""}
-  ${weak.length ? `<section class="weakTopics"><h3>Topics to revise</h3>${weak.map((t) => `<div class="statLine"><div><span>${esc(t.topic)}</span><strong>${t.missed} of ${t.asked} missed</strong></div><progress max="${t.asked}" value="${t.missed}"></progress></div>`).join("")}</section>` : "<p>No missed topics. Well done.</p>"}
-  ${r.wrong.length ? `<details class="missedList"><summary>Review ${r.wrong.length} missed ${r.wrong.length === 1 ? "question" : "questions"}</summary>${r.wrong.map((w) => `<div><p>${esc(w.question)}</p><p class="red">Your answer: ${esc(w.selected)}</p><p class="right">Correct answer: ${esc(w.correct)}</p></div>`).join("")}</details>` : ""}`;
+  const wrong = r.count - r.correct - r.unanswered;
+  return `<div class="scoreCard"><strong>${scoreLine(r)}</strong><small>${r.result === "passed" ? (r.best >= 8 && r.count < 16 ? "Passed with 8 correct answers in a row" : "Pass mark: 12 of 16 (75%)") : "Pass mark: 12 of 16 (75%) or 8 correct answers in a row"}</small>${wrong ? `<small>${wrong} wrong ${wrong === 1 ? "answer" : "answers"}</small>` : ""}</div>${r.timedOut ? `<div class="warning">${icon("clock")}The 20 minutes ran out${r.unanswered ? ` with ${r.unanswered} ${r.unanswered === 1 ? "question" : "questions"} not answered. Unanswered questions count as wrong` : ""}.</div>` : ""}
+  ${weak.length ? `<section class="weakTopics"><h3>Topics to revise</h3>${weak.map((t) => `<div class="statLine"><div><span>${esc(t.topic)}</span><strong>${t.missed} of ${t.asked} missed</strong></div><progress max="${t.asked}" value="${t.missed}"></progress></div>`).join("")}</section>` : "<p>No missed topics. Well done.</p>"}`;
 }
 function resultPage(r) {
   const passed = r.result === "passed";

@@ -126,7 +126,7 @@ Trainees have seven days by default, starting when they begin training. A full a
 
 1. **Answer in any order.** Each question has four choices. Numbered boxes beside it open any unanswered question and turn green once an answer is submitted. A question that was opened and left without an answer turns red until it is answered. A submitted answer is final and cannot be reopened. Every test has a 20-minute limit. When the time runs out, the test ends and unanswered questions count as wrong. Role and experience determine which scenarios appear.
 2. **Pass the segment.** Eight consecutive correct answers finish the test early. Otherwise, continue through all 16 questions and answer at least 12 correctly (75%).
-3. **Learn from the result.** Each finished test shows the score, the topics to revise and the correct answer to every missed question. A failed test repeats that segment’s whole test with fresh questions where available. Earlier passes are kept.
+3. **Learn from the result.** Each finished test shows the score, the number of wrong answers and the topics to revise. Only administrators can review the questions and answers. A failed test repeats that segment’s whole test with fresh questions where available. Earlier passes are kept.
 4. **Unlock the next module.** Pass all five segments.
 5. **Submit the course.** Submit the completed course, then [rate the training to unlock the PDF](#feedback-and-certificates).
 

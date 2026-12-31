@@ -61,7 +61,18 @@ test("Repeated failures, interruptions, account access, concurrent sessions and 
   assert.equal(record().segment, 1);
   const failed = (await u("state")).user;
   assert.equal(failed.lastAttempt.correct, 0);
-  assert.equal(failed.lastAttempt.wrong.length, 16);
+  // A trainee gets the score and topics. Only an administrator gets the answers.
+  const { tiles } = record().history.at(-1);
+  const seen = JSON.stringify(failed);
+  assert.ok(!tiles.some((x) => seen.includes(JSON.stringify(x.question))));
+  assert.deepEqual(Object.keys(failed.lastAttempt).sort(), [
+    "best", "correct", "count", "ended", "module", "name",
+    "result", "segment", "timedOut", "topics", "unanswered",
+  ]);
+  const report = await a("trainee?id=DEMO01");
+  assert.ok(JSON.stringify(report).includes(JSON.stringify(tiles[0].question)));
+  for (const path of ["trainee?id=DEMO01", "performance.pdf?id=DEMO01"])
+    await assert.rejects(u(path));
   assert.ok(failed.lastAttempt.topics.every((x) => x.missed === x.asked));
   assert.equal(Object.keys(failed.results).length, 2);
   await play("11111111", "passed");
@@ -198,7 +209,7 @@ test("A test ends after 20 minutes and unanswered questions count as wrong", asy
   assert.equal(late.review.count, 16);
   assert.equal(late.review.unanswered, 13);
   assert.ok(late.review.timedOut && late.review.topics.length);
-  assert.equal(late.review.wrong.length, 1);
+  assert.equal(late.review.wrong, undefined);
   assert.equal(record().segment, 0);
   // Resuming the ended test must not quietly start another one.
   assert.equal((await u("start", { attempt: first })).user.active, null);

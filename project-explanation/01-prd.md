@@ -73,7 +73,7 @@ Tests run in full screen. The first exit gives one warning for the whole course.
 
 ### F7 Results and retakes
 
-After each test the trainee sees the score, the topics to revise and the correct answer to each missed question. A failed test repeats **that segment only**. Retakes use new questions first. Older ones return only when the new ones run out.
+After each test the trainee sees the score, the number of wrong answers and the topics to revise. The questions and correct answers are shown only to administrators, in the trainee report. A failed test repeats **that segment only**. Retakes use new questions first. Older ones return only when the new ones run out.
 
 [Screens](05-user-flows-and-screens.md#trainee-screens): S16 · [Endpoints](06-api-and-integrations.md#trainee-endpoints)
 
