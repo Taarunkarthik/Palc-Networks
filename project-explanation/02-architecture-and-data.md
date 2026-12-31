@@ -173,14 +173,14 @@ A test has `attempt`, `module`, `segment`, `started`, `ended`, `result`, `exits`
 
 ### Held in memory only
 
-Sessions, test locks, one-time codes, most request limits, unfinished two-step and company sign-ins, and practice puzzles. **A restart signs everyone out.** Saved answers and progress are kept.
+Sessions, test locks, one-time codes, most request limits, unfinished two-step and company sign-ins, and practice tests. **A restart signs everyone out.** Saved answers and progress are kept.
 
 ## Data flow: answering a question
 
 1. The browser adds the answer to a queue in the tab, with a unique request ID.
 2. It sends [`POST /api/answer`](06-api-and-integrations.md#trainee-endpoints).
 3. The server checks the session, deadline, test lock and attempt ID.
-4. It grades the tile. Correct answers are never sent to the browser during a test.
+4. It grades the question. Correct answers are never sent to the browser during a test.
 5. It saves the learner record, then replies.
 6. The browser removes the answer from the queue. If the connection failed, it sends the same request again. The server recognises the ID and does not count it twice.
 

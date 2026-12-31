@@ -45,7 +45,7 @@ Both portals use the same sidebar controls.
 - **Collapse the sidebar** with the arrow. Hover over an icon to see its label. The browser remembers the sidebar setting separately for each portal.
 - **On smaller screens**, open the menu in the header. Choose a page or press **Esc** to close the menu.
 
-Inactive sessions expire after 30 minutes by default. Connected full-screen puzzles stay active.
+Inactive sessions expire after 30 minutes by default. Connected full-screen tests stay active.
 
 ## Explore the dashboard
 
@@ -55,7 +55,7 @@ A fresh demo has **4 completed trainees**, **6 still training** and **2 blocked 
 | --- | --- |
 | **Trainees → Kabir Singh** | Expand a module to see segment marks and attempts. Download his performance report as a PDF or export the whole cohort to Excel. |
 | **Account access → Nisha Menon** | Review the two full-screen exits and see how an admin restores access. |
-| **Roles & difficulty** | Set experience ranges for a role. In **Course editor**, preview a segment and try the puzzle with that profile. Practice leaves trainee records untouched. |
+| **Roles & difficulty** | Set experience ranges for a role. In **Course editor**, preview a segment and try the test with that profile. Practice leaves trainee records untouched. |
 | **Certificates → Preview** | Check the name, completion date and IDs in the standard cream-and-gold certificate, then download the PDF. |
 
 <details>
@@ -83,13 +83,13 @@ For a local test, upload a new employee ID with no email and use the code writte
 Use **Training** to resume your current lesson or assignment, **Modules** to browse your learning path and **Certificate** to check what you still need to do before downloading your certificate. Select the PalC Networks logo to return to **Training**.
 
 1. Sign in as **DEMO01** in a private window. Choose a role and enter your experience to see how the course adapts.
-2. Open the first segment. Play the slides, listen to the notes or read at your own pace. Start the puzzle when you’re ready for full screen.
-3. Pick any tile. After the assignment, switch to the admin window and open the trainee’s report to compare the trainee’s result page with the full attempt history.
+2. Open the first segment. Play the slides, listen to the notes or read at your own pace. Start the test when you’re ready for full screen.
+3. Answer the questions in any order. After the assignment, switch to the admin window and open the trainee’s report to compare the trainee’s result page with the full attempt history.
 4. Open **My profile** to verify an email address for password recovery and deadline reminders. In the local demo, look in `local-mail/` for test messages. Check the bell for deadline and account updates.
 5. After passing every assignment, select **Submit training**. Choose a rating, add an optional comment and select **Send feedback**. The **Download certificate** button then appears.
 
 > [!TIP]
-> If the connection drops during a puzzle, stay in full screen and keep the tab open. The portal checks saved answers and retries pending submissions when you reconnect. Closing the tab can lose unconfirmed answers.
+> If the connection drops during a test, stay in full screen and keep the tab open. The portal checks saved answers and retries pending submissions when you reconnect. Closing the tab can lose unconfirmed answers.
 
 ### Feedback and certificates
 
@@ -112,7 +112,7 @@ Admins can preview and download certificates while feedback is pending. Every PD
 | Change how long new trainees get | Open **Training days** and enter 1 to 365 days (7 by default). People who have already started keep their deadline. |
 | Extend several deadlines | Filter **Trainees**, choose **Select filtered → Manage selected**, then review the names. You can also assign roles, restore access or remove records here. |
 | Help a trainee resume | Open their report. Extend an expired deadline or use **Add questions** to replenish a depleted bank between attempts. |
-| Update an active course | Check question coverage for first attempts and retakes before publishing. Use **Migrate course** on an unfinished enrollment to review which passes carry over. Finish any active puzzle first. |
+| Update an active course | Check question coverage for first attempts and retakes before publishing. Use **Migrate course** on an unfinished enrollment to review which passes carry over. Finish any active test first. |
 | Review engagement | Check the notification bell for completions and feedback. Search the activity log by account and open the **Feedback** sheet in the Excel export for ratings. |
 | Replace a certificate | Revoke it in the trainee’s report, then reissue it. The replacement keeps the completion date and receives a new ID. Existing verification links for the original stop validating. |
 
@@ -122,10 +122,10 @@ See the [recovery and migration guide](docs/admin-guide.md#helping-a-trainee-res
 
 ## Course rules
 
-Trainees have seven days by default, starting when they begin training. A full administrator can change this for new trainees under **Training days**. The default course has **6 modules**, each with **5 segments**. Each segment includes a short slideshow, notes with optional read-aloud audio and a **4 × 4 puzzle**.
+Trainees have seven days by default, starting when they begin training. A full administrator can change this for new trainees under **Training days**. The default course has **6 modules**, each with **5 segments**. Each segment includes a short slideshow, notes with optional read-aloud audio and a **16-question multiple-choice test**.
 
-1. **Choose any tile.** Each tile reveals one question with four choices. Role and experience determine which scenarios appear.
-2. **Pass the segment.** Eight consecutive correct answers finish the puzzle early. Otherwise, continue through all 16 tiles and answer at least 12 correctly (75%).
+1. **Answer in any order.** Each question has four choices. Numbered boxes beside it open any unanswered question and turn green once an answer is submitted. A submitted answer is final and cannot be reopened. Role and experience determine which scenarios appear.
+2. **Pass the segment.** Eight consecutive correct answers finish the test early. Otherwise, continue through all 16 questions and answer at least 12 correctly (75%).
 3. **Learn from the result.** Each finished test shows the score, the topics to revise and the correct answer to every missed question. A failed test repeats that segment’s whole test with fresh questions where available. Earlier passes are kept.
 4. **Unlock the next module.** Pass all five segments.
 5. **Submit the course.** Submit the completed course, then [rate the training to unlock the PDF](#feedback-and-certificates).
@@ -153,7 +153,7 @@ The warning applies across the training course. An admin can restore access and 
 
 Each built-in segment contains 32 cases. The portal uses fresh individual questions first, including reverse matching exercises. When these run short, it builds new two-part questions from eligible cases and checks the prompt against past attempts. No external service is involved. Prepare at least 16 eligible questions per profile and preferably 32 for a standalone retake. Admins receive an alert when fewer than 16 standalone questions remain.
 
-Only one tab or device may control a puzzle. If you close that tab, allow up to 25 seconds before resuming elsewhere.
+Only one tab or device may control a test. If you close that tab, allow up to 25 seconds before resuming elsewhere.
 
 </details>
 
@@ -249,7 +249,7 @@ The assessment instructions include **Back to lesson**. If an assessment start i
 
 The browser tests cover the first-exit warning popup, returning to the assignment, and the second-exit blocked message.
 
-Retakes prefer unused eligible questions, then unused combinations. When those are exhausted, previously used eligible questions fill the remaining tiles. Each puzzle still contains 16 distinct questions with shuffled options. Repetition therefore never blocks another retake, provided the segment contains at least 16 eligible distinct questions for the trainee's profile. Administrators must supply that minimum when authoring a course.
+Retakes prefer unused eligible questions, then unused combinations. When those are exhausted, previously used eligible questions fill the remaining places. Each test still contains 16 distinct questions with shuffled options. Repetition therefore never blocks another retake, provided the segment contains at least 16 eligible distinct questions for the trainee's profile. Administrators must supply that minimum when authoring a course.
 
 GitHub runs the 55 backend tests and the seven browser tests on every push and pull request. See [test.yml](.github/workflows/test.yml). Firefox and Safari have not been verified.
 

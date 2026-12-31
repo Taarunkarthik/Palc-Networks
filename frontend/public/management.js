@@ -58,7 +58,7 @@ function bulkDialog() {
         '<label>Extra days<span><input name="days" type="number" required min="1" max="365" value="3"></span></label><p>Select only unfinished trainees who have started. Overdue extensions start today.</p>',
       unblock:
         "<p>Select blocked accounts only. This clears their full-screen warnings.</p>",
-      role: `<label>New role<span><select name="role">${roles.map((r) => "<option>" + esc(r) + "</option>").join("")}</select></span></label><p>Select unfinished trainees with no open puzzle.</p>`,
+      role: `<label>New role<span><select name="role">${roles.map((r) => "<option>" + esc(r) + "</option>").join("")}</select></span></label><p>Select unfinished trainees with no open test.</p>`,
       manager: `<label>Manager<span><select name="manager"><option value="">No manager</option>${managers.map((m) => `<option value="${esc(m.id)}">${esc(m.name)} · ${esc(m.id)}</option>`).join("")}</select></span></label><p>A team manager sees reports and overdue alerts for their own trainees only.</p>`,
       remove: `<div class="warning">Move ${ids.length} accounts to Trash. Their certificates will be inactive until restored.</div><label>Type REMOVE to confirm<span><input required pattern="REMOVE" name="confirm" autocomplete="off"></span></label>`,
     }[input.value];

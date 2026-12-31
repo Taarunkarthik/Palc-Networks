@@ -37,9 +37,9 @@ The browser uses HTML, CSS and JavaScript served from `frontend/public/`. The No
 
 1. An administrator imports employee records or adds trainees individually. Invitations let employees set their own passwords. Employees can also self-register with an emailed verification code, a phone number kept on their record, and owner approval.
 2. A trainee signs in, selects their role and experience where required, and starts the seven-day course.
-3. Each segment presents lesson material. The trainee confirms completion before starting its puzzle.
-4. The trainee selects any of 16 tiles. Eight consecutive correct answers can pass early. Otherwise, 12 correct answers out of 16 meet the 70% threshold. The server records results and advances eligible progress.
-5. A failed assignment restarts the module. Retakes prioritize fresh eligible questions and combinations, then reuse questions after exhaustion. Each puzzle requires 16 distinct eligible prompts.
+3. Each segment presents lesson material. The trainee confirms completion before starting its test.
+4. The trainee answers 16 multiple-choice questions in any order. A submitted answer cannot be reopened. Eight consecutive correct answers can pass early. Otherwise, 12 correct answers out of 16 meet the 70% threshold. The server records results and advances eligible progress.
+5. A failed assignment restarts the module. Retakes prioritize fresh eligible questions and combinations, then reuse questions after exhaustion. Each test requires 16 distinct eligible prompts.
 6. The first full-screen exit warns the trainee. The second blocks access until an administrator restores it.
 7. After all assignments pass, the trainee submits the course and provides feedback to unlock the certificate download.
 

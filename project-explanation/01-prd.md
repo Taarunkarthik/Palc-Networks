@@ -59,9 +59,9 @@ The default course has 6 modules with 5 segments each, 30 segments in all. A seg
 
 [Screens](05-user-flows-and-screens.md#trainee-screens): S10 to S12 · [Endpoints](06-api-and-integrations.md#trainee-endpoints)
 
-### F5 Puzzle assessments
+### F5 Multiple-choice assessments
 
-Each segment ends with a 4 × 4 grid. Every tile hides one question with four choices. A trainee passes with **8 correct answers in a row**, or **12 correct out of 16 (75%)**. Role and experience decide which questions appear.
+Each segment ends with 16 multiple-choice questions, four choices each, answered in any order. Numbered boxes beside the question open any unanswered one and turn green once an answer is submitted. A submitted answer cannot be reopened. A trainee passes with **8 correct answers in a row**, or **12 correct out of 16 (75%)**. Role and experience decide which questions appear.
 
 [Screens](05-user-flows-and-screens.md#trainee-screens): S13, S14 · [Endpoints](06-api-and-integrations.md#trainee-endpoints)
 
@@ -91,7 +91,7 @@ After all 30 segments, the trainee submits the course and gives a rating from 1 
 
 ### F10 Course editor
 
-Editors change modules, segments, slides, files and questions in a draft, check question coverage, try the puzzle, compare versions and publish. Trainees who already started keep the version they began with.
+Editors change modules, segments, slides, files and questions in a draft, check question coverage, try the test, compare versions and publish. Trainees who already started keep the version they began with.
 
 [Screens](05-user-flows-and-screens.md#administrator-screens): S27, S28 · [Endpoints](06-api-and-integrations.md#course-editing)
 
@@ -161,7 +161,7 @@ These supporting numbers are already in the portal:
 | 6 | As a trainee, I repeat only the segment I failed, so earlier passes still count. | F7 |
 | 7 | As a trainee, I get a reminder before my deadline. | F8 |
 | 8 | As a trainee, I download my certificate after rating the course. | F9 |
-| 9 | As a course editor, I test a puzzle as any role before publishing it. | F10 |
+| 9 | As a course editor, I try a test as any role before publishing it. | F10 |
 | 10 | As an administrator, I restore a blocked trainee after speaking with them. | F6, F11 |
 | 11 | As a team manager, I see only my own team's progress. | F11, F14 |
 | 12 | As an administrator, I find the questions most people get wrong and improve that lesson. | F12 |

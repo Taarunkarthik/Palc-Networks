@@ -17,7 +17,7 @@ Feature numbers (F1 to F15) are defined in the [product requirements](01-prd.md#
 4. The Training page shows the next segment (S10). The trainee opens it.
 5. They go through the slides and notes (S12), then select **I have completed this lesson**, or **Go to assignment** on the last slide.
 6. They read the rules (S13) and select **Start assignment**. The browser goes full screen.
-7. They choose tiles and answer questions (S14).
+7. They answer the questions in any order (S14).
 8. The result page (S16) shows the score and topics to revise. A pass opens the next segment. A fail repeats this one.
 
 **Finishing**
@@ -32,7 +32,7 @@ flowchart TD
   B --> C[Begin training<br>Training days start]
   C --> D[Lesson]
   D --> E[Rules]
-  E --> F[Full-screen puzzle]
+  E --> F[Full-screen test]
   F -->|Pass| G{More segments?}
   F -->|Not passed| H[Result and topics to revise]
   H --> E
@@ -97,7 +97,7 @@ The portal is one page that redraws itself. It uses three special addresses: `/#
 | S11 | Modules | The learning path only | F4 |
 | S12 | Lesson | Files, slides, notes, read-aloud, role note, bookmark and private notes | F4 |
 | S13 | Assignment rules | How to pass and the full-screen rule | F5, F6 |
-| S14 | Puzzle | 16 tiles, then one question with four answers | F5 |
+| S14 | Test | One question with four answers, and 16 numbered boxes to move between questions | F5 |
 | S15 | Warning 1 of 1 | What happened, and a button to return | F6 |
 | S16 | Test result | Score, topics to revise, missed questions with correct answers | F7 |
 | S17 | Certificate | What is left to do, or the download button | F9 |
@@ -117,7 +117,7 @@ The portal is one page that redraws itself. It uses three special addresses: `/#
 | S25 | Account access | Warned and blocked trainees, with Unblock | F6, F11 |
 | S26 | Certificates | Issued certificates, preview and reissue | F9 |
 | S27 | Course editor | Modules, segments, slides, files, questions, coverage, versions and publish | F10 |
-| S28 | Preview and practice | The lesson and puzzle as any role. Nothing is saved. | F10 |
+| S28 | Preview and practice | The lesson and test as any role. Nothing is saved. | F10 |
 | S29 | Roles and difficulty | Roles, with Easy, Medium or Hard for each experience range | F4, F5 |
 | S30 | Events | Create, edit and remove sessions, and see who registered | F13 |
 | S31 | Activity log | The latest 1,000 events, with search | F14 |

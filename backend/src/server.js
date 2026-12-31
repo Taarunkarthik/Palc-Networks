@@ -659,14 +659,14 @@ app.use("/api", async (req, res, next) => {
     if (path === "/practice" && req.method === "POST") {
       const attempt = practice.get(key);
       if (!attempt || attempt.token !== b.token)
-        return fail("Preview expired. Reopen the puzzle.");
+        return fail("Preview expired. Reopen the test.");
       if (b.stop) {
         practice.delete(key);
         return res.json({ ok: true });
       }
       const result = grade(attempt.active, b);
       if (result === false)
-        return fail("Select an unanswered tile and one option.");
+        return fail("Select an unanswered question and one option.");
       if (result) practice.delete(key);
       return res.json({
         active: view(attempt).active,
@@ -694,7 +694,7 @@ app.use("/api", async (req, res, next) => {
           return fail("Choose a role and experience between 0 and 80 years.");
         if (!segment.source && !segment.bank)
           return fail(
-            "Add questions to this segment before trying the puzzle.",
+            "Add questions to this segment before trying the test.",
           );
         const active = newAttempt(
           {
@@ -924,7 +924,7 @@ app.use("/api", async (req, res, next) => {
     !lease(id, key, tabId, "claim")
   )
     return fail(
-      "This puzzle is open in another tab or device. Close it and wait 25 seconds before resuming here.",
+      "This test is open in another tab or device. Close it and wait 25 seconds before resuming here.",
       409,
     );
   // One confirmation covers every retake of the segment.
@@ -1012,7 +1012,7 @@ app.use("/api", async (req, res, next) => {
   if (path === "/answer") {
     const result = grade(a, b);
     if (result === false)
-      return fail("Select an unanswered tile and one option.");
+      return fail("Select an unanswered question and one option.");
     if (b.request) u.lastRequest = { id: b.request, result };
     if (result) {
       finish(u, result);

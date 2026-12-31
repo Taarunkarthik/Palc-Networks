@@ -8,6 +8,7 @@ let user,
   speech,
   quiz = false,
   opened = null,
+  picks = {},
   busy = false,
   exitPending = false,
   twoStepOn = false,
@@ -57,7 +58,7 @@ function paint(html) {
   main.innerHTML = html;
   main.dataset.access = identity?.access || "";
   tick();
-  const heading = main.querySelector(".question h3,.exam h2,.result h2");
+  const heading = main.querySelector(".question h3,.result h2");
   if (heading) {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
@@ -335,7 +336,7 @@ function home(section = "Training") {
    .join("")}</details>`,
    )
    .join("")}</div>
- <p class="foot">Each segment ends with a puzzle. Pass every segment to unlock the next module. If you fail a test, you repeat that segment only.</p>`,
+ <p class="foot">Each segment ends with a test. Pass every segment to unlock the next module. If you fail a test, you repeat that segment only.</p>`,
     section,
   );
   if (section === "Training") loadUpcoming().catch(() => {});
@@ -442,8 +443,8 @@ function listen() {
 }
 function rules() {
   if (preview) return previewRules();
-  shell(`<article class="card result">${icon("grid-2x2")}<small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h2>${esc(current().name)}</h2>
- <p>Pick any of the 16 tiles. Each answer is final. Pass early with 8 correct answers in a row. If your streak breaks, keep going. You can still pass with 12 correct answers out of 16 (75%). You’ll see your score and the topics to revise afterwards. If you fail, you’ll repeat this segment only.</p>
+  shell(`<article class="card result">${icon("list-checks")}<small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h2>${esc(current().name)}</h2>
+ <p>Answer 16 multiple-choice questions in any order. Use the numbered boxes to move between them. Each submitted answer is final. Pass early with 8 correct answers in a row. If your streak breaks, keep going. You can still pass with 12 correct answers out of 16 (75%). You’ll see your score and the topics to revise afterwards. If you fail, you’ll repeat this segment only.</p>
  <div class="warning">${icon("shield-alert")}${user.warningAt ? "You’ve used your warning. Leaving full screen again will block your account." : "Your first full-screen exit gives you one warning for the entire course. A second exit blocks your account."} Reloading or closing this page during the test counts as leaving. Only an administrator can restore access.</div>
  ${btn(user.active ? "Resume assignment" : "Start assignment", "begin()", "maximize")}${btn("Back to lesson", "lesson()", "arrow-left", "bare")}</article>`);
 }
@@ -462,7 +463,8 @@ async function begin() {
     }
     quiz = true;
     opened = null;
-    if (document.fullscreenElement) grid();
+    picks = {};
+    if (document.fullscreenElement) testPage();
     else await onExit();
   } catch (e) {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -470,12 +472,23 @@ async function begin() {
     toast(e.message);
   }
 }
-function grid() {
+// One question at a time, with a numbered box for each question beside it.
+function testPage(i = opened) {
   if (!quiz || !document.fullscreenElement) return;
-  paint(`<div class="exam">${preview ? practiceStop() : ""}<div class="eyebrow">Segment puzzle</div><h2>${esc(current().name)}</h2><p>Choose any available tile.</p>
-  <div class="grid">${user.active.tiles.map((t, i) => "<button " + (!t ? "disabled" : "") + ' onclick="flip(' + i + ')">' + (t ? String(i + 1).padStart(2, "0") : icon("check")) + "</button>").join("")}</div></div>`);
+  const { tiles } = user.active,
+    open = tiles.flatMap((t, n) => (t ? [n] : []));
+  // The server sends answered questions as empty, so they cannot be shown again.
+  if (!tiles[i]) i = open.find((n) => n > (i ?? -1)) ?? open[0];
+  opened = i;
+  const t = tiles[i];
+  paint(`<div class="exam"><div class="examBar"><span class="homeLogo">${brand}</span><div><small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h1>${esc(current().name)}</h1></div><span class="spacer"></span><span class="pill">${icon("list-checks")}${16 - open.length} of 16 answered</span>${preview ? practiceStop() : ""}</div>
+  <div class="lessonLayout"><section class="card question"><small class="tag">Question ${i + 1} of 16</small><h3 id="questionText">${esc(t.question)}</h3>
+  <div role="radiogroup" aria-labelledby="questionText">${t.options.map((s, k) => `<label class="option"><input type="radio" name="choice" value="${k}" ${picks[i] === k ? "checked" : ""} onchange="pick(${k})"><b>${String.fromCharCode(65 + k)}</b><span>${esc(s)}</span></label>`).join("")}</div>
+  <div class="submitAnswer"><button type="button" ${picks[i] == null ? "disabled" : ""} onclick="answer(picks[opened])">Submit answer${icon("arrow-right")}</button><small>You can’t change or reopen a question after you submit it.</small></div></section>
+  <aside class="card questionNav"><h3>Questions</h3><div class="questionBoxes">${tiles.map((q, n) => `<button type="button" class="${!q ? "done" : n === i ? "now" : "light"}" ${q ? `onclick="openQuestion(${n})"` : "disabled"} ${n === i ? 'aria-current="true"' : ""} aria-label="Question ${n + 1}, ${!q ? "answered" : n === i ? "current" : "not answered"}">${n + 1}${q ? "" : icon("check")}</button>`).join("")}</div>
+  <div class="boxKey"><span><i class="done"></i>Answered</span><span><i class="now"></i>Current</span><span><i></i>Not answered</span></div></aside></div></div>`);
 }
-function flip(i) {
+function openQuestion(i) {
   if (
     !quiz ||
     retrying ||
@@ -483,11 +496,12 @@ function flip(i) {
     document.body.classList.contains("disconnected")
   )
     return;
-  opened = i;
-  const t = user.active.tiles[i];
-  paint(
-    `<article class="question">${preview ? practiceStop() : ""}<div class="eyebrow">Tile ${i + 1}</div><h3>${esc(t.question)}</h3>${t.options.map((s, k) => '<button class="option" onclick="answer(' + k + ')">' + String.fromCharCode(65 + k) + ". &nbsp; " + esc(s) + "</button>").join("")}${btn("Choose another tile", "grid()", "grid-2x2", "bare")}</article>`,
-  );
+  testPage(i);
+}
+// A choice is kept while the trainee looks at other questions. Only Submit answer sends it.
+function pick(k) {
+  picks[opened] = k;
+  main.querySelector(".submitAnswer button").disabled = false;
 }
 async function answer(k) {
   if (
@@ -511,7 +525,7 @@ async function answer(k) {
       if (document.fullscreenElement) await document.exitFullscreen();
       if (preview) return previewResult(response.review, result);
       resultPage(response.review);
-    } else grid();
+    } else testPage();
   } catch (e) {
     if (!e.network && !expiredScreen && currentAccount && !preview) {
       quiz = false;

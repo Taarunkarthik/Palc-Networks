@@ -75,7 +75,7 @@ The stylesheets use many nearby values. **For new work, choose from this shorter
 | 6 px | Icon and label |
 | 8 px | Small groups |
 | 12 px | Standard gap |
-| 14 px | Rows and grid tiles |
+| 14 px | Rows |
 | 18 px | Between cards |
 | 26 px | Inside a card |
 
@@ -83,7 +83,6 @@ The stylesheets use many nearby values. **For new work, choose from this shorter
 | --- | --- |
 | 9 to 10 px | Compact inputs and small controls |
 | 12 to 14 px | Buttons, fields and warning boxes |
-| 18 px | Puzzle tiles |
 | 22 to 24 px | Dialogs and cards |
 | 50% | Avatars |
 
@@ -162,17 +161,21 @@ Created with `managementDialog()` or `featureForm()`.
 | Error | Message at the bottom. What the person typed is kept. |
 | Closing | Close button or **Esc** |
 
-### Puzzle tile
+### Test screen
 
-| State | Look |
-| --- | --- |
-| Available | Blue gradient with its number |
-| Hover | Raised 6 px with a glow |
-| Answered | Dark, with a tick. It cannot be opened again. |
-| Loading | A second click is ignored while an answer is saved |
-| Error | The answer is kept in the tab and sent again after reconnecting |
+Drawn by `testPage()` in `app.js`: one question card, and 16 numbered boxes on the right. At 760 px and below, the boxes move under the question.
 
-A tile never shows whether the answer was right until the test ends.
+| Part | State | Look |
+| --- | --- | --- |
+| Question box | Not answered | Faint fill with its number. Opens the question. |
+| Question box | Current | Blue fill |
+| Question box | Answered | Green (`--mint`) with a tick. It cannot be opened again. |
+| Option | Chosen | Blue border and letter. It can still be changed. |
+| Submit answer | No choice yet | Disabled |
+| Whole screen | Saving | A second click is ignored |
+| Whole screen | Connection lost | Dimmed. The answer is kept in the tab and sent again after reconnecting. |
+
+Green means answered, not correct. The screen never shows whether an answer was right until the test ends.
 
 ### Status label
 

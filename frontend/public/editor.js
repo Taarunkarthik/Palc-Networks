@@ -91,8 +91,8 @@ function drawEditor() {
  ${btn("Upload material", "uploadDialog(false)", "upload", "light")}
  <hr><h4>Assignment questions</h4>
  <p>${l.count} questions · ${l.count < 16 ? 16 - l.count + " more needed to publish" : l.custom ? "Custom bank" : "Sample bank"}</p>
- <div class="row rosterTools">${btn("Try puzzle", "openPreview(lessonIndex,true)", "grid-2x2", "light")}${btn("Manage questions", "questionList()", "list-checks")}${btn("Add question", "questionForm()", "plus", "light")}${btn("Upload questions", "uploadDialog(true)", "file-up", "light")}<a href="/api/course/template" download>${icon("sheet")} Excel template</a></div>
- <small>Each puzzle draws 16 matching questions. Provide 32 for a full standalone retake. Later retakes can pair different questions.</small>
+ <div class="row rosterTools">${btn("Try test", "openPreview(lessonIndex,true)", "list-checks", "light")}${btn("Manage questions", "questionList()", "list-checks")}${btn("Add question", "questionForm()", "plus", "light")}${btn("Upload questions", "uploadDialog(true)", "file-up", "light")}<a href="/api/course/template" download>${icon("sheet")} Excel template</a></div>
+ <small>Each test draws 16 matching questions. Provide 32 for a full standalone retake. Later retakes can pair different questions.</small>
  </section>`
      : '<section class="card"><p>Add the first segment to start building this module.</p></section>'
  }`
@@ -445,7 +445,7 @@ function questionForm(q = null, after = null, cancel = null) {
 
 // Keep the published outline and the editor selection intact while rendering the draft.
 let preview = null;
-function openPreview(index, puzzle = false) {
+function openPreview(index, practice = false) {
   const m = currentModule();
   if (!m.lessons.length) return toast("Add a segment to preview this module.");
   preview = {
@@ -457,7 +457,7 @@ function openPreview(index, puzzle = false) {
   };
   outline = catalog.editor;
   user = { module: moduleIndex, segment: index };
-  if (puzzle) previewRules();
+  if (practice) previewRules();
   else previewLesson(index);
 }
 function previewShell(content) {
@@ -479,7 +479,7 @@ function previewLesson(i) {
   const l = current();
   if (!l.files.length && !l.topics.length)
     return previewShell(
-      `<article><h2>${esc(l.name)}</h2><p>This draft segment has no slides or files yet.</p>${previewSteps(outline[user.module])}${btn("Try puzzle", "rules()")}</article>`,
+      `<article><h2>${esc(l.name)}</h2><p>This draft segment has no slides or files yet.</p>${previewSteps(outline[user.module])}${btn("Try test", "rules()")}</article>`,
     );
   lesson();
 }
@@ -487,11 +487,11 @@ function previewRules() {
   const l = current();
   const choices = [...new Set([...roles, ...learners.map((u) => u.role).filter(Boolean)])];
   previewShell(`<article class="card result"><small class="tag">Practice assignment · ${l.count} questions in bank</small>
- <h2>${esc(l.name)}</h2><p>Choose a trainee profile to try the 16-tile assignment. Difficulty follows the selected role’s experience ranges. Practice scores and full-screen exits won’t affect any accounts.</p>
+ <h2>${esc(l.name)}</h2><p>Choose a trainee profile to try the 16-question test. Difficulty follows the selected role’s experience ranges. Practice scores and full-screen exits won’t affect any accounts.</p>
  <form id="profileTest"><label>Role<span><input name="role" required maxlength="60" list="testRoles" value="${esc(preview.role)}"></span></label>
  <datalist id="testRoles">${choices.map((r) => '<option value="' + esc(r) + '"></option>').join("")}</datalist>
  <label>Years of experience<span><input name="years" type="number" min="0" max="80" step="any" required value="${preview.years}"></span></label>
- <p id="levelPreview"></p><button>Start practice puzzle ${icon("maximize")}</button></form>
+ <p id="levelPreview"></p><button>Start practice test ${icon("maximize")}</button></form>
  ${btn("Back to segment", "previewLesson(user.segment)", "arrow-left", "bare")}</article>`);
   const form = document.querySelector("#profileTest");
   form.oninput = () => {
@@ -528,7 +528,8 @@ function previewRules() {
       user.active = r.active;
       quiz = true;
       opened = null;
-      if (document.fullscreenElement) grid();
+      picks = {};
+      if (document.fullscreenElement) testPage();
       else onExit();
     } catch (e) {
       if (document.fullscreenElement) await document.exitFullscreen();

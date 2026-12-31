@@ -788,8 +788,6 @@ summary {
   margin-bottom: 24px;
 }
 .result,
-.question,
-.exam,
 article {
   max-width: 760px;
   margin: 6vh auto;
@@ -817,50 +815,84 @@ article {
   margin: 18px 0;
 }
 .exam {
-  text-align: center;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 4vh 10px;
+  padding: 26px 4vw 44px;
 }
-.exam h2 {
-  margin: 12px 0;
+.examBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  padding-bottom: 18px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--line);
 }
-.grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  width: min(89vw, 65vh, 550px);
-  margin: auto;
-}
-.grid button {
-  aspect-ratio: 1;
-  padding: 0;
-  font-size: clamp(16px, 3vw, 25px);
-  background: linear-gradient(140deg, #557bff, #3b43bf);
-  box-shadow:
-    inset 0 1px 1px #ffffff66,
-    0 5px 0 #222879;
-  border-radius: 18px;
-}
-.grid button:hover:enabled {
-  transform: translateY(-6px);
-  box-shadow: 0 10px 24px #4864ff59;
-}
-.grid button:disabled {
-  background: #23293b;
-  color: #93a0bd;
-  box-shadow: none;
-}
-.question {
-  animation: flip 0.32s ease-out;
+.examBar h1 {
+  font-size: 20px;
+  margin: 4px 0 0;
 }
 .question h3 {
   line-height: 1.45;
   font-size: 23px;
 }
-@keyframes flip {
-  from {
-    transform: perspective(900px) rotateY(88deg);
-  }
+.submitAnswer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-top: 26px;
+}
+.questionBoxes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 18px 0;
+}
+.questionBoxes button {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  font-size: 16px;
+}
+.questionBoxes .done {
+  background: var(--mint);
+  color: #0b2a1f;
+  opacity: 1;
+}
+.questionBoxes .done svg {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+.boxKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.boxKey span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.boxKey i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  border: 1px solid var(--muted);
+}
+.boxKey .done {
+  background: var(--mint);
+  border-color: transparent;
+}
+.boxKey .now {
+  background: var(--blue);
+  border-color: transparent;
 }
 .option {
   margin-bottom: 12px;
@@ -868,7 +900,46 @@ article {
   text-align: left;
   justify-content: flex-start;
   font-size: 16px;
-  padding: 17px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.option input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.option span {
+  min-width: 0;
+}
+.option b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.option:has(:checked) {
+  border-color: #7593ff;
+  box-shadow: 0 0 0 1px #7593ff;
+}
+.option:has(:checked) b {
+  background: var(--blue);
+  border-color: transparent;
+  color: white;
+}
+.option:has(:focus-visible) {
+  outline: 3px solid #86b0ff;
+  outline-offset: 3px;
 }
 #notice:not(:empty) {
   position: fixed;
@@ -1024,11 +1095,16 @@ article {
   .search {
     width: 100%;
   }
-  .grid {
-    gap: 9px;
+  .questionBoxes {
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
   }
-  .grid button {
-    border-radius: 12px;
+  .questionBoxes button {
+    border-radius: 9px;
+    font-size: 14px;
+  }
+  .questionBoxes .done svg {
+    display: none;
   }
   .event small {
     font-size: 11px;
@@ -1048,8 +1124,7 @@ article {
   .barrow {
     font-size: 12px;
   }
-  .result,
-  .question {
+  .result {
     margin: 18px auto;
   }
   .workspace {
@@ -1556,14 +1631,10 @@ article {
 .practiceStop {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: 8px;
 }
 .practiceStop button {
   padding: 7px 12px;
   font-size: 13px;
-}
-.exam:has(.practiceStop) .grid {
-  width: min(89vw, 58vh, 550px);
 }
 .editBody .title .row {
   flex-wrap: wrap;

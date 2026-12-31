@@ -4,7 +4,7 @@ Rules for any AI tool or developer working on this repository. This is a copy of
 
 ## Project summary
 
-The PalC Networks Training Portal is an onboarding course, seven days by default, with role-based lessons, full-screen puzzle tests, reports and PDF certificates. It is one Node.js 24 process with Express 5, a SQLite file and a plain JavaScript frontend. It is working software, so **change it carefully and do not rewrite it**.
+The PalC Networks Training Portal is an onboarding course, seven days by default, with role-based lessons, full-screen multiple-choice tests, reports and PDF certificates. It is one Node.js 24 process with Express 5, a SQLite file and a plain JavaScript frontend. It is working software, so **change it carefully and do not rewrite it**.
 
 Read the document that matches the task:
 

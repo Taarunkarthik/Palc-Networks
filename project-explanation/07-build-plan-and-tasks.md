@@ -27,7 +27,7 @@
 
 - [x] Sign-in, recovery, two-step and company sign-in (F3)
 - [x] Employee upload, invitations and self-registration (F1, F2)
-- [x] Lessons, puzzles, results and retakes (F4, F5, F7)
+- [x] Lessons, tests, results and retakes (F4, F5, F7)
 - [x] Full-screen rule and restoring access (F6)
 - [x] Deadlines and reminders (F8)
 - [x] Feedback and certificates (F9)
@@ -38,7 +38,7 @@
 
 - [x] Sign-in, invitation and registration screens
 - [x] Trainee portal: Training, Modules, Calendar and Certificate
-- [x] Full-screen puzzle, warning and result screens
+- [x] Full-screen test, warning and result screens
 - [x] Admin dashboard, trainee report and analytics
 - [x] Course editor with preview and practice
 - [x] Light and dark mode, and phone layouts

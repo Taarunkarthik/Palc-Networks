@@ -264,7 +264,7 @@ async function restorePending() {
       left ||= entry.path === "exit";
     }
     if (!currentAccount) return;
-    if (quiz && user.active && document.fullscreenElement) grid();
+    if (quiz && user.active && document.fullscreenElement) testPage();
     else {
       quiz = false;
       if (document.fullscreenElement) await document.exitFullscreen();

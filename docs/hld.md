@@ -79,14 +79,14 @@ sequenceDiagram
   P->>D: Save confirmation
   T->>P: Start assignment
   P->>P: Check access and select eligible questions
-  T->>P: Submit tile answers
+  T->>P: Submit answers
   P->>D: Save answers and result
   P-->>T: Pass or restart module
   T->>P: Submit completed course and feedback
   P-->>T: Enable certificate download
 ```
 
-Trainees choose any of 16 tiles. Eight consecutive correct answers pass early, or 12 correct out of 16 pass at the end. Retakes prefer fresh questions and reuse eligible prompts after exhaustion. A first full-screen exit warns the trainee. A second blocks access until an administrator restores it.
+Trainees answer 16 multiple-choice questions in any order. A submitted answer cannot be reopened. Eight consecutive correct answers pass early, or 12 correct out of 16 pass at the end. Retakes prefer fresh questions and reuse eligible prompts after exhaustion. A first full-screen exit warns the trainee. A second blocks access until an administrator restores it.
 
 ### Administration
 

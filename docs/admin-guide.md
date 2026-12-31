@@ -21,11 +21,11 @@ Open **My profile** from the account menu and choose **Set up two-step sign-in**
 
 **Add questions** in a trainee report keeps the original course and progress. It targets the current segment between attempts. Upload a question workbook in the editor format, or leave it blank to pull new custom questions from the same segment in the latest published version. The portal checks profile eligibility, repeats and the remaining pool before saving. For an exhausted segment, provide at least 16 fresh eligible questions.
 
-**Migrate course** appears for unfinished enrollments on an older version. Finish an active puzzle first. Review the number of retained passes, removed passes and outstanding segments before confirming. Matching segment IDs keep their passes, including renamed segments. Recreating a deleted segment assigns a new ID. The trainee resumes at the first incomplete segment and skips previously passed work. The deadline stays unchanged. The report archives attempts for removed segments. Completed training records remain on their original version.
+**Migrate course** appears for unfinished enrollments on an older version. Finish an active test first. Review the number of retained passes, removed passes and outstanding segments before confirming. Matching segment IDs keep their passes, including renamed segments. Recreating a deleted segment assigns a new ID. The trainee resumes at the first incomplete segment and skips previously passed work. The deadline stays unchanged. The report archives attempts for removed segments. Completed training records remain on their original version.
 
 **Deadlines and connections** update in the open portal about every five seconds. When time expires, the assessment pauses without a full-screen strike. Extend the deadline in the report to unlock it again. During a connection loss, stay in full screen and keep the same tab open. The browser queues unconfirmed submissions for that tab and checks the saved attempt on reconnect. Closing the tab can lose unconfirmed work. Confirmed answers persist on the server.
 
-**Inactivity** signs users out after 30 minutes by default. Change `IDLE_MINUTES` in the server environment to adjust the timeout. Connected full-screen puzzles and admin practice sessions remain active. If a prolonged outage ends a session, sign back in using the same tab.
+**Inactivity** signs users out after 30 minutes by default. Change `IDLE_MINUTES` in the server environment to adjust the timeout. Connected full-screen tests and admin practice sessions remain active. If a prolonged outage ends a session, sign back in using the same tab.
 
 ## Managing trainees
 
@@ -70,16 +70,16 @@ Editing a sample bank turns its 32 base questions into a custom bank. The automa
 
 ### Preview before publishing
 
-In Course editor, select Preview module to open its first lesson and use the segment list to jump between lessons. Preview segment opens the selected lesson directly. Try puzzle opens the practice profile form. Choose the role and experience level before starting the full-screen puzzle. It uses the selected draft, the same question filtering and grading as live assignments, and displays the answers for review afterwards.
+In Course editor, select Preview module to open its first lesson and use the segment list to jump between lessons. Preview segment opens the selected lesson directly. Try test opens the practice profile form. Choose the role and experience level before starting the full-screen test. It uses the selected draft, the same question filtering and grading as live assignments, and displays the answers for review afterwards.
 
 Practice uses one temporary attempt per admin session. Each new practice run draws a fresh selection without retaining earlier runs. The second full-screen exit ends practice only. No learner record, restriction, certificate, or publication is created.
 
 
 ### Roles & difficulty
 
-From Overview or Trainees, open Roles & difficulty. Create or rename roles and assign Easy, Medium or Hard to each experience range. Each start year is inclusive and the next start year ends the previous range. Changes apply to the next puzzle. Renames update assigned trainees and retain earlier question tags. Remove hides the role from new assignments and Restore makes it available again.
+From Overview or Trainees, open Roles & difficulty. Create or rename roles and assign Easy, Medium or Hard to each experience range. Each start year is inclusive and the next start year ends the previous range. Changes apply to the next test. Renames update assigned trainees and retain earlier question tags. Remove hides the role from new assignments and Restore makes it available again.
 
-For custom banks, set Difficulty in the editor or Excel. A blank value works at all levels. Provide at least 16 matching questions per profile and use Try puzzle to check coverage before publishing.
+For custom banks, set Difficulty in the editor or Excel. A blank value works at all levels. Provide at least 16 matching questions per profile and use Try test to check coverage before publishing.
 
 
 ### Profile matching

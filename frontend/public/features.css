@@ -11,7 +11,7 @@
 [data-theme="light"] .spotlight .glass {
   color: white;
 }
-[data-theme="light"] .exam .grid button {
+[data-theme="light"] .questionBoxes .done {
   color: white;
 }
 .reportTools {
@@ -142,7 +142,6 @@ header .account {
     .welcome aside,
     .hero,
     .tile,
-    .exam .grid button,
     .question .choices button
   ) {
   color: white;
@@ -375,7 +374,7 @@ button:disabled {
   border-radius: 14px;
   box-shadow: 0 4px 30px #1113;
 }
-.disconnected :is(.exam, .question) {
+.disconnected .exam {
   pointer-events: none;
   opacity: 0.28;
 }

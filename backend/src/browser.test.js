@@ -168,11 +168,37 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
   const attempt = active();
   for (let i = 0; i < 16; i++) {
     const index = 15 - i;
-    await p.locator(".grid button").nth(index).click();
+    const box = p.locator(".questionBoxes button").nth(index);
+    await box.click();
+    await p.getByText(`Question ${index + 1} of 16`).waitFor();
+    // Nothing can be sent until an option is chosen.
+    assert.ok(await p.getByRole("button", { name: "Submit answer" }).isDisabled());
     await p
       .locator(".option")
       .nth((attempt.tiles[index].correct + 1) % 4)
       .click();
+    if (i === 0) {
+      // Choosing alone is not final, and the choice survives a look at another question.
+      assert.equal(await p.locator(".questionBoxes .done").count(), 0);
+      await p.locator(".questionBoxes button").first().click();
+      await p.getByText("Question 1 of 16").waitFor();
+      await box.click();
+      assert.equal(await p.locator(".option input:checked").count(), 1);
+    }
+    await click("Submit answer");
+    if (i === 15) break;
+    // The box turns green, the question is locked and the next open one appears.
+    await p.getByText(`${i + 1} of 16 answered`).waitFor();
+    assert.equal(await p.locator(".questionBoxes .done").count(), i + 1);
+    assert.ok(await box.isDisabled());
+    await p.evaluate((n) => openQuestion(n), index);
+    assert.equal(await p.getByText(`Question ${index + 1} of 16`).count(), 0);
+    if (i === 0) {
+      const refused = await p.evaluate((tile) =>
+        request("answer", { tile, answer: 0, attempt: user.active.attempt }).then(() => "", (e) => e.message), index);
+      assert.match(refused, /unanswered question/);
+      for (const width of [390, 768, 1280]) await go(width);
+    }
   }
   await p.getByText("0 of 16 correct · 0%").waitFor();
   await p.getByRole("heading", { name: "Topics to revise" }).waitFor();
@@ -187,8 +213,9 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
     ),
   );
   for (let i = 0; i < 8; i++) {
-    await p.locator(".grid button").nth(i).click();
+    await p.getByText(`Question ${i + 1} of 16`).waitFor();
     await p.locator(".option").nth(next.tiles[i].correct).click();
+    await click("Submit answer");
   }
   await p.getByText("You passed this assignment!").waitFor();
   db.prepare(
