@@ -42,47 +42,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "c028fa7c-519f-47d4-96e2-02de7ba421c7",
+        "id": "393c1106-96c5-46e4-aefa-456f453ffd81",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nIntroduction to Data Privacy & Protection\nBirthday mailing  /  Production logs\nPALC NETWORKS  |  MODULE 03  |  SEGMENT 1 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY\nIntroduction to Data Privacy & Protection\nBirthday mailing  /  Production logs\nPALC NETWORKS  |  MODULE 03  |  SEGMENT 1 OF 5\n"
        },
        {
-        "id": "11f4af1c-6299-44a6-8c9c-e931780f9e1e",
+        "id": "51f2cb61-d0f3-4ed2-90eb-ea838d039af9",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nBirthday mailing\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: HR is preparing birthday greetings.\nRisk: The full export includes unrelated salaries.\nEvidence: A report listing only the required birthday fields.\nUse the approved birthday report.\n"
+        "text": "01  |  DATA PRIVACY\nBirthday mailing\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: HR is preparing birthday greetings.\n•  The full export includes unrelated salaries.\n•  Check the fields before exporting. Names and birthdays can support the greeting; salaries, \naccount numbers and full personnel histories do not help.\n•  Evidence to keep: a report listing only the required birthday fields.\nUse the approved birthday report.\n"
        },
        {
-        "id": "5b8ca702-9c92-45dd-a515-2367b1265c71",
+        "id": "320df033-82e2-440a-b111-abe19d718412",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nProduction logs\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: An engineer needs to trace a client fault.\nRisk: A personal copy exposes customer identifiers.\nEvidence: The approved troubleshooting workspace.\nInvestigate inside the client environment.\n"
+        "text": "01  |  DATA PRIVACY\nProduction logs\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: An engineer needs to trace a client fault.\n•  A personal copy exposes customer identifiers.\n•  Run the diagnostic in the client's approved workspace. Mask usernames and IP addresses \nbefore adding an extract to a support ticket.\n•  Evidence to keep: the approved troubleshooting workspace.\nInvestigate inside the client environment.\n"
        },
        {
-        "id": "4adfcf55-89e1-432c-ad6f-c8d53c439e50",
+        "id": "a8672e9a-5692-4ba8-ae16-4f393eaf02bd",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nContact lists\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: Sales wants to reuse a customer list.\nRisk: An unrelated campaign exceeds the original purpose.\nEvidence: The documented scope of the campaign.\nCheck permission for the new purpose.\n"
+        "text": "01  |  DATA PRIVACY\nContact lists\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: Sales wants to reuse a customer list.\n•  An unrelated campaign exceeds the original purpose.\n•  An address supplied for account support does not automatically belong on a marketing list. \nCheck the notice and the approved purpose before reusing it.\n•  Evidence to keep: the documented scope of the campaign.\nCheck permission for the new purpose.\n"
        },
        {
-        "id": "feb00b0b-885c-4dd5-9cc2-b6b070d63e1e",
+        "id": "d7fb23d1-69c2-4698-ba95-1a0acaeef7bc",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nWorking copies\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: A contractor asks to keep client records.\nRisk: A former team member retains personal information.\nEvidence: The closure checklist for the engagement.\nReturn the records through the agreed process.\n"
+        "text": "01  |  DATA PRIVACY\nWorking copies\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: A contractor asks to keep client records.\n•  A former team member retains personal information.\n•  At project close, check who still holds working copies. Follow the agreed return or disposal \ninstructions and document completion.\n•  Evidence to keep: the closure checklist for the engagement.\nReturn the records through the agreed process.\n"
        },
        {
-        "id": "a57c5680-5d95-4ef5-bc36-506bc1db6174",
+        "id": "59543323-bb2f-405c-ae50-d469d3c2c01e",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nHR is preparing birthday greetings.\n02\nAn engineer needs to trace a client fault.\n03\nSales wants to reuse a customer list.\n04\nA contractor asks to keep client records.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "01  |  DATA PRIVACY\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nHR is preparing birthday greetings.\n02\nAn engineer needs to trace a client fault.\n03\nSales wants to reuse a customer list.\n04\nA contractor asks to keep client records.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "c028fa7c-519f-47d4-96e2-02de7ba421c7",
+       "11f4af1c-6299-44a6-8c9c-e931780f9e1e",
+       "5b8ca702-9c92-45dd-a515-2367b1265c71",
+       "4adfcf55-89e1-432c-ad6f-c8d53c439e50",
+       "feb00b0b-885c-4dd5-9cc2-b6b070d63e1e",
+       "a57c5680-5d95-4ef5-bc36-506bc1db6174"
       ]
      }
     ],
@@ -895,47 +903,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "629369c3-8e93-4cd6-a1b5-3cd7511299a7",
+        "id": "76142d30-e2a5-4221-8d46-5201a5bcec2c",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nGlobal Data Privacy Regulations\nIndian operations  /  European customers\nPALC NETWORKS  |  MODULE 03  |  SEGMENT 2 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY\nGlobal Data Privacy Regulations\nIndian operations  /  European customers\nPALC NETWORKS  |  MODULE 03  |  SEGMENT 2 OF 5\n"
        },
        {
-        "id": "c9ff2166-fd05-4130-bfd0-c5f13e15011e",
+        "id": "6ec40d0e-f37f-4174-87e0-55b7e2263089",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nIndian operations\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: A new digital employee form is proposed in India.\nRisk: Employees may misunderstand the purpose. Evidence: The reviewed employee notice.\nAsk Privacy to review the collection notice.\n"
+        "text": "02  |  DATA PRIVACY\nIndian operations\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: A new digital employee form is proposed in India.\n•  Employees may misunderstand the purpose.\n•  Before launching the form, list the fields, their purposes and the people who can view them. \nGive Privacy the proposed notice for review.\n•  Evidence to keep: the reviewed employee notice.\nAsk Privacy to review the collection notice.\n"
        },
        {
-        "id": "4ad21f5c-30ff-4192-8d02-8b15dabd186e",
+        "id": "b9aca320-27cc-4e30-bc62-26a1aad208a6",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nEuropean customers\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: An EU customer requests information about profiling.\nRisk: Unreviewed profiling may affect people's rights.\nEvidence: The registered rights request.\nRoute the request to the privacy team.\n"
+        "text": "02  |  DATA PRIVACY\nEuropean customers\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: An EU customer requests information about profiling.\n•  Unreviewed profiling may affect people's rights.\n•  Capture the customer's request in their own words. Record when it arrived and ask Privacy to \ncoordinate a verified response.\n•  Evidence to keep: the registered rights request.\nRoute the request to the privacy team.\n"
        },
        {
-        "id": "fcc668fa-ebd6-45ea-b324-59a9f2a88533",
+        "id": "53e42f4b-8d09-474f-8012-bc0aa0bc2dd9",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nUK support\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: A UK client wants overseas support access.\nRisk: Remote access may trigger transfer requirements.\nEvidence: The approved UK transfer assessment.\nReview the applicable transfer safeguards.\n"
+        "text": "02  |  DATA PRIVACY\nUK support\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: A UK client wants overseas support access.\n•  Remote access may trigger transfer requirements.\n•  Identify both the support organisation and the country from which staff connect. Give the \nreviewer those details before enabling access.\n•  Evidence to keep: the approved UK transfer assessment.\nReview the applicable transfer safeguards.\n"
        },
        {
-        "id": "29d9aa27-a812-426d-9edd-9de37c103dc9",
+        "id": "bf15ccb0-0575-4c52-8e19-6f581cd02e57",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nUS clients\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: A California client adds privacy terms.\nRisk: A generic global checklist misses client obligations.\nEvidence: The current contract and jurisdiction review.\nCheck the applicable state and contract requirements.\n"
+        "text": "02  |  DATA PRIVACY\nUS clients\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: A California client adds privacy terms.\n•  A generic global checklist misses client obligations.\n•  Record the client's contractual limits alongside the jurisdiction involved. Ask Legal or Privacy \nto resolve conflicting instructions.\n•  Evidence to keep: the current contract and jurisdiction review.\nCheck the applicable state and contract requirements.\n"
        },
        {
-        "id": "db2ebfc5-2d2b-48b2-8b9a-faee2b4bfa5e",
+        "id": "8ff36eb1-52c6-43e9-975e-30a4184fbc67",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA new digital employee form is proposed in India.\n02\nAn EU customer requests information about profiling.\n03\nA UK client wants overseas support access.\n04\nA California client adds privacy terms.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "02  |  DATA PRIVACY\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA new digital employee form is proposed in India.\n02\nAn EU customer requests information about profiling.\n03\nA UK client wants overseas support access.\n04\nA California client adds privacy terms.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "629369c3-8e93-4cd6-a1b5-3cd7511299a7",
+       "c9ff2166-fd05-4130-bfd0-c5f13e15011e",
+       "4ad21f5c-30ff-4192-8d02-8b15dabd186e",
+       "fcc668fa-ebd6-45ea-b324-59a9f2a88533",
+       "29d9aa27-a812-426d-9edd-9de37c103dc9",
+       "db2ebfc5-2d2b-48b2-8b9a-faee2b4bfa5e"
       ]
      }
     ],
@@ -1748,47 +1764,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "bb3e3978-4033-48a7-aff5-e0763dbc6b94",
+        "id": "b70aaa58-83dc-4172-800f-7775c561068a",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nUnderstanding PII and Sensitive Information\nDirect identifiers  /  Indirect identification\nPALC NETWORKS  |  MODULE 03  |  SEGMENT 3 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY\nUnderstanding PII and Sensitive Information\nDirect identifiers  /  Indirect identification\nPALC NETWORKS  |  MODULE 03  |  SEGMENT 3 OF 5\n"
        },
        {
-        "id": "b5357475-19dd-4671-be96-edd96f5221a9",
+        "id": "14573684-a635-4db1-b7d3-6a082197df71",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nDirect identifiers\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: A spreadsheet contains named work email addresses.\nRisk: Each address identifies a person.\nEvidence: The classification for named contacts.\nTreat the contact list as personal information.\n"
+        "text": "03  |  DATA PRIVACY\nDirect identifiers\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: A spreadsheet contains named work email addresses.\n•  Each address identifies a person.\n•  A work address can identify one employee even when it belongs to a company domain. \nInclude it when classifying an export.\n•  Evidence to keep: the classification for named contacts.\nTreat the contact list as personal information.\n"
        },
        {
-        "id": "381b2722-e159-4e36-b138-a0a7520786c6",
+        "id": "132e0033-334c-4885-b098-6e34ef9cf537",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nIndirect identification\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: A report names one rare role and location.\nRisk: A unique combination reveals identity.\nEvidence: The small-group identification review.\nReview whether coworkers can identify the person.\n"
+        "text": "03  |  DATA PRIVACY\nIndirect identification\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: A report names one rare role and location.\n•  A unique combination reveals identity.\n•  Try reading the table as a colleague who knows the team. Combining location, title and shift \ncan single out one person even after names are removed.\n•  Evidence to keep: the small-group identification review.\nReview whether coworkers can identify the person.\n"
        },
        {
-        "id": "30c0f849-18b0-42b8-a4d9-9ea19e5f6aa5",
+        "id": "fb8c153a-9dcb-452e-8116-e1c6fd732bc6",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nFinancial details\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: Payroll receives account details for payment.\nRisk: Bank details could be misused.\nEvidence: The payroll access list.\nRestrict access to authorised payroll staff.\n"
+        "text": "03  |  DATA PRIVACY\nFinancial details\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: Payroll receives account details for payment.\n•  Bank details could be misused.\n•  Keep bank instructions within the payroll workflow. Verify the recipient and limit the export to \nthe fields required for payment.\n•  Evidence to keep: the payroll access list.\nRestrict access to authorised payroll staff.\n"
        },
        {
-        "id": "8e52c5ed-d49f-44ba-87b0-cc367c3d3530",
+        "id": "c964e644-0cec-40ac-a7b8-0645d8d9f208",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nHealth records\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: A manager wants an employee's diagnosis.\nRisk: Medical history could be disclosed unnecessarily.\nEvidence: The approved adjustment summary.\nShare only the authorised work adjustment.\n"
+        "text": "03  |  DATA PRIVACY\nHealth records\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: A manager wants an employee's diagnosis.\n•  Medical history could be disclosed unnecessarily.\n•  A manager may need to know a work adjustment. Route requests for the underlying diagnosis \nthrough the authorised benefits or HR process.\n•  Evidence to keep: the approved adjustment summary.\nShare only the authorised work adjustment.\n"
        },
        {
-        "id": "1d93fc90-7700-47c8-8c42-7b7d521a3ebd",
+        "id": "247ef8ef-5ecf-443a-af09-d9318728aadb",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA spreadsheet contains named work email addresses.\n02\nA report names one rare role and location.\n03\nPayroll receives account details for payment.\n04\nA manager wants an employee's diagnosis.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "03  |  DATA PRIVACY\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA spreadsheet contains named work email addresses.\n02\nA report names one rare role and location.\n03\nPayroll receives account details for payment.\n04\nA manager wants an employee's diagnosis.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "bb3e3978-4033-48a7-aff5-e0763dbc6b94",
+       "b5357475-19dd-4671-be96-edd96f5221a9",
+       "381b2722-e159-4e36-b138-a0a7520786c6",
+       "30c0f849-18b0-42b8-a4d9-9ea19e5f6aa5",
+       "8e52c5ed-d49f-44ba-87b0-cc367c3d3530",
+       "1d93fc90-7700-47c8-8c42-7b7d521a3ebd"
       ]
      }
     ],
@@ -2601,47 +2625,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "3c772dc6-45ac-448e-b23f-5ea97929fe20",
+        "id": "8f29392e-4075-4e09-a904-bbf21843dc66",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nData Identification and Minimisation\nEvent planning  /  Headcount\nPALC NETWORKS  |  MODULE 03  |  SEGMENT 4 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY\nData Identification and Minimisation\nEvent planning  /  Headcount\nPALC NETWORKS  |  MODULE 03  |  SEGMENT 4 OF 5\n"
        },
        {
-        "id": "7b59dab9-08d7-42a5-914c-d3242a5adff4",
+        "id": "4f5fe6dc-ab5c-49e8-9199-214c065ad5e6",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nEvent planning\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: An organiser requests the entire HR database.\nRisk: Unneeded employee fields spread to organisers.\nEvidence: The event field list.\nSelect only names and attendance details.\n"
+        "text": "04  |  DATA PRIVACY\nEvent planning\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: An organiser requests the entire HR database.\n•  Unneeded employee fields spread to organisers.\n•  Start with the event decision and work backwards to the fields it requires. Exclude personal \naddresses and unrelated employment details.\n•  Evidence to keep: the event field list.\nSelect only names and attendance details.\n"
        },
        {
-        "id": "3506b4ca-6aff-444e-9483-cce5eb6608b0",
+        "id": "16ef065b-adc6-48c1-8ad2-350435b2dda9",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nHeadcount\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: Finance wants staffing totals by region.\nRisk: Individual salaries reveal more than the task needs.\nEvidence: The grouped headcount report.\nProvide aggregated counts.\n"
+        "text": "04  |  DATA PRIVACY\nHeadcount\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: Finance wants staffing totals by region.\n•  Individual salaries reveal more than the task needs.\n•  Check small groups before releasing a summary. A total for a one-person team can disclose \nthat individual's pay.\n•  Evidence to keep: the grouped headcount report.\nProvide aggregated counts.\n"
        },
        {
-        "id": "07f20a52-94e3-4eff-a13e-59e0bdf86354",
+        "id": "c65537d4-613b-4bdf-8d3b-25c41a06c7b0",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nTesting\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: Developers need realistic example records.\nRisk: Production identifiers reach a test environment.\nEvidence: The synthetic test fixture.\nBuild synthetic test records.\n"
+        "text": "04  |  DATA PRIVACY\nTesting\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: Developers need realistic example records.\n•  Production identifiers reach a test environment.\n•  Create fictional names and identifiers that exercise the same validation rules. Keep genuine \ncustomer details out of test fixtures.\n•  Evidence to keep: the synthetic test fixture.\nBuild synthetic test records.\n"
        },
        {
-        "id": "3c902a5f-d3ae-4e8f-9cfd-66e9518543de",
+        "id": "71133b71-e372-4bf5-9bac-6e7ca7979c50",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nFree text\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: A ticket includes a pasted customer history.\nRisk: Identifiers survive in narrative fields.\nEvidence: The reviewed ticket extract.\nRedact irrelevant names before sharing.\n"
+        "text": "04  |  DATA PRIVACY\nFree text\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: A ticket includes a pasted customer history.\n•  Identifiers survive in narrative fields.\n•  Read the narrative as well as the labelled fields. Remove unrelated names from pasted \nemails, screenshots and error descriptions.\n•  Evidence to keep: the reviewed ticket extract.\nRedact irrelevant names before sharing.\n"
        },
        {
-        "id": "ad2c95b7-8785-479b-9bf4-520d2f9bea08",
+        "id": "f3d14d38-6a3c-4519-b25b-fc3ed521dd36",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nAn organiser requests the entire HR database.\n02\nFinance wants staffing totals by region.\n03\nDevelopers need realistic example records.\n04\nA ticket includes a pasted customer history.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "04  |  DATA PRIVACY\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nAn organiser requests the entire HR database.\n02\nFinance wants staffing totals by region.\n03\nDevelopers need realistic example records.\n04\nA ticket includes a pasted customer history.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "3c772dc6-45ac-448e-b23f-5ea97929fe20",
+       "7b59dab9-08d7-42a5-914c-d3242a5adff4",
+       "3506b4ca-6aff-444e-9483-cce5eb6608b0",
+       "07f20a52-94e3-4eff-a13e-59e0bdf86354",
+       "3c902a5f-d3ae-4e8f-9cfd-66e9518543de",
+       "ad2c95b7-8785-479b-9bf4-520d2f9bea08"
       ]
      }
     ],
@@ -3454,47 +3486,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "83bdb438-8200-4d25-8830-b2d9c5ce7581",
+        "id": "e8ea412b-792a-4f36-9be2-a137b3e5ca9d",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nEmployee and Candidate Data Protection\nRecruitment  /  Interview panels\nPALC NETWORKS  |  MODULE 03  |  SEGMENT 5 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY\nEmployee and Candidate Data Protection\nRecruitment  /  Interview panels\nPALC NETWORKS  |  MODULE 03  |  SEGMENT 5 OF 5\n"
        },
        {
-        "id": "e79f445f-24c9-40cc-b235-b5dfcf2fb31a",
+        "id": "ce89498a-6b35-41a6-a7bf-e694308f2ff7",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nRecruitment\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: A recruiter asks candidates for banking details at screening.\nRisk: Financial data is collected too early.\nEvidence: The approved application form.\nLimit intake to screening requirements.\n"
+        "text": "05  |  DATA PRIVACY\nRecruitment\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: A recruiter asks candidates for banking details at screening.\n•  Financial data is collected too early.\n•  At screening, ask what the panel needs to assess qualifications. Collect payment information \nlater through the approved onboarding process.\n•  Evidence to keep: the approved application form.\nLimit intake to screening requirements.\n"
        },
        {
-        "id": "3e598524-0559-4b97-852e-f62dbbfc210a",
+        "id": "a5bd029a-9f34-443a-8ca8-46711d7eca75",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nInterview panels\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: An interviewer asks for a complete candidate folder.\nRisk: Unrelated identity records reach the panel.\nEvidence: The panel access scope.\nGive access to the interview materials only.\n"
+        "text": "05  |  DATA PRIVACY\nInterview panels\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: An interviewer asks for a complete candidate folder.\n•  Unrelated identity records reach the panel.\n•  Share a restricted interview pack. Separate evaluation notes from identity documents and \nlimit access to the interview panel.\n•  Evidence to keep: the panel access scope.\nGive access to the interview materials only.\n"
        },
        {
-        "id": "0b827239-c9db-47af-8cdd-99a4e065ca87",
+        "id": "f6f3ae56-95df-4664-b1c4-c1be99fa2015",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nBenefits\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: An insurer requests medical documents.\nRisk: Health information reaches an unintended party.\nEvidence: The verified benefits handoff.\nConfirm the authorised recipient and secure channel.\n"
+        "text": "05  |  DATA PRIVACY\nBenefits\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: An insurer requests medical documents.\n•  Health information reaches an unintended party.\n•  Confirm the recipient using an approved contact and share only the documents required for \nthe claim. Record the handoff.\n•  Evidence to keep: the verified benefits handoff.\nConfirm the authorised recipient and secure channel.\n"
        },
        {
-        "id": "bd562252-cda2-40fb-bfb5-4fbb6d3cecdf",
+        "id": "4f842d89-1d00-4e76-afe2-621d49067c4d",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nTalent pools\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: A past applicant is considered for a new campaign.\nRisk: An old CV is reused beyond its purpose. Evidence: The recorded reuse decision.\nCheck the notice and permitted reuse.\n"
+        "text": "05  |  DATA PRIVACY\nTalent pools\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: A past applicant is considered for a new campaign.\n•  An old CV is reused beyond its purpose.\n•  Check the original notice and retention period before approaching a former candidate. Ask \nRecruitment or Privacy to resolve unclear permissions.\n•  Evidence to keep: the recorded reuse decision.\nCheck the notice and permitted reuse.\n"
        },
        {
-        "id": "22a58ab6-6efd-4df1-b69d-95e6bbdb278a",
+        "id": "d70305b6-1b74-4bcc-aebd-b940d4069776",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA recruiter asks candidates for banking details at screening.\n02\nAn interviewer asks for a complete candidate folder.\n03\nAn insurer requests medical documents.\n04\nA past applicant is considered for a new campaign.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "05  |  DATA PRIVACY\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA recruiter asks candidates for banking details at screening.\n02\nAn interviewer asks for a complete candidate folder.\n03\nAn insurer requests medical documents.\n04\nA past applicant is considered for a new campaign.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "83bdb438-8200-4d25-8830-b2d9c5ce7581",
+       "e79f445f-24c9-40cc-b235-b5dfcf2fb31a",
+       "3e598524-0559-4b97-852e-f62dbbfc210a",
+       "0b827239-c9db-47af-8cdd-99a4e065ca87",
+       "bd562252-cda2-40fb-bfb5-4fbb6d3cecdf",
+       "22a58ab6-6efd-4df1-b69d-95e6bbdb278a"
       ]
      }
     ],
@@ -4314,47 +4354,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "e11cbc61-99bf-4186-89de-982b96b79bbb",
+        "id": "803d608c-f046-4fc6-bcff-a277ae9e18f2",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nSecure Data Handling and Storage\nLocal downloads  /  Cloud drives\nPALC NETWORKS  |  MODULE 04  |  SEGMENT 1 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nSECURE DATA HANDLING\nSecure Data Handling and Storage\nLocal downloads  /  Cloud drives\nPALC NETWORKS  |  MODULE 04  |  SEGMENT 1 OF 5\n"
        },
        {
-        "id": "2f6705fb-bcb3-4e67-bcce-c9c92dcf997c",
+        "id": "51d69752-84e1-4cf7-b78b-bb7673bda82b",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nLocal downloads\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: A remote worker saves a client file to a home PC.\nRisk: An unmanaged copy escapes company controls.\nEvidence: The managed storage location.\nMove work to the approved managed environment.\n"
+        "text": "01  |  SECURE DATA HANDLING\nLocal downloads\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: A remote worker saves a client file to a home PC.\n•  An unmanaged copy escapes company controls.\n•  Open the file inside the managed workspace. Check the downloads folder for accidental \ncopies and follow the approved cleanup procedure.\n•  Evidence to keep: the managed storage location.\nMove work to the approved managed environment.\n"
        },
        {
-        "id": "62c3e7f7-8d40-4a02-8ee7-d9a7c4ec0c83",
+        "id": "f70cc9be-3a9d-4dab-929f-56429d2ee12d",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nCloud drives\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: A team needs to collaborate on a confidential forecast.\nRisk: Consumer cloud sharing exposes the forecast.\nEvidence: The workspace permission record.\nUse the restricted company workspace.\n"
+        "text": "01  |  SECURE DATA HANDLING\nCloud drives\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: A team needs to collaborate on a confidential forecast.\n•  Consumer cloud sharing exposes the forecast.\n•  Create a restricted project folder and name its members. Verify permissions before uploading \nthe first confidential document.\n•  Evidence to keep: the workspace permission record.\nUse the restricted company workspace.\n"
        },
        {
-        "id": "5193595a-4ac8-4ae0-8061-c087433fbff3",
+        "id": "fbe6e0a6-2aa3-4b7a-a324-a4b2d99c9a39",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nAttachments\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: A colleague wants a payroll file on personal email.\nRisk: A private inbox retains a sensitive copy.\nEvidence: The approved transfer receipt.\nUse the approved protected transfer channel.\n"
+        "text": "01  |  SECURE DATA HANDLING\nAttachments\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: A colleague wants a payroll file on personal email.\n•  A private inbox retains a sensitive copy.\n•  Verify the recipient and use the authorised transfer service. A personal mailbox creates \nanother copy outside normal access and retention controls.\n•  Evidence to keep: the approved transfer receipt.\nUse the approved protected transfer channel.\n"
        },
        {
-        "id": "155d381c-3375-4ff4-a1b3-aa1acb790841",
+        "id": "6e235f6c-d151-4ba6-9119-d96656c38fa1",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nPortable media\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: A technician proposes copying logs to a spare USB stick.\nRisk: A lost device exposes log data.\nEvidence: The device authorisation record.\nUse an authorised protected transfer device.\n"
+        "text": "01  |  SECURE DATA HANDLING\nPortable media\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: A technician proposes copying logs to a spare USB stick.\n•  A lost device exposes log data.\n•  Check that the transfer is authorised and the device is protected. Keep a record of custody \nand remove the working copy as instructed.\n•  Evidence to keep: the device authorisation record.\nUse an authorised protected transfer device.\n"
        },
        {
-        "id": "2704c6ca-94c4-4c84-bfc4-f7d79fcbff10",
+        "id": "68700d41-4d1e-480e-96a1-e99f62c561b3",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA remote worker saves a client file to a home PC.\n02\nA team needs to collaborate on a confidential forecast.\n03\nA colleague wants a payroll file on personal email.\n04\nA technician proposes copying logs to a spare USB stick.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "01  |  SECURE DATA HANDLING\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA remote worker saves a client file to a home PC.\n02\nA team needs to collaborate on a confidential forecast.\n03\nA colleague wants a payroll file on personal email.\n04\nA technician proposes copying logs to a spare USB stick.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "e11cbc61-99bf-4186-89de-982b96b79bbb",
+       "2f6705fb-bcb3-4e67-bcce-c9c92dcf997c",
+       "62c3e7f7-8d40-4a02-8ee7-d9a7c4ec0c83",
+       "5193595a-4ac8-4ae0-8061-c087433fbff3",
+       "155d381c-3375-4ff4-a1b3-aa1acb790841",
+       "2704c6ca-94c4-4c84-bfc4-f7d79fcbff10"
       ]
      }
     ],
@@ -5167,47 +5215,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "625ad0c8-7853-4e21-bf7a-307224e5a548",
+        "id": "4c70f5a6-e60c-4790-ab86-4ea9b4633fd5",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nAccess Control and Data Sharing\nRecipients  /  Shared links\nPALC NETWORKS  |  MODULE 04  |  SEGMENT 2 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nSECURE DATA HANDLING\nAccess Control and Data Sharing\nRecipients  /  Shared links\nPALC NETWORKS  |  MODULE 04  |  SEGMENT 2 OF 5\n"
        },
        {
-        "id": "c787f0f1-57d3-4ad7-bc4e-321e593c625a",
+        "id": "cbca67b3-07e0-4c35-b34b-ad9a80e7bb83",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nRecipients\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: An external email address is suggested by autocomplete.\nRisk: A similar name receives the attachment. Evidence: The confirmed recipient details.\nVerify the exact recipient before sending.\n"
+        "text": "02  |  SECURE DATA HANDLING\nRecipients\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: An external email address is suggested by autocomplete.\n•  A similar name receives the attachment.\n•  Read the full address, organisation and attachment name. Pause if autocomplete supplies a \nfamiliar name at an unfamiliar domain.\n•  Evidence to keep: the confirmed recipient details.\nVerify the exact recipient before sending.\n"
        },
        {
-        "id": "33f3163a-8dd9-4ac1-9675-61cd55f82b4f",
+        "id": "10b6fc73-06d1-4938-b7f8-b510bc611d2e",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nShared links\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: A project folder uses an open link.\nRisk: Anyone with the URL can read the folder.\nEvidence: The named-user permission list.\nRestrict access to named authorised people.\n"
+        "text": "02  |  SECURE DATA HANDLING\nShared links\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: A project folder uses an open link.\n•  Anyone with the URL can read the folder.\n•  Review who can open the link without signing in. Replace public access with named recipients \nand check inherited folder permissions.\n•  Evidence to keep: the named-user permission list.\nRestrict access to named authorised people.\n"
        },
        {
-        "id": "8c127fd4-9da3-4e37-8752-3e3a962d4e7f",
+        "id": "aff9a70c-e501-423a-bd96-d7d46f42bfcc",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nRole changes\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: A transferred employee still sees payroll.\nRisk: Previous duties leave excessive access.\nEvidence: The updated access review.\nRemove the obsolete entitlement.\n"
+        "text": "02  |  SECURE DATA HANDLING\nRole changes\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: A transferred employee still sees payroll.\n•  Previous duties leave excessive access.\n•  Compare current duties with existing permissions. Remove the old role's access and \ndocument the manager's review.\n•  Evidence to keep: the updated access review.\nRemove the obsolete entitlement.\n"
        },
        {
-        "id": "2d27d113-2b94-413e-8bbc-717e17510c65",
+        "id": "bff30678-15f8-4a2d-8b01-f25f5a3c81cd",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nTemporary access\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: A vendor needs one file for a week.\nRisk: Broad access persists after the task.\nEvidence: The expiry and approved scope.\nGrant time-limited access to that file.\n"
+        "text": "02  |  SECURE DATA HANDLING\nTemporary access\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: A vendor needs one file for a week.\n•  Broad access persists after the task.\n•  Specify the file, named vendor contact and end date. Verify that access actually expires when \nthe support task closes.\n•  Evidence to keep: the expiry and approved scope.\nGrant time-limited access to that file.\n"
        },
        {
-        "id": "28a0a393-0374-4e99-8b5b-c05f1a4b7861",
+        "id": "ced62368-54ff-46e6-8ea9-8ef80e878c22",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nAn external email address is suggested by autocomplete.\n02\nA project folder uses an open link.\n03\nA transferred employee still sees payroll.\n04\nA vendor needs one file for a week.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "02  |  SECURE DATA HANDLING\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nAn external email address is suggested by autocomplete.\n02\nA project folder uses an open link.\n03\nA transferred employee still sees payroll.\n04\nA vendor needs one file for a week.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "625ad0c8-7853-4e21-bf7a-307224e5a548",
+       "c787f0f1-57d3-4ad7-bc4e-321e593c625a",
+       "33f3163a-8dd9-4ac1-9675-61cd55f82b4f",
+       "8c127fd4-9da3-4e37-8752-3e3a962d4e7f",
+       "2d27d113-2b94-413e-8bbc-717e17510c65",
+       "28a0a393-0374-4e99-8b5b-c05f1a4b7861"
       ]
      }
     ],
@@ -6020,47 +6076,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "f654cf54-1de0-4b1a-ba52-7f2419ebf7db",
+        "id": "ab7c57db-e628-411c-b833-02005191f923",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nData Retention and Secure Deletion\nScheduled disposal  /  Legal hold\nPALC NETWORKS  |  MODULE 04  |  SEGMENT 3 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nSECURE DATA HANDLING\nData Retention and Secure Deletion\nScheduled disposal  /  Legal hold\nPALC NETWORKS  |  MODULE 04  |  SEGMENT 3 OF 5\n"
        },
        {
-        "id": "7d0ff01c-f11e-4c9d-ab4b-b75fbca1a62e",
+        "id": "eff4fddf-e945-425b-a743-77a4b862144a",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nScheduled disposal\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: A recruitment record reaches its retention date.\nRisk: Routine deletion could destroy required evidence.\nEvidence: The retention decision.\nCheck the schedule and any hold before disposal.\n"
+        "text": "03  |  SECURE DATA HANDLING\nScheduled disposal\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: A recruitment record reaches its retention date.\n•  Routine deletion could destroy required evidence.\n•  Find the approved schedule for this record category. Confirm the start date and check for an \nactive hold before disposal.\n•  Evidence to keep: the retention decision.\nCheck the schedule and any hold before disposal.\n"
        },
        {
-        "id": "70e51fc6-3afe-4858-a778-7ebdcf3f4957",
+        "id": "63c9f40e-c74c-455b-ab11-72edc2605661",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nLegal hold\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: Legal preserves records for a dispute.\nRisk: Automatic cleanup destroys held material.\nEvidence: The active hold instruction.\nSuspend disposal for the specified records.\n"
+        "text": "03  |  SECURE DATA HANDLING\nLegal hold\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: Legal preserves records for a dispute.\n•  Automatic cleanup destroys held material.\n•  Identify the records covered by Legal's instruction. Pause scheduled deletion within that \nscope until the hold is formally released.\n•  Evidence to keep: the active hold instruction.\nSuspend disposal for the specified records.\n"
        },
        {
-        "id": "cf50e253-9dd3-4951-aaf5-da9064f1d08b",
+        "id": "28303b85-05a1-4a8b-8475-99840149775c",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nCopies\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: An approved deletion covers a shared spreadsheet.\nRisk: A forgotten export retains personal data.\nEvidence: The inventory of affected copies.\nLocate managed copies within the deletion scope.\n"
+        "text": "03  |  SECURE DATA HANDLING\nCopies\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: An approved deletion covers a shared spreadsheet.\n•  A forgotten export retains personal data.\n•  Trace the original, shared copies and approved exports. Ask each system owner to confirm \nhow disposal applies to their copy.\n•  Evidence to keep: the inventory of affected copies.\nLocate managed copies within the deletion scope.\n"
        },
        {
-        "id": "fa232054-42d4-4267-8498-640b05be35d6",
+        "id": "3d81bf19-9e49-4247-a484-af96c0ca437f",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nDisposal evidence\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: A team finishes an authorised purge.\nRisk: The organisation cannot demonstrate disposal.\nEvidence: The deletion confirmation.\nRecord the scope and completion without copying contents.\n"
+        "text": "03  |  SECURE DATA HANDLING\nDisposal evidence\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: A team finishes an authorised purge.\n•  The organisation cannot demonstrate disposal.\n•  Record which category was deleted, when, by whom and under which authority. Avoid \nattaching a copy of the deleted data as proof.\n•  Evidence to keep: the deletion confirmation.\nRecord the scope and completion without copying contents.\n"
        },
        {
-        "id": "c95c0781-c881-42e2-9084-4667233cc403",
+        "id": "4cc753ec-7f17-4b11-a41e-388715368a7d",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA recruitment record reaches its retention date.\n02\nLegal preserves records for a dispute.\n03\nAn approved deletion covers a shared spreadsheet.\n04\nA team finishes an authorised purge.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "03  |  SECURE DATA HANDLING\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA recruitment record reaches its retention date.\n02\nLegal preserves records for a dispute.\n03\nAn approved deletion covers a shared spreadsheet.\n04\nA team finishes an authorised purge.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "f654cf54-1de0-4b1a-ba52-7f2419ebf7db",
+       "7d0ff01c-f11e-4c9d-ab4b-b75fbca1a62e",
+       "70e51fc6-3afe-4858-a778-7ebdcf3f4957",
+       "cf50e253-9dd3-4951-aaf5-da9064f1d08b",
+       "fa232054-42d4-4267-8498-640b05be35d6",
+       "c95c0781-c881-42e2-9084-4667233cc403"
       ]
      }
     ],
@@ -6873,47 +6937,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "68f9a8b5-ddfe-4eba-9da5-d9ae967dad7b",
+        "id": "cc17d98a-e3c4-498f-b870-b95553def315",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nNDA, DPA and Client Confidentiality\nNDA scope  /  Vendor instructions\nPALC NETWORKS  |  MODULE 04  |  SEGMENT 4 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nSECURE DATA HANDLING\nNDA, DPA and Client Confidentiality\nNDA scope  /  Vendor instructions\nPALC NETWORKS  |  MODULE 04  |  SEGMENT 4 OF 5\n"
        },
        {
-        "id": "c841fb49-1a57-4fbf-add3-3ef2d4f5f94c",
+        "id": "ce5bc430-3e9d-474b-88c8-8d7eff343487",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nNDA scope\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: A supplier has signed a confidentiality agreement.\nRisk: Confidentiality alone leaves processing undefined.\nEvidence: The reviewed processing agreement.\nCheck processing terms before sending personal data.\n"
+        "text": "04  |  SECURE DATA HANDLING\nNDA scope\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: A supplier has signed a confidentiality agreement.\n•  Confidentiality alone leaves processing undefined.\n•  Read the processing terms as well as the confidentiality clause. Check purpose, instructions, \nsafeguards and return or deletion arrangements.\n•  Evidence to keep: the reviewed processing agreement.\nCheck processing terms before sending personal data.\n"
        },
        {
-        "id": "e4d4ba17-a1f6-44e6-9e8c-36eaeef76ec2",
+        "id": "094005de-29dd-4ef3-a4c6-2cfadf68baa0",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nVendor instructions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: A processor proposes a different use for client data.\nRisk: The vendor exceeds its mandate.\nEvidence: The approved purpose clause.\nCheck documented processing instructions.\n"
+        "text": "04  |  SECURE DATA HANDLING\nVendor instructions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: A processor proposes a different use for client data.\n•  The vendor exceeds its mandate.\n•  Compare the supplier's proposed activity with the documented purpose. Escalate any new \nuse for review before giving access.\n•  Evidence to keep: the approved purpose clause.\nCheck documented processing instructions.\n"
        },
        {
-        "id": "436b5e8a-75ee-4181-890c-23c08271fb7e",
+        "id": "72dee4c9-2e0e-4a9a-9ce2-856d2387415c",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nSubcontractors\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: A supplier wants a partner to handle client files.\nRisk: An unapproved party gains access.\nEvidence: The client approval record.\nObtain required subcontractor approvals.\n"
+        "text": "04  |  SECURE DATA HANDLING\nSubcontractors\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: A supplier wants a partner to handle client files.\n•  An unapproved party gains access.\n•  Identify the proposed subcontractor and the data it would see. Check the client's approval \nrequirements before sharing a sample.\n•  Evidence to keep: the client approval record.\nObtain required subcontractor approvals.\n"
        },
        {
-        "id": "14ff4c3e-f40f-4735-82d0-f9f0f2340085",
+        "id": "838e4a44-229c-465b-8842-4548c91dc468",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nClient restrictions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: An engineer wants to use a client diagram in a pitch.\nRisk: The pitch reveals confidential architecture.\nEvidence: The authorised disclosure scope.\nCheck the client's disclosure restrictions.\n"
+        "text": "04  |  SECURE DATA HANDLING\nClient restrictions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: An engineer wants to use a client diagram in a pitch.\n•  The pitch reveals confidential architecture.\n•  Check ownership and disclosure terms before using a diagram outside the engagement. Use \nan approved example if permission is unclear.\n•  Evidence to keep: the authorised disclosure scope.\nCheck the client's disclosure restrictions.\n"
        },
        {
-        "id": "7085415b-2354-46b9-980d-ccdd44b41760",
+        "id": "c9994239-8135-4459-9920-e1aa057a096a",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA supplier has signed a confidentiality agreement.\n02\nA processor proposes a different use for client data.\n03\nA supplier wants a partner to handle client files.\n04\nAn engineer wants to use a client diagram in a pitch.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "04  |  SECURE DATA HANDLING\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA supplier has signed a confidentiality agreement.\n02\nA processor proposes a different use for client data.\n03\nA supplier wants a partner to handle client files.\n04\nAn engineer wants to use a client diagram in a pitch.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "68f9a8b5-ddfe-4eba-9da5-d9ae967dad7b",
+       "c841fb49-1a57-4fbf-add3-3ef2d4f5f94c",
+       "e4d4ba17-a1f6-44e6-9e8c-36eaeef76ec2",
+       "436b5e8a-75ee-4181-890c-23c08271fb7e",
+       "14ff4c3e-f40f-4735-82d0-f9f0f2340085",
+       "7085415b-2354-46b9-980d-ccdd44b41760"
       ]
      }
     ],
@@ -7726,47 +7798,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "47fe22cb-dc9c-465a-ac21-6c62779fe497",
+        "id": "c844a77a-1a71-44d3-935a-9b844d621403",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nCross-Border Data Transfers\nRemote support  /  Hosting\nPALC NETWORKS  |  MODULE 04  |  SEGMENT 5 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nSECURE DATA HANDLING\nCross-Border Data Transfers\nRemote support  /  Hosting\nPALC NETWORKS  |  MODULE 04  |  SEGMENT 5 OF 5\n"
        },
        {
-        "id": "3486a49e-bac4-40a1-8d1a-478f60f01de7",
+        "id": "f96a7238-19f6-4344-86d7-5a55b0ada3ab",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nRemote support\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: An overseas support company asks to view production records.\nRisk: Viewing abroad may disclose records across borders.\nEvidence: The transfer review ticket.\nSubmit remote access for transfer review.\n"
+        "text": "05  |  SECURE DATA HANDLING\nRemote support\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: An overseas support company asks to view production records.\n•  Viewing abroad may disclose records across borders.\n•  Map who can view the records, from where and for what task. Remote access can require \nreview even when the database stays in place.\n•  Evidence to keep: the transfer review ticket.\nSubmit remote access for transfer review.\n"
        },
        {
-        "id": "0363e403-e053-445b-a77e-d3da64679139",
+        "id": "dff4eb89-5b9f-4305-9893-3fb7ed075b1b",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nHosting\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: A supplier moves backups to another region.\nRisk: A new storage region changes exposure.\nEvidence: The approved hosting location.\nReview the destination and contractual limits.\n"
+        "text": "05  |  SECURE DATA HANDLING\nHosting\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: A supplier moves backups to another region.\n•  A new storage region changes exposure.\n•  Check backup locations as well as the primary server. Confirm that the new destination is \ncovered before the supplier moves data.\n•  Evidence to keep: the approved hosting location.\nReview the destination and contractual limits.\n"
        },
        {
-        "id": "c4f23bbe-a7fc-4248-8547-95534528909b",
+        "id": "c4a14a65-8b00-4715-99ae-56adfa4c9e20",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nOverseas reporting\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: An overseas office asks for employee-level cost data.\nRisk: Identifiable records move without necessity.\nEvidence: The aggregation review.\nOffer appropriately aggregated totals.\n"
+        "text": "05  |  SECURE DATA HANDLING\nOverseas reporting\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: An overseas office asks for employee-level cost data.\n•  Identifiable records move without necessity.\n•  Ask whether totals answer the business question. Suppress small groups that could reveal \npay or identity before releasing the report.\n•  Evidence to keep: the aggregation review.\nOffer appropriately aggregated totals.\n"
        },
        {
-        "id": "0e66ad65-c8a1-4605-aff5-5e1024b03038",
+        "id": "fa402150-8083-4800-b646-4f42253f134b",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nNew recipient\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: An approved transfer gains a second overseas recipient.\nRisk: Old approval may exclude the new party. Evidence: The revised transfer register entry.\nReassess the recipient and safeguards.\n"
+        "text": "05  |  SECURE DATA HANDLING\nNew recipient\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: An approved transfer gains a second overseas recipient.\n•  Old approval may exclude the new party.\n•  Check the exact recipient against the existing approval. A new supplier or affiliate may \nrequire separate review even in an approved country.\n•  Evidence to keep: the revised transfer register entry.\nReassess the recipient and safeguards.\n"
        },
        {
-        "id": "06d327d8-280f-4673-941f-a74610881a30",
+        "id": "3748f179-ba48-4c9a-9765-823a09fc76d5",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nAn overseas support company asks to view production records.\n02\nA supplier moves backups to another region.\n03\nAn overseas office asks for employee-level cost data.\n04\nAn approved transfer gains a second overseas recipient.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "05  |  SECURE DATA HANDLING\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nAn overseas support company asks to view production records.\n02\nA supplier moves backups to another region.\n03\nAn overseas office asks for employee-level cost data.\n04\nAn approved transfer gains a second overseas recipient.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "47fe22cb-dc9c-465a-ac21-6c62779fe497",
+       "3486a49e-bac4-40a1-8d1a-478f60f01de7",
+       "0363e403-e053-445b-a77e-d3da64679139",
+       "c4f23bbe-a7fc-4248-8547-95534528909b",
+       "0e66ad65-c8a1-4605-aff5-5e1024b03038",
+       "06d327d8-280f-4673-941f-a74610881a30"
       ]
      }
     ],
@@ -8586,47 +8666,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "d2ef2507-e060-41a8-a49a-8b8946bb6e38",
+        "id": "a3520a1d-e182-4cb6-9e0f-b2069c9ff3d1",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nIndividual Privacy Rights\nAccess  /  Correction\nPALC NETWORKS  |  MODULE 05  |  SEGMENT 1 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nPRIVACY COMPLIANCE\nIndividual Privacy Rights\nAccess  /  Correction\nPALC NETWORKS  |  MODULE 05  |  SEGMENT 1 OF 5\n"
        },
        {
-        "id": "7e535165-03bc-4068-8500-55d0ef1e36b0",
+        "id": "ad485ac2-e75b-47a5-b434-bdeeafb702ef",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nAccess\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: A former employee asks to see their personnel data.\nRisk: Personal records may be released to an impostor.\nEvidence: The verified access request.\nRegister and route the access request.\n"
+        "text": "01  |  PRIVACY COMPLIANCE\nAccess\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: A former employee asks to see their personnel data.\n•  Personal records may be released to an impostor.\n•  Log the request and verify the requester through the approved channel. Let the responsible \nteam collect records and check the response.\n•  Evidence to keep: the verified access request.\nRegister and route the access request.\n"
        },
        {
-        "id": "3a13481b-511c-403e-9ff4-7972eca6749c",
+        "id": "cc868dc5-9e37-4a88-8121-2e87afcc1929",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nCorrection\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: A worker reports an inaccurate address.\nRisk: Outdated details continue into downstream systems.\nEvidence: The confirmed correction record.\nUse the approved correction workflow.\n"
+        "text": "01  |  PRIVACY COMPLIANCE\nCorrection\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: A worker reports an inaccurate address.\n•  Outdated details continue into downstream systems.\n•  Record the disputed field and route the update to its system owner. Check whether \nauthorised downstream copies also need correction.\n•  Evidence to keep: the confirmed correction record.\nUse the approved correction workflow.\n"
        },
        {
-        "id": "45125e97-a44e-43a7-9dda-a26e252f3e76",
+        "id": "134d6f04-bd73-43fc-98d1-c4fef9a7b166",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nTransparency\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: An applicant asks how their CV will be used.\nRisk: An informal promise misstates data use.\nEvidence: The applicable notice version.\nProvide the approved recruitment notice.\n"
+        "text": "01  |  PRIVACY COMPLIANCE\nTransparency\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: An applicant asks how their CV will be used.\n•  An informal promise misstates data use.\n•  Use the notice that applied to this recruitment activity. Refer questions about additional uses \nor recipients to Privacy.\n•  Evidence to keep: the applicable notice version.\nProvide the approved recruitment notice.\n"
        },
        {
-        "id": "cea119a8-3393-4d6b-be0c-26913a7fef1b",
+        "id": "7643787e-9681-41cc-bc0c-9df91fa5c64d",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nThird parties\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: A response file mentions another employee.\nRisk: Another person's information could be exposed.\nEvidence: The reviewed response package.\nSeek review before disclosure.\n"
+        "text": "01  |  PRIVACY COMPLIANCE\nThird parties\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: A response file mentions another employee.\n•  Another person's information could be exposed.\n•  Review emails and free-text notes for information about colleagues. Escalate mixed records \nbefore releasing a response.\n•  Evidence to keep: the reviewed response package.\nSeek review before disclosure.\n"
        },
        {
-        "id": "0a75ac29-92e7-41b5-a14c-074833638fc9",
+        "id": "3442ce57-c8dc-4d55-912b-80448ff8e54a",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "01  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA former employee asks to see their personnel data.\n02\nA worker reports an inaccurate address.\n03\nAn applicant asks how their CV will be used.\n04\nA response file mentions another employee.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "01  |  PRIVACY COMPLIANCE\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA former employee asks to see their personnel data.\n02\nA worker reports an inaccurate address.\n03\nAn applicant asks how their CV will be used.\n04\nA response file mentions another employee.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "d2ef2507-e060-41a8-a49a-8b8946bb6e38",
+       "7e535165-03bc-4068-8500-55d0ef1e36b0",
+       "3a13481b-511c-403e-9ff4-7972eca6749c",
+       "45125e97-a44e-43a7-9dda-a26e252f3e76",
+       "cea119a8-3393-4d6b-be0c-26913a7fef1b",
+       "0a75ac29-92e7-41b5-a14c-074833638fc9"
       ]
      }
     ],
@@ -9439,47 +9527,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "73ea73c5-79a4-49d5-8198-d8b0499d1956",
+        "id": "f94323d2-a972-4017-84b2-6a0c6e54071a",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nRight to Erasure and Privacy Requests\nIntake  /  Identity\nPALC NETWORKS  |  MODULE 05  |  SEGMENT 2 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nPRIVACY COMPLIANCE\nRight to Erasure and Privacy Requests\nIntake  /  Identity\nPALC NETWORKS  |  MODULE 05  |  SEGMENT 2 OF 5\n"
        },
        {
-        "id": "9f6864cb-4c5d-4449-9ad1-9241d740c7c0",
+        "id": "34de06e9-af0a-439a-976d-61230922c00d",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nIntake\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: An applicant emails a deletion request to a recruiter.\nRisk: An informal request gets overlooked. Evidence: The dated intake record.\nLog and route it promptly.\n"
+        "text": "02  |  PRIVACY COMPLIANCE\nIntake\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: An applicant emails a deletion request to a recruiter.\n•  An informal request gets overlooked.\n•  Capture the request date and scope even when it reaches a recruiter informally. Send it to the \nteam responsible for privacy requests.\n•  Evidence to keep: the dated intake record.\nLog and route it promptly.\n"
        },
        {
-        "id": "349538a8-e5fb-4cf3-ba34-0f48e1bfa8bb",
+        "id": "10afed94-4779-4e82-acba-9eb6b184f93d",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nIdentity\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: An unknown sender asks to erase a colleague's file.\nRisk: An impostor causes an unauthorised deletion.\nEvidence: The verification outcome.\nVerify identity through the approved process.\n"
+        "text": "02  |  PRIVACY COMPLIANCE\nIdentity\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: An unknown sender asks to erase a colleague's file.\n•  An impostor causes an unauthorised deletion.\n•  Check the requester's authority using the approved verification process. Avoid collecting an \nentire identity file when a narrower check suffices.\n•  Evidence to keep: the verification outcome.\nVerify identity through the approved process.\n"
        },
        {
-        "id": "fbbfb340-f175-4d58-9eb6-86acc56e8307",
+        "id": "96f643b0-06e8-4272-9131-b59525528183",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nExceptions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: A former employee requests erasure of statutory payroll records.\nRisk: Deleting everything could breach retention duties.\nEvidence: The documented retention basis.\nRefer retention exceptions for review.\n"
+        "text": "02  |  PRIVACY COMPLIANCE\nExceptions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: A former employee requests erasure of statutory payroll records.\n•  Deleting everything could breach retention duties.\n•  Separate records eligible for erasure from records subject to mandatory retention or a hold. \nAsk the appropriate owner to document the decision.\n•  Evidence to keep: the documented retention basis.\nRefer retention exceptions for review.\n"
        },
        {
-        "id": "9df6a528-21ca-4d9d-8534-06f77acda222",
+        "id": "5766b67a-c881-41dc-bbb4-1ef4136abfa1",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nFulfilment\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: An approved request covers several systems.\nRisk: One system retains an overlooked copy.\nEvidence: The completion responses from owners.\nCoordinate the authorised deletion across owners.\n"
+        "text": "02  |  PRIVACY COMPLIANCE\nFulfilment\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: An approved request covers several systems.\n•  One system retains an overlooked copy.\n•  Track each system and owner in the request record. Confirm completion or an approved \nexception before closing the case.\n•  Evidence to keep: the completion responses from owners.\nCoordinate the authorised deletion across owners.\n"
        },
        {
-        "id": "9c37ae3f-fee8-4459-8611-6e917d4ad721",
+        "id": "f123c138-bc4f-4531-880b-b9b48bcd6571",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "02  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nAn applicant emails a deletion request to a recruiter.\n02\nAn unknown sender asks to erase a colleague's file.\n03\nA former employee requests erasure of statutory payroll records.\n04\nAn approved request covers several systems.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "02  |  PRIVACY COMPLIANCE\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nAn applicant emails a deletion request to a recruiter.\n02\nAn unknown sender asks to erase a colleague's file.\n03\nA former employee requests erasure of statutory payroll records.\n04\nAn approved request covers several systems.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "73ea73c5-79a4-49d5-8198-d8b0499d1956",
+       "9f6864cb-4c5d-4449-9ad1-9241d740c7c0",
+       "349538a8-e5fb-4cf3-ba34-0f48e1bfa8bb",
+       "fbbfb340-f175-4d58-9eb6-86acc56e8307",
+       "9df6a528-21ca-4d9d-8534-06f77acda222",
+       "9c37ae3f-fee8-4459-8611-6e917d4ad721"
       ]
      }
     ],
@@ -10292,47 +10388,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "d3a17740-f6bc-4ed5-bdd4-5d80087028b7",
+        "id": "cd55e2cd-fd77-4c0a-82c5-f58c55e0009b",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nData Privacy Incidents and Reporting\nWrong recipient  /  Public link\nPALC NETWORKS  |  MODULE 05  |  SEGMENT 3 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nPRIVACY COMPLIANCE\nData Privacy Incidents and Reporting\nWrong recipient  /  Public link\nPALC NETWORKS  |  MODULE 05  |  SEGMENT 3 OF 5\n"
        },
        {
-        "id": "553224f7-da34-475b-9ea4-f51df6084c30",
+        "id": "1ac7277c-3a00-4c8c-9d0c-04d36de20e95",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nWrong recipient\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: A salary attachment reaches the wrong mailbox.\nRisk: Email recall may leave a readable copy.\nEvidence: The incident ticket and recipient details.\nReport the disclosure and preserve delivery details.\n"
+        "text": "03  |  PRIVACY COMPLIANCE\nWrong recipient\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: A salary attachment reaches the wrong mailbox.\n•  Email recall may leave a readable copy.\n•  Record what was sent, who received it and when. Use the incident channel promptly even if a \nrecall message reports success.\n•  Evidence to keep: the incident ticket and recipient details.\nReport the disclosure and preserve delivery details.\n"
        },
        {
-        "id": "ea848dc7-551e-45c5-ac81-c034fa067743",
+        "id": "d550c594-bd8d-41df-a356-0077a77756fc",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nPublic link\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: An employee directory is visible through an open link.\nRisk: Earlier visitors may have accessed the directory.\nEvidence: The link access history.\nRestrict the link and report the exposure.\n"
+        "text": "03  |  PRIVACY COMPLIANCE\nPublic link\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: An employee directory is visible through an open link.\n•  Earlier visitors may have accessed the directory.\n•  Restrict the link and preserve available access history. Give responders the exposure window \nand the categories of data involved.\n•  Evidence to keep: the link access history.\nRestrict the link and report the exposure.\n"
        },
        {
-        "id": "0ea2e373-8de0-4751-801c-db2aa4addd7a",
+        "id": "67ae7ca5-d3cd-4ff7-a776-a716d67e318c",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nLost device\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: A laptop containing customer information goes missing.\nRisk: Password protection alone cannot establish scope.\nEvidence: The device incident record.\nNotify Security with device and data details.\n"
+        "text": "03  |  PRIVACY COMPLIANCE\nLost device\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: A laptop containing customer information goes missing.\n•  Password protection alone cannot establish scope.\n•  Report the device identifier, last known location and possible data scope. Let IT coordinate \ncontainment and record the response.\n•  Evidence to keep: the device incident record.\nNotify Security with device and data details.\n"
        },
        {
-        "id": "5752600e-92fd-4527-92f6-c87b6a1d4559",
+        "id": "19c94a4d-4f71-4493-961e-d1637a0c7876",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nEvidence\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: A teammate suggests deleting an incident conversation.\nRisk: Removing records obstructs the investigation.\nEvidence: The preserved event timeline.\nPreserve the timeline for responders.\n"
+        "text": "03  |  PRIVACY COMPLIANCE\nEvidence\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: A teammate suggests deleting an incident conversation.\n•  Removing records obstructs the investigation.\n•  Preserve messages, timestamps and relevant access records. Distinguish observed facts from \nassumptions when writing the timeline.\n•  Evidence to keep: the preserved event timeline.\nPreserve the timeline for responders.\n"
        },
        {
-        "id": "6514542e-e07f-47de-bce7-a8d3b2d9b786",
+        "id": "c1d8f961-b9b9-4041-a6d7-b0d6918e0fb3",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "03  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA salary attachment reaches the wrong mailbox.\n02\nAn employee directory is visible through an open link.\n03\nA laptop containing customer information goes missing.\n04\nA teammate suggests deleting an incident conversation.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "03  |  PRIVACY COMPLIANCE\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA salary attachment reaches the wrong mailbox.\n02\nAn employee directory is visible through an open link.\n03\nA laptop containing customer information goes missing.\n04\nA teammate suggests deleting an incident conversation.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "d3a17740-f6bc-4ed5-bdd4-5d80087028b7",
+       "553224f7-da34-475b-9ea4-f51df6084c30",
+       "ea848dc7-551e-45c5-ac81-c034fa067743",
+       "0ea2e373-8de0-4751-801c-db2aa4addd7a",
+       "5752600e-92fd-4527-92f6-c87b6a1d4559",
+       "6514542e-e07f-47de-bce7-a8d3b2d9b786"
       ]
      }
     ],
@@ -11145,47 +11249,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "f0fe2e8c-249a-498c-bdcf-4f6025fc9fd4",
+        "id": "fe7b1744-88bd-44c3-8017-5f7e385ab4f3",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nResponsible AI and Technology Usage\nCV summaries  /  Meeting notes\nPALC NETWORKS  |  MODULE 05  |  SEGMENT 4 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nPRIVACY COMPLIANCE\nResponsible AI and Technology Usage\nCV summaries  /  Meeting notes\nPALC NETWORKS  |  MODULE 05  |  SEGMENT 4 OF 5\n"
        },
        {
-        "id": "d8394257-8697-471e-aed8-4438506f934a",
+        "id": "acba863e-8a3d-4c47-b47b-e64eabcc737a",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nCV summaries\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: A recruiter wants a public chatbot to rank CVs.\nRisk: The tool may retain identifiable CVs.\nEvidence: The approved tool and input scope.\nUse an approved process with minimised candidate data.\n"
+        "text": "04  |  PRIVACY COMPLIANCE\nCV summaries\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: A recruiter wants a public chatbot to rank CVs.\n•  The tool may retain identifiable CVs.\n•  Check whether the tool and the hiring use case are approved. Remove identifiers and arrange \nhuman review before relying on a summary.\n•  Evidence to keep: the approved tool and input scope.\nUse an approved process with minimised candidate data.\n"
        },
        {
-        "id": "fcc5649f-e1be-4abc-a0f6-5fda1393ac34",
+        "id": "5a960c14-c724-468a-b060-bfb3c16695ca",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nMeeting notes\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: A browser extension offers to transcribe client calls.\nRisk: The extension may transmit confidential speech.\nEvidence: The recording authorisation.\nCheck approval before enabling recording.\n"
+        "text": "04  |  PRIVACY COMPLIANCE\nMeeting notes\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: A browser extension offers to transcribe client calls.\n•  The extension may transmit confidential speech.\n•  Check recording permissions, destination and retention before enabling an assistant. An \nextension can send audio outside the meeting platform.\n•  Evidence to keep: the recording authorisation.\nCheck approval before enabling recording.\n"
        },
        {
-        "id": "ba1350c7-3956-445b-90cd-ac0bd829abe8",
+        "id": "433103a9-dd08-4eea-a6d0-8e25a8b34eb3",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nHR analytics\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: An analyst wants AI to compare team salaries.\nRisk: Small groups can reveal individual pay.\nEvidence: The reviewed analytics dataset.\nUse approved aggregated inputs.\n"
+        "text": "04  |  PRIVACY COMPLIANCE\nHR analytics\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: An analyst wants AI to compare team salaries.\n•  Small groups can reveal individual pay.\n•  Review the group sizes as well as the fields. An approved tool can still reveal an individual's \nsalary through a narrow comparison.\n•  Evidence to keep: the reviewed analytics dataset.\nUse approved aggregated inputs.\n"
        },
        {
-        "id": "b43bb4c9-4333-4628-b806-451235e75d27",
+        "id": "a7307a69-51f0-4a0a-a4ef-ef04f80508f7",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nGenerated output\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: A model suggests a candidate has a medical condition.\nRisk: An invented inference influences a hiring decision.\nEvidence: The human review record.\nReview and reject unsupported sensitive inferences.\n"
+        "text": "04  |  PRIVACY COMPLIANCE\nGenerated output\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: A model suggests a candidate has a medical condition.\n•  An invented inference influences a hiring decision.\n•  Compare the model output with verified application evidence. Remove unsupported sensitive \ninferences and escalate potential bias.\n•  Evidence to keep: the human review record.\nReview and reject unsupported sensitive inferences.\n"
        },
        {
-        "id": "6a2b66fd-a018-461b-8c5a-4082cf38f6b0",
+        "id": "f8971540-7f0e-4abd-ba29-e8735bce9028",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "04  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA recruiter wants a public chatbot to rank CVs.\n02\nA browser extension offers to transcribe client calls.\n03\nAn analyst wants AI to compare team salaries.\n04\nA model suggests a candidate has a medical condition.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "04  |  PRIVACY COMPLIANCE\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA recruiter wants a public chatbot to rank CVs.\n02\nA browser extension offers to transcribe client calls.\n03\nAn analyst wants AI to compare team salaries.\n04\nA model suggests a candidate has a medical condition.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "f0fe2e8c-249a-498c-bdcf-4f6025fc9fd4",
+       "d8394257-8697-471e-aed8-4438506f934a",
+       "fcc5649f-e1be-4abc-a0f6-5fda1393ac34",
+       "ba1350c7-3956-445b-90cd-ac0bd829abe8",
+       "b43bb4c9-4333-4628-b806-451235e75d27",
+       "6a2b66fd-a018-461b-8c5a-4082cf38f6b0"
       ]
      }
     ],
@@ -11998,47 +12110,55 @@
       "ext": "pptx",
       "slides": [
        {
-        "id": "34b85998-7c60-4102-aab7-002be1d86d43",
+        "id": "5189b80a-f19c-406d-842f-d06d5952f0ad",
         "number": 1,
         "width": 1200,
         "height": 675,
-        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nDATA PRIVACY & \nPROTECTION\nData Governance and Employee Accountability\nOwnership  /  Access reviews\nPALC NETWORKS  |  MODULE 05  |  SEGMENT 5 OF 5\n"
+        "text": "PALC LEARN  |  MANDATORY EMPLOYEE LEARNING\nPRIVACY COMPLIANCE\nData Governance and Employee Accountability\nOwnership  /  Access reviews\nPALC NETWORKS  |  MODULE 05  |  SEGMENT 5 OF 5\n"
        },
        {
-        "id": "6f5e2a33-d305-40fb-be0e-8e2ed49cb0ea",
+        "id": "000196f2-e3ca-4f33-b7d6-de3c3e516133",
         "number": 2,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nOwnership\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\nCase: A new dataset lacks a named business owner.\nRisk: Nobody reviews access or retention.\nEvidence: The ownership register.\nAssign an accountable owner before routine use.\n"
+        "text": "05  |  PRIVACY COMPLIANCE\nOwnership\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n02\n•  In practice: A new dataset lacks a named business owner.\n•  Nobody reviews access or retention.\n•  Name the business owner and record the data purpose, access rules and retention schedule. \nAssign responsibility for future reviews.\n•  Evidence to keep: the ownership register.\nAssign an accountable owner before routine use.\n"
        },
        {
-        "id": "80929a01-219d-4346-9778-ed38d6a8417f",
+        "id": "2b28ca25-30cc-4178-88ef-7275f1873b82",
         "number": 3,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nAccess reviews\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\nCase: A manager finds stale permissions at quarterly review.\nRisk: Departed staff retain access to records.\nEvidence: The signed access review.\nRemove excess access and record the change.\n"
+        "text": "05  |  PRIVACY COMPLIANCE\nAccess reviews\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n03\n•  In practice: A manager finds stale permissions at quarterly review.\n•  Departed staff retain access to records.\n•  Compare the live access list with current duties and departures. Capture evidence that the \nrequested removals took effect.\n•  Evidence to keep: the signed access review.\nRemove excess access and record the change.\n"
        },
        {
-        "id": "db4c946f-3512-486d-bcdb-82fad53d9fbd",
+        "id": "370988ce-c02a-43e1-b199-0f5c28bf61f7",
         "number": 4,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nTraining evidence\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\nCase: HR needs to demonstrate employee training.\nRisk: Attendance alone cannot show completion.\nEvidence: The training completion record.\nMaintain completion and acknowledgment records.\n"
+        "text": "05  |  PRIVACY COMPLIANCE\nTraining evidence\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n04\n•  In practice: HR needs to demonstrate employee training.\n•  Attendance alone cannot show completion.\n•  Keep the assigned course version, completion date and acknowledgement with the training \nrecord. Restrict access to individual scores.\n•  Evidence to keep: the training completion record.\nMaintain completion and acknowledgment records.\n"
        },
        {
-        "id": "91e02792-2f5b-4bb8-91b0-7d5720c23a94",
+        "id": "11855f59-85d6-4a64-946c-539fb6ab85b2",
         "number": 5,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nEscalation\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\nCase: A project lead cannot resolve a privacy exception.\nRisk: An informal workaround bypasses review. Evidence: The recorded exception decision.\nRefer the decision to Privacy and the accountable owner.\n"
+        "text": "05  |  PRIVACY COMPLIANCE\nEscalation\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n05\n•  In practice: A project lead cannot resolve a privacy exception.\n•  An informal workaround bypasses review.\n•  Describe the unresolved issue, affected people and proposed use. Record the owner's \ndecision before work continues outside the normal process.\n•  Evidence to keep: the recorded exception decision.\nRefer the decision to Privacy and the accountable owner.\n"
        },
        {
-        "id": "8ba70333-63db-4b91-9fe1-f439052c0cdf",
+        "id": "4221f0bc-09c3-4fac-9ac6-bb43c8b002bb",
         "number": 6,
         "width": 1200,
         "height": 675,
-        "text": "05  |  DATA PRIVACY\nPractice decisions\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA new dataset lacks a named business owner.\n02\nA manager finds stale permissions at quarterly review.\n03\nHR needs to demonstrate employee training.\n04\nA project lead cannot resolve a privacy exception.\n05\nWhat evidence would support each decision?\nExplain your first action and who should review it.\n"
+        "text": "05  |  PRIVACY COMPLIANCE\nWorkplace scenarios: What would you do?\nPALC LEARN  |  DATA PRIVACY  |  INTERNAL LEARNING MATERIAL\n06\n01\nA new dataset lacks a named business owner.\n02\nA manager finds stale permissions at quarterly review.\n03\nHR needs to demonstrate employee training.\n04\nA project lead cannot resolve a privacy exception.\n05\nWhich record would show that your action addressed the risk?\nChoose a first action for each case and explain what you would document.\n"
        }
+      ],
+      "previousSlideIds": [
+       "34b85998-7c60-4102-aab7-002be1d86d43",
+       "6f5e2a33-d305-40fb-be0e-8e2ed49cb0ea",
+       "80929a01-219d-4346-9778-ed38d6a8417f",
+       "db4c946f-3512-486d-bcdb-82fad53d9fbd",
+       "91e02792-2f5b-4bb8-91b0-7d5720c23a94",
+       "8ba70333-63db-4b91-9fe1-f439052c0cdf"
       ]
      }
     ],

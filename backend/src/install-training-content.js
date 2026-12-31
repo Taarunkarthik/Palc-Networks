@@ -14,11 +14,27 @@ try {
     ? JSON.parse(draftRow.data).modules
     : JSON.parse(db.prepare("SELECT data FROM course_versions WHERE id=?").get(latest).data);
   const missing = bundle.filter((module) => !modules.some((existing) => existing.id === module.id || existing.title === module.title));
-  if (!missing.length) {
+  const refreshed = [];
+  for (const source of privacy) {
+    const existing = modules.find((module) => module.id === source.id);
+    for (const lesson of source.lessons) {
+      const target = existing?.lessons.find((item) => item.id === lesson.id);
+      const file = target?.files.find((item) => item.id === lesson.files[0].id);
+      const updated = lesson.files[0];
+      if (file && updated.previousSlideIds?.length === file.slides?.length &&
+          file.slides.every((slide, index) => slide.id === updated.previousSlideIds[index])) {
+        file.slides = updated.slides;
+        refreshed.push(...updated.slides);
+      }
+    }
+  }
+  if (!missing.length && !refreshed.length) {
     console.log("All starter modules are already in Course editor.");
     process.exit(0);
   }
   const assets = new Map();
+  for (const slide of refreshed)
+    assets.set(slide.id, await readFile(new URL("../content/starter-assets/" + slide.id, import.meta.url)));
   for (const module of missing)
     for (const lesson of module.lessons)
       for (const file of lesson.files)
@@ -39,7 +55,7 @@ try {
     db.prepare("INSERT OR REPLACE INTO course_versions(id,data) VALUES(0,?)")
       .run(JSON.stringify({ modules, revision: randomUUID() }));
     db.exec("COMMIT");
-    console.log("Added missing starter modules to the Course editor draft.");
+    console.log("Starter content updated in the Course editor draft.");
   } catch (error) {
     db.exec("ROLLBACK");
     throw error;
