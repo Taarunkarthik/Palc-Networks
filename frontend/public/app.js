@@ -472,6 +472,16 @@ async function begin() {
     toast(e.message);
   }
 }
+// Which questions have been opened in this attempt. Kept in the tab, so a warning or a
+// reload does not clear the red boxes.
+function visit(i) {
+  const { attempt } = user.active,
+    saved = JSON.parse(sessionStorage.getItem("palc-visited") || "{}"),
+    seen = saved.attempt === attempt ? saved.seen : [];
+  if (!seen.includes(i)) seen.push(i);
+  sessionStorage.setItem("palc-visited", JSON.stringify({ attempt, seen }));
+  return seen;
+}
 // One question at a time, with a numbered box for each question beside it.
 function testPage(i = opened) {
   if (!quiz || !document.fullscreenElement) return;
@@ -480,13 +490,23 @@ function testPage(i = opened) {
   // The server sends answered questions as empty, so they cannot be shown again.
   if (!tiles[i]) i = open.find((n) => n > (i ?? -1)) ?? open[0];
   opened = i;
-  const t = tiles[i];
+  const t = tiles[i],
+    seen = visit(i),
+    states = tiles.map((q, n) =>
+      !q
+        ? ["done", "answered"]
+        : n === i
+          ? ["now", "current"]
+          : seen.includes(n)
+            ? ["skipped", "opened but not answered"]
+            : ["light", "not opened"],
+    );
   paint(`<div class="exam"><div class="examBar"><span class="homeLogo">${brand}</span><div><small class="tag">Assignment ${user.segment + 1} of ${outline[user.module].lessons.length}</small><h1>${esc(current().name)}</h1></div><span class="spacer"></span><span class="pill">${icon("list-checks")}${16 - open.length} of 16 answered</span>${preview ? practiceStop() : ""}</div>
   <div class="lessonLayout"><section class="card question"><small class="tag">Question ${i + 1} of 16</small><h3 id="questionText">${esc(t.question)}</h3>
   <div role="radiogroup" aria-labelledby="questionText">${t.options.map((s, k) => `<label class="option"><input type="radio" name="choice" value="${k}" ${picks[i] === k ? "checked" : ""} onchange="pick(${k})"><b>${String.fromCharCode(65 + k)}</b><span>${esc(s)}</span></label>`).join("")}</div>
   <div class="submitAnswer"><button type="button" ${picks[i] == null ? "disabled" : ""} onclick="answer(picks[opened])">Submit answer${icon("arrow-right")}</button><small>You can’t change or reopen a question after you submit it.</small></div></section>
-  <aside class="card questionNav"><h3>Questions</h3><div class="questionBoxes">${tiles.map((q, n) => `<button type="button" class="${!q ? "done" : n === i ? "now" : "light"}" ${q ? `onclick="openQuestion(${n})"` : "disabled"} ${n === i ? 'aria-current="true"' : ""} aria-label="Question ${n + 1}, ${!q ? "answered" : n === i ? "current" : "not answered"}">${n + 1}${q ? "" : icon("check")}</button>`).join("")}</div>
-  <div class="boxKey"><span><i class="done"></i>Answered</span><span><i class="now"></i>Current</span><span><i></i>Not answered</span></div></aside></div></div>`);
+  <aside class="card questionNav"><h3>Questions</h3><div class="questionBoxes">${tiles.map((q, n) => `<button type="button" class="${states[n][0]}" ${q ? `onclick="openQuestion(${n})"` : "disabled"} ${n === i ? 'aria-current="true"' : ""} aria-label="Question ${n + 1}, ${states[n][1]}">${n + 1}${q ? "" : icon("check")}</button>`).join("")}</div>
+  <div class="boxKey"><span><i class="done"></i>Answered</span><span><i class="now"></i>Current</span><span><i class="skipped"></i>Not answered</span><span><i></i>Not opened</span></div></aside></div></div>`);
 }
 function openQuestion(i) {
   if (

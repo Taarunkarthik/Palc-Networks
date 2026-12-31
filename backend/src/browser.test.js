@@ -182,7 +182,11 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
       assert.equal(await p.locator(".questionBoxes .done").count(), 0);
       await p.locator(".questionBoxes button").first().click();
       await p.getByText("Question 1 of 16").waitFor();
+      // A question opened and left unanswered is red, and can still be opened.
+      const skipped = p.locator(".questionBoxes .skipped");
+      assert.deepEqual(await skipped.allInnerTexts(), ["16"]);
       await box.click();
+      assert.deepEqual(await skipped.allInnerTexts(), ["1"]);
       assert.equal(await p.locator(".option input:checked").count(), 1);
     }
     await click("Submit answer");
@@ -207,6 +211,8 @@ test("Responsive dashboard, editor recovery, learning tools and mandatory feedba
   await click("Start assignment");
   await p.waitForSelector(".exam");
   const next = active();
+  // A new attempt starts with no red boxes.
+  assert.equal(await p.locator(".questionBoxes .skipped").count(), 0);
   assert.ok(
     next.tiles.every(
       (q) => !attempt.tiles.some((old) => old.question === q.question),
@@ -258,10 +264,13 @@ test("First full-screen exit shows a popup and second explains the block", async
   await page.getByRole("button", {name:"I have completed this lesson",exact:true}).click();
   await page.getByRole("button", {name:"Start assignment",exact:true}).click();
   await page.locator(".exam").waitFor();
+  await page.locator(".questionBoxes button").nth(4).click();
   await page.evaluate(() => document.exitFullscreen());
   await page.getByRole("dialog", {name:"Warning 1 of 1"}).waitFor();
   await page.getByRole("button", {name:"I understand, return to assignment",exact:true}).click();
   await page.locator(".exam").waitFor();
+  // The red boxes are still there after the warning.
+  assert.deepEqual(await page.locator(".questionBoxes .skipped").allInnerTexts(), ["5"]);
   await page.evaluate(() => document.exitFullscreen());
   await page.getByRole("heading", {name:"Account blocked",exact:true}).waitFor();
   await page.getByText(/a second time after receiving a warning/).waitFor();

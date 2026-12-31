@@ -124,7 +124,7 @@ See the [recovery and migration guide](docs/admin-guide.md#helping-a-trainee-res
 
 Trainees have seven days by default, starting when they begin training. A full administrator can change this for new trainees under **Training days**. The default course has **6 modules**, each with **5 segments**. Each segment includes a short slideshow, notes with optional read-aloud audio and a **16-question multiple-choice test**.
 
-1. **Answer in any order.** Each question has four choices. Numbered boxes beside it open any unanswered question and turn green once an answer is submitted. A submitted answer is final and cannot be reopened. Role and experience determine which scenarios appear.
+1. **Answer in any order.** Each question has four choices. Numbered boxes beside it open any unanswered question and turn green once an answer is submitted. A question that was opened and left without an answer turns red until it is answered. A submitted answer is final and cannot be reopened. Role and experience determine which scenarios appear.
 2. **Pass the segment.** Eight consecutive correct answers finish the test early. Otherwise, continue through all 16 questions and answer at least 12 correctly (75%).
 3. **Learn from the result.** Each finished test shows the score, the topics to revise and the correct answer to every missed question. A failed test repeats that segment’s whole test with fresh questions where available. Earlier passes are kept.
 4. **Unlock the next module.** Pass all five segments.

@@ -860,6 +860,10 @@ article {
   color: #0b2a1f;
   opacity: 1;
 }
+.questionBoxes .skipped {
+  background: #c93552;
+  color: white;
+}
 .questionBoxes .done svg {
   position: absolute;
   top: 6px;
@@ -888,6 +892,10 @@ article {
 }
 .boxKey .done {
   background: var(--mint);
+  border-color: transparent;
+}
+.boxKey .skipped {
+  background: #c93552;
   border-color: transparent;
 }
 .boxKey .now {

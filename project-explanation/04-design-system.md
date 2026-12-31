@@ -167,8 +167,9 @@ Drawn by `testPage()` in `app.js`: one question card, and 16 numbered boxes on t
 
 | Part | State | Look |
 | --- | --- | --- |
-| Question box | Not answered | Faint fill with its number. Opens the question. |
+| Question box | Not opened | Faint fill with its number. Opens the question. |
 | Question box | Current | Blue fill |
+| Question box | Opened, not answered | Red `#c93552` with white text. Opens the question again, and turns green once answered. |
 | Question box | Answered | Green (`--mint`) with a tick. It cannot be opened again. |
 | Option | Chosen | Blue border and letter. It can still be changed. |
 | Submit answer | No choice yet | Disabled |
